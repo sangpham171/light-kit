@@ -717,3 +717,26 @@ test('evidence failures: developer, orchestrator, tech-writer and templates agre
   assert.ok(verification.includes(EVIDENCE_RESULT_WORD));
   assert.ok(verification.includes(EVIDENCE_INTEGRITY));
 });
+
+test('evidence failures: each canonical sentence reads the same everywhere', () => {
+  const dir = tmp();
+  install(dir, ['claude']);
+  const read = (p) => (p === 'docs/usage.md' ? readFileSync(new URL('../docs/usage.md', import.meta.url), 'utf8') : readFileSync(join(dir, p), 'utf8'));
+  const tester = '.claude/agents/light-tester.md';
+  const checklist = '.claude/skills/light-review-checklist/SKILL.md';
+  const cycle = '.claude/skills/light-review-cycle/SKILL.md';
+  const developer = '.claude/agents/light-developer.md';
+  const orchestrator = '.claude/agents/light-orchestrator.md';
+  const writer = '.claude/agents/light-tech-writer.md';
+  const log = '.light-kit/templates/50-implementation.md';
+  const conclusion = '.light-kit/templates/60-conclusion.md';
+  const docs = 'docs/usage.md';
+  const carriers = [
+    [EVIDENCE_FAILURE, [tester, checklist, cycle, docs]],
+    [EVIDENCE_FIX_BY_CAUSE, [tester, cycle, developer, docs]],
+    [EVIDENCE_RESULT_WORD, [tester, writer, log, conclusion, docs]],
+    [EVIDENCE_INTEGRITY, [tester, log, docs]],
+    [EVIDENCE_DONE, [cycle, orchestrator, docs]],
+  ];
+  for (const [sentence, paths] of carriers) for (const path of paths) assert.ok(read(path).includes(sentence), path);
+});
