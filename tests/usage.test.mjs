@@ -229,19 +229,19 @@ test('Copilot: the agent host event log wins over a chat session log, which stay
 test('delta carries tokens, cache and time, clamping both when the record was reset', () => {
   assert.deepEqual(
     deltaUsage(
-      { input: 120, output: 30, cacheRead: 400, cacheWrite: 50, timeMs: 5000, timeKnown: true },
-      { input: 100, output: 20, cacheRead: 300, cacheWrite: 40, timeMs: 2000 }),
-    { input: 20, output: 10, cacheRead: 100, cacheWrite: 10, timeMs: 3000, timeKnown: true });
+      { input: 120, output: 30, cacheRead: 400, cacheWrite: 50, calls: 7, timeMs: 5000, timeKnown: true },
+      { input: 100, output: 20, cacheRead: 300, cacheWrite: 40, calls: 4, timeMs: 2000 }),
+    { input: 20, output: 10, cacheRead: 100, cacheWrite: 10, calls: 3, timeMs: 3000, timeKnown: true });
   assert.deepEqual(
     deltaUsage({ input: 5, output: 1, timeMs: 0, timeKnown: true }, { input: 100, output: 20, timeMs: 9000 }),
-    { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, timeMs: 0, timeKnown: true });
+    { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0, timeMs: 0, timeKnown: true });
   assert.deepEqual(
     deltaUsage(
       { input: 5, output: 1, cacheRead: 100, cacheWrite: 50, timeMs: 0, timeKnown: true },
       { input: 0, output: 0, cacheRead: 9000, cacheWrite: 5000, timeMs: 0 }),
-    { input: 5, output: 1, cacheRead: 0, cacheWrite: 0, timeMs: 0, timeKnown: true }); // a reset clamps cache too
+    { input: 5, output: 1, cacheRead: 0, cacheWrite: 0, calls: 0, timeMs: 0, timeKnown: true }); // a reset clamps cache too
   assert.deepEqual(deltaUsage({ input: 5, output: 1, timeMs: 0 }),
-    { input: 5, output: 1, cacheRead: 0, cacheWrite: 0, timeMs: 0, timeKnown: false });
+    { input: 5, output: 1, cacheRead: 0, cacheWrite: 0, calls: 0, timeMs: 0, timeKnown: false });
 });
 
 test('durations read at second resolution', () => {
