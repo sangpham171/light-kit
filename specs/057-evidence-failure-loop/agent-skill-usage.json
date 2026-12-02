@@ -3,9 +3,12 @@
   "requests": {
     "057-evidence-failure-loop": {
       "first": "2026-12-02T09:58:13.542Z",
-      "last": "2026-12-02T09:58:14.174Z",
+      "last": "2026-12-02T10:09:32.851Z",
       "agents": {
-        "light-orchestrator": 4
+        "light-orchestrator": 4,
+        "light-developer": 2,
+        "light-reviewer": 1,
+        "light-tech-writer": 1
       },
       "skills": {}
     }
