@@ -16,11 +16,12 @@ const EVIDENCE_STORAGE = 'Storage: `specs/<NNN-slug>/evidence/`, descriptive fil
 const EVIDENCE_SECURITY = 'Security: local or test environment and test data only, never production or staging. Redact `Authorization` headers, cookies, keys, tokens and personal data (`<redacted>`); crop screenshots to what the check needs.';
 const EVIDENCE_TABLE_HEADER = '| AC | Evidence type | Artifact or command | Commit | Result |';
 // Canonical evidence-failure sentences (R-012): each is written verbatim in every file that carries it.
-const EVIDENCE_FAILURE = 'An evidence failure is a result that starts with `fail`, a required evidence kind with neither a capture nor a `not captured — <reason>` line, or evidence whose commit is older than the last change to what it covers. Each one is a `blocker` finding until it is fixed.';
-const EVIDENCE_FIX_BY_CAUSE = 'Fix by cause: the developer fixes wrong behavior in code and tests, the tester captures missing or stale evidence again, and the orchestrator asks the user when the acceptance criterion itself is wrong.';
+const EVIDENCE_FAILURE = 'An evidence failure is a result that starts with `fail`, a required evidence kind with neither a capture nor a `not captured — <reason>` line, or evidence whose commit is older than the last change to the files its criterion covers. Each one is a `blocker` finding until it is fixed.';
+const EVIDENCE_ROLE = 'The evidence role is the tester, or the developer when no tester step runs.';
+const EVIDENCE_FIX_BY_CAUSE = 'Fix by cause: the developer fixes wrong behavior in code and tests, the evidence role captures missing or stale evidence again, and the orchestrator asks the user when the acceptance criterion itself is wrong.';
 const EVIDENCE_RESULT_WORD = 'Each result starts with `pass`, `fail` or `not captured`.';
-const EVIDENCE_INTEGRITY = 'Only the tester writes evidence; a replaced line is kept and marked `superseded by <commit>`, never edited or deleted.';
-const EVIDENCE_DONE = 'A request is never set to `state: done` while an evidence failure is open: set `state: waiting-for-user` and list the failures under **Blockers** in `status.md` and under **Deferred technical debt and open findings** in `60-conclusion.md`.';
+const EVIDENCE_INTEGRITY = 'Only the evidence role writes evidence; a replaced line is kept and marked `superseded by <commit>`, never otherwise edited or deleted.';
+const EVIDENCE_DONE = 'A request is never set to `state: done` while an evidence failure is open: set `state: waiting-for-user` and list the failures under `Blockers / pending questions` in `status.md` and under **Deferred technical debt and open findings** in `60-conclusion.md`. A failure the user accepts is marked `accepted by the user <date>` and is no longer open.';
 
 test('a generated script keeps its shebang on the first line', () => {
   assert.equal(marked('#!/usr/bin/env node\nx'), '#!/usr/bin/env node\n// light-kit:generated\nx');
@@ -673,7 +674,7 @@ test('evidence failures: the tester flags, re-captures and owns evidence', () =>
   install(dir, ['claude']);
   const text = readFileSync(join(dir, '.claude/agents/light-tester.md'), 'utf8');
   const section = text.match(/^## Evidence\n([\s\S]*)$/m)?.[1] ?? '';
-  for (const s of [EVIDENCE_RESULT_WORD, EVIDENCE_FAILURE, EVIDENCE_FIX_BY_CAUSE, EVIDENCE_INTEGRITY]) assert.ok(section.includes(s), s);
+  for (const s of [EVIDENCE_RESULT_WORD, EVIDENCE_FAILURE, EVIDENCE_ROLE, EVIDENCE_FIX_BY_CAUSE, EVIDENCE_INTEGRITY]) assert.ok(section.includes(s), s);
   assert.ok(section.includes("After each fix, capture again every row whose criterion's files changed since its commit, and report each evidence failure as a finding that names its AC."));
 });
 
@@ -692,8 +693,10 @@ test('evidence failures: an open one blocks approval and done', () => {
   assert.ok(findings.includes(EVIDENCE_FAILURE));
   assert.ok(findings.includes('A review with an open evidence failure ends `Verdict: changes requested`.'));
   const fixes = section('Fixes');
+  assert.ok(fixes.includes(EVIDENCE_ROLE));
   assert.ok(fixes.includes(EVIDENCE_FIX_BY_CAUSE));
-  assert.ok(fixes.includes('The developer never edits or deletes evidence.'));
+  assert.ok(fixes.includes(EVIDENCE_INTEGRITY));
+  assert.ok(!fixes.includes('The developer never edits or deletes evidence.'));
   assert.ok(section('Escalate').includes(EVIDENCE_DONE));
 });
 
@@ -703,8 +706,12 @@ test('evidence failures: developer, orchestrator, tech-writer and templates agre
   const read = (p) => readFileSync(join(dir, p), 'utf8');
   const developer = read('.claude/agents/light-developer.md');
   assert.ok(developer.includes(EVIDENCE_FIX_BY_CAUSE));
-  assert.ok(developer.includes('Never edit or delete evidence files or evidence lines; change code and tests only.'));
-  const step8 = read('.claude/agents/light-orchestrator.md').match(/^8\. .*$/m)?.[0] ?? '';
+  assert.ok(developer.includes(EVIDENCE_ROLE));
+  assert.ok(developer.includes('Never edit or delete recorded evidence; when no tester step runs, you are the evidence role.'));
+  const orchestrator = read('.claude/agents/light-orchestrator.md');
+  assert.ok((orchestrator.match(/^6\. .*$/m)?.[0] ?? '').includes(EVIDENCE_ROLE));
+  assert.ok((orchestrator.match(/^For `direct` requests.*$/m)?.[0] ?? '').includes('No tester step runs, so the developer is the evidence role, and the `state: done` rule of step 8 applies before the short conclusion.'));
+  const step8 = orchestrator.match(/^8\. .*$/m)?.[0] ?? '';
   assert.ok(step8.includes(EVIDENCE_DONE));
   const writer = read('.claude/agents/light-tech-writer.md');
   assert.ok(writer.includes(EVIDENCE_RESULT_WORD));
@@ -715,6 +722,7 @@ test('evidence failures: developer, orchestrator, tech-writer and templates agre
   const log = read('.light-kit/templates/50-implementation.md');
   const verification = log.match(/^## Verification \(commands run and results\)\n(<!--[\s\S]*?-->)\n^## Review rounds/m)?.[1] ?? '';
   assert.ok(verification.includes(EVIDENCE_RESULT_WORD));
+  assert.ok(verification.includes(EVIDENCE_ROLE));
   assert.ok(verification.includes(EVIDENCE_INTEGRITY));
 });
 
@@ -733,9 +741,10 @@ test('evidence failures: each canonical sentence reads the same everywhere', () 
   const docs = 'docs/usage.md';
   const carriers = [
     [EVIDENCE_FAILURE, [tester, checklist, cycle, docs]],
+    [EVIDENCE_ROLE, [tester, developer, cycle, orchestrator, log, docs]],
     [EVIDENCE_FIX_BY_CAUSE, [tester, cycle, developer, docs]],
     [EVIDENCE_RESULT_WORD, [tester, writer, log, conclusion, docs]],
-    [EVIDENCE_INTEGRITY, [tester, log, docs]],
+    [EVIDENCE_INTEGRITY, [tester, cycle, log, docs]],
     [EVIDENCE_DONE, [cycle, orchestrator, docs]],
   ];
   for (const [sentence, paths] of carriers) for (const path of paths) assert.ok(read(path).includes(sentence), path);

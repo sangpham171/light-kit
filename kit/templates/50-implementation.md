@@ -22,7 +22,8 @@ usage:
 ## Verification (commands run and results)
 <!-- one line per item: AC n — evidence type — artifact or command — commit — result; files in specs/<NNN-slug>/evidence/
 Each result starts with `pass`, `fail` or `not captured`.
-Only the tester writes evidence; a replaced line is kept and marked `superseded by <commit>`, never edited or deleted. -->
+The evidence role is the tester, or the developer when no tester step runs.
+Only the evidence role writes evidence; a replaced line is kept and marked `superseded by <commit>`, never otherwise edited or deleted. -->
 ## Review rounds
 <!-- Round n of N (see the `light-review-cycle` skill). One line per finding:
 - F-1.1 [blocker|should-fix|nit] <path:line> — <problem> — suggested fix — status: open | fixed (<hash>) | declined (<reason>) | deferred (<reason>)
