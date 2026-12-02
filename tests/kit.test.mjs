@@ -120,10 +120,28 @@ test('brainstorming diverges across directions before it converges, and never im
   assert.match(skill, /## Round N — <date>/);
   assert.match(skill, /look for an existing file whose slug or title matches/);
   assert.doesNotMatch(skill, /append the map under/);
-  assert.doesNotMatch(skill, /## Brainstorm/);
+  assert.doesNotMatch(skill, /^## Brainstorm/m);
   assert.match(skill, /run passes in parallel/);
+  // self-questioning: configurable count, current vs expected, security
+  assert.match(skill, /\*\*question the idea yourself\*\*, before diverging/);
+  assert.match(skill, /Read `Questions` under `## Brainstorm` in `\.light-kit\/project-profile\.md`/);
+  assert.match(skill, /A missing or invalid value means `10-20`/);
+  assert.match(skill, /`--questions N` or `--questions MIN-MAX` given for this run overrides it/);
+  assert.match(skill, /never ask more than MAX/);
+  for (const s of ['**Current behavior**', '**Expected change**', '**Security**', '**Security leaks are never recommended.**', '**Questions and answers**'])
+    assert.ok(skill.includes(s), s);
+  assert.match(skill, /Never invent it/);
+  assert.match(skill, /never fall back to the leaking change/);
+  assert.match(skill, /none stays only in the chat/);
+  assert.match(skill, /never recommend an option that causes a security leak/);
+  assert.ok(skill.indexOf('question the idea yourself') < skill.indexOf('## 2. Diverge'));
+  assert.match(read('.light-kit/templates/project-profile.md'), /## Brainstorm\nQuestions: 10-20 /);
+  assert.match(read('.claude/agents/light-brainstormer.md'), /Never recommend a change that causes a security leak/);
+  assert.match(read('.claude/agents/light-brainstormer.md'), /the `--questions` value the orchestrator passes/);
+  assert.match(read('.claude/skills/light-request/SKILL.md'), /`--questions N` or `--questions MIN-MAX`, pass it to the brainstormer/);
+  assert.match(read('.claude/agents/light-orchestrator.md'), /passing any `--questions` value from the request/);
   const template = read('.light-kit/templates/brainstorm.md');
-  for (const s of ['# Brainstorm — ', '## Original idea', '## Round 1 — ', '### Framing', '### Directions', '### Cases the user did not mention', '### Options', '- Recommendation:', '### Assumptions', '### Open questions', '### Next step'])
+  for (const s of ['# Brainstorm — ', '## Original idea', '## Round 1 — ', '### Framing', '### Questions and answers', '| # | Question | Current behavior | Expected change | Security |', '### Directions', '### Cases the user did not mention', '### Options', '- Recommendation:', '### Assumptions', '### Open questions', '### Next step'])
     assert.ok(template.includes(s), s);
   assert.match(read('CLAUDE.md'), /light-brainstorm/);
   assert.match(read('CLAUDE.md'), /brainstorms\//);
