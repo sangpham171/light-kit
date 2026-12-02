@@ -127,7 +127,14 @@ test('brainstorming diverges across directions before it converges, and never im
   assert.match(skill, /Read `Questions` under `## Brainstorm` in `\.light-kit\/project-profile\.md`/);
   assert.match(skill, /A missing or invalid value means `10-20`/);
   assert.match(skill, /`--questions N` or `--questions MIN-MAX` given for this run overrides it/);
+  assert.match(skill, /Ask at least MIN; stop between MIN and MAX/);
+  assert.match(skill, /`N` alone means exactly N/);
   assert.match(skill, /never ask more than MAX/);
+  assert.match(skill, /the profile of the project under discussion/);
+  assert.match(skill, /stays `unknown` in the table; its question also goes to \*\*Open questions\*\*/);
+  assert.match(skill, /no safe alternative; see Open questions`, set the expected change to `no change`/);
+  assert.doesNotMatch(skill, /without the user's consent/);
+  assert.match(read('.claude/skills/light-init/SKILL.md'), /\*\*Brainstorm questions\*\* `10-20`/);
   for (const s of ['**Current behavior**', '**Expected change**', '**Security**', '**Security leaks are never recommended.**', '**Questions and answers**'])
     assert.ok(skill.includes(s), s);
   assert.match(skill, /Never invent it/);
@@ -138,8 +145,8 @@ test('brainstorming diverges across directions before it converges, and never im
   assert.match(read('.light-kit/templates/project-profile.md'), /## Brainstorm\nQuestions: 10-20 /);
   assert.match(read('.claude/agents/light-brainstormer.md'), /Never recommend a change that causes a security leak/);
   assert.match(read('.claude/agents/light-brainstormer.md'), /the `--questions` value the orchestrator passes/);
-  assert.match(read('.claude/skills/light-request/SKILL.md'), /`--questions N` or `--questions MIN-MAX`, pass it to the brainstormer/);
-  assert.match(read('.claude/agents/light-orchestrator.md'), /passing any `--questions` value from the request/);
+  assert.match(read('.claude/skills/light-request/SKILL.md'), /`--questions N` or `--questions MIN-MAX`, invoke the brainstormer even for a precise request/);
+  assert.match(read('.claude/agents/light-orchestrator.md'), /a `--questions` value always invokes it, even for a precise request/);
   const template = read('.light-kit/templates/brainstorm.md');
   for (const s of ['# Brainstorm — ', '## Original idea', '## Round 1 — ', '### Framing', '### Questions and answers', '| # | Question | Current behavior | Expected change | Security |', '### Directions', '### Cases the user did not mention', '### Options', '- Recommendation:', '### Assumptions', '### Open questions', '### Next step'])
     assert.ok(template.includes(s), s);

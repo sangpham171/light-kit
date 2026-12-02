@@ -71,6 +71,7 @@ test('an update fills an existing project profile and keeps its content', async 
   assert.doesNotMatch(profile, /Promotion threshold: 3/);
   for (const heading of ['## Commands (build / test / lint / run)', '## Conventions', '## Constraints', '## Testing policy', '## Output style', '## Review cycle', '## Brainstorm', '## Commit policy']) assert.ok(profile.includes(heading), heading);
   assert.match(profile, /## Brainstorm\nQuestions: 10-20/);
+  assert.equal(profile.match(/^Questions:/gm).length, 1);
   assert.ok(report.files.some((f) => f.path.endsWith('project-profile.md') && f.addedSections.length >= 5));
 });
 
