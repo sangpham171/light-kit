@@ -37,6 +37,9 @@ Style: concise
 ## Review cycle
 Review turns: 1
 
+## Brainstorm
+Questions: 10-20
+
 ## Commit policy
 Mode: auto
 Branch convention: <type>/<NNN-slug>
