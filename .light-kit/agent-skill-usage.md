@@ -32,5 +32,6 @@ is the source of truth. Safe to delete.
 | 055-brainstorm-self-questions | 0 | 2 | 2 | 1 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 056-verification-evidence | 0 | 2 | 2 | 1 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 057-evidence-failure-loop | 0 | 2 | 4 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 058-usage-calls-and-report | 0 | 0 | 6 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | (no request) | 1 | 0 | 0 | 2 | 0 | 0 | 1 | 0 | 1 | 4 | 1 | 0 | 1 | 0 | 1 |
-| **All requests** | 1 | 26 | 85 | 26 | 25 | 13 | 8 | 1 | 1 | 4 | 2 | 1 | 1 | 1 | 1 |
+| **All requests** | 1 | 26 | 91 | 27 | 25 | 13 | 8 | 1 | 1 | 4 | 2 | 1 | 1 | 1 | 1 |

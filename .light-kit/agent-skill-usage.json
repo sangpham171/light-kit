@@ -56,7 +56,8 @@
     "repl_3fac7cc4-560e-4446-9997-8d5d59b8c695",
     "repl_7ba7f49f-b1dc-4c0f-a17c-c51304b1857d",
     "repl_e0d170b8-83a0-4963-828a-507eae2e367a",
-    "repl_28e8d969-edb6-4f3e-bd65-c3a14f060a98"
+    "repl_28e8d969-edb6-4f3e-bd65-c3a14f060a98",
+    "repl_cbe3141e-2ad4-4e5e-9eee-67ed8bdf7e7a"
   ],
   "requests": {
     "(no request)": {
@@ -363,6 +364,15 @@
         "light-developer": 2,
         "light-reviewer": 1,
         "light-tech-writer": 1
+      },
+      "skills": {}
+    },
+    "058-usage-calls-and-report": {
+      "first": "2026-12-02T10:39:56.967Z",
+      "last": "2026-12-02T10:50:05.192Z",
+      "agents": {
+        "light-orchestrator": 6,
+        "light-reviewer": 1
       },
       "skills": {}
     }
