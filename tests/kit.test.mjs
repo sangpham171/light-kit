@@ -15,6 +15,12 @@ const EVIDENCE_LOG_LINE = 'AC n — evidence type — artifact or command — co
 const EVIDENCE_STORAGE = 'Storage: `specs/<NNN-slug>/evidence/`, descriptive file names, images cropped, at most 500 KB each, no video unless the user asks.';
 const EVIDENCE_SECURITY = 'Security: local or test environment and test data only, never production or staging. Redact `Authorization` headers, cookies, keys, tokens and personal data (`<redacted>`); crop screenshots to what the check needs.';
 const EVIDENCE_TABLE_HEADER = '| AC | Evidence type | Artifact or command | Commit | Result |';
+// Canonical evidence-failure sentences (R-012): each is written verbatim in every file that carries it.
+const EVIDENCE_FAILURE = 'An evidence failure is a result that starts with `fail`, a required evidence kind with neither a capture nor a `not captured — <reason>` line, or evidence whose commit is older than the last change to what it covers. Each one is a `blocker` finding until it is fixed.';
+const EVIDENCE_FIX_BY_CAUSE = 'Fix by cause: the developer fixes wrong behavior in code and tests, the tester captures missing or stale evidence again, and the orchestrator asks the user when the acceptance criterion itself is wrong.';
+const EVIDENCE_RESULT_WORD = 'Each result starts with `pass`, `fail` or `not captured`.';
+const EVIDENCE_INTEGRITY = 'Only the tester writes evidence; a replaced line is kept and marked `superseded by <commit>`, never edited or deleted.';
+const EVIDENCE_DONE = 'A request is never set to `state: done` while an evidence failure is open: set `state: waiting-for-user` and list the failures under **Blockers** in `status.md` and under **Deferred technical debt and open findings** in `60-conclusion.md`.';
 
 test('a generated script keeps its shebang on the first line', () => {
   assert.equal(marked('#!/usr/bin/env node\nx'), '#!/usr/bin/env node\n// light-kit:generated\nx');
@@ -660,4 +666,13 @@ test('verification evidence: the required/advised rule reads the same everywhere
   }
   assert.ok(sources['docs/usage.md'].includes(EVIDENCE_TABLE_HEADER));
   assert.ok(sources['.light-kit/templates/60-conclusion.md'].includes(EVIDENCE_TABLE_HEADER));
+});
+
+test('evidence failures: the tester flags, re-captures and owns evidence', () => {
+  const dir = tmp();
+  install(dir, ['claude']);
+  const text = readFileSync(join(dir, '.claude/agents/light-tester.md'), 'utf8');
+  const section = text.match(/^## Evidence\n([\s\S]*)$/m)?.[1] ?? '';
+  for (const s of [EVIDENCE_RESULT_WORD, EVIDENCE_FAILURE, EVIDENCE_FIX_BY_CAUSE, EVIDENCE_INTEGRITY]) assert.ok(section.includes(s), s);
+  assert.ok(section.includes("After each fix, capture again every row whose criterion's files changed since its commit, and report each evidence failure as a finding that names its AC."));
 });
