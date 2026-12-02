@@ -24,11 +24,17 @@ Write each round under `## Review rounds` in `50-implementation.md`, as `### Rou
 ```
 End the round with `Verdict: approve` or `Verdict: changes requested`. In rounds after the first, first mark each earlier finding `confirmed fixed` or `still open`, and only then add new ones. Never edit code.
 
+An evidence failure is a result that starts with `fail`, a required evidence kind with neither a capture nor a `not captured — <reason>` line, or evidence whose commit is older than the last change to what it covers. Each one is a `blocker` finding until it is fixed. A review with an open evidence failure ends `Verdict: changes requested`.
+
 ## Fixes (developer)
 - Every **blocker** and **should-fix** must be fixed. **Nits**: fix them when trivial; otherwise decline with a reason.
 - One commit per finding or per coherent group (see the `light-commit` skill), then set `status: fixed (<short hash>)`. Rerun the affected verification.
 - A finding may be `declined (<reason>)` only when it is wrong or contradicts the spec, and `deferred (<reason>)` only when fixing it exceeds this request. Both need the reviewer's agreement in the next round, or the user's if there is no next round.
 - Run the `light-tech-debt` check again if fixes added code.
+- Fix by cause: the developer fixes wrong behavior in code and tests, the tester captures missing or stale evidence again, and the orchestrator asks the user when the acceptance criterion itself is wrong.
+- The developer never edits or deletes evidence.
 
 ## Escalate
 If turns are used up and a blocker or should-fix is still `open`, `declined` or `deferred`, do not call the work done. List those findings in `60-conclusion.md`, tell the user plainly, and let them decide: another turn, accept, or follow-up request.
+
+A request is never set to `state: done` while an evidence failure is open: set `state: waiting-for-user` and list the failures under **Blockers** in `status.md` and under **Deferred technical debt and open findings** in `60-conclusion.md`.
