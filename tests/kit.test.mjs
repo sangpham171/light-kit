@@ -637,3 +637,15 @@ test('verification evidence: the tech-writer fills the table only from collected
   const section = log.match(/^## Verification \(commands run and results\)\n([\s\S]*?)^## Review rounds/m)?.[1] ?? '';
   assert.match(section, /AC n — evidence type — artifact or command — result/);
 });
+
+test('verification evidence: the required/advised rule reads the same everywhere', () => {
+  const dir = tmp();
+  install(dir, ['claude']);
+  const sources = {
+    '.light-kit/templates/60-conclusion.md': readFileSync(join(dir, '.light-kit/templates/60-conclusion.md'), 'utf8'),
+    '.claude/agents/light-tester.md': readFileSync(join(dir, '.claude/agents/light-tester.md'), 'utf8'),
+    '.claude/agents/light-tech-writer.md': readFileSync(join(dir, '.claude/agents/light-tech-writer.md'), 'utf8'),
+    'docs/usage.md': readFileSync(new URL('../docs/usage.md', import.meta.url), 'utf8'),
+  };
+  for (const [path, text] of Object.entries(sources)) assert.ok(text.includes(EVIDENCE_RULE), path);
+});
