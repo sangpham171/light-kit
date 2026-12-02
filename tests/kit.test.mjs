@@ -643,6 +643,7 @@ test('verification evidence: the tech-writer fills the table only from collected
   const writer = read('.claude/agents/light-tech-writer.md');
   assert.match(writer, /only from the evidence recorded in `50-implementation.md`/);
   assert.match(writer, /Never add, describe or reword evidence that was not collected/);
+  assert.ok(writer.includes('Use the latest line per acceptance criterion that is not marked `superseded by`.'));
   assert.ok(writer.includes('an acceptance criterion with nothing recorded gets `not captured — no evidence recorded` and is listed under **Deferred technical debt and open findings**'));
   assert.ok(writer.includes(EVIDENCE_RULE));
   assert.match(writer, /Deferred technical debt/);
