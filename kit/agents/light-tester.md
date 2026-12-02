@@ -38,7 +38,8 @@ Pick the evidence for each task by the kind of change:
 - Security: local or test environment and test data only, never production or staging. Redact `Authorization` headers, cookies, keys, tokens and personal data (`<redacted>`); crop screenshots to what the check needs.
 - Each item records the command or capture method and the commit, and is logged in `50-implementation.md` as `AC n — evidence type — artifact or command — commit — result`.
 - Each result starts with `pass`, `fail` or `not captured`.
-- An evidence failure is a result that starts with `fail`, a required evidence kind with neither a capture nor a `not captured — <reason>` line, or evidence whose commit is older than the last change to what it covers. Each one is a `blocker` finding until it is fixed.
-- Fix by cause: the developer fixes wrong behavior in code and tests, the tester captures missing or stale evidence again, and the orchestrator asks the user when the acceptance criterion itself is wrong.
-- Only the tester writes evidence; a replaced line is kept and marked `superseded by <commit>`, never edited or deleted.
+- An evidence failure is a result that starts with `fail`, a required evidence kind with neither a capture nor a `not captured — <reason>` line, or evidence whose commit is older than the last change to the files its criterion covers. Each one is a `blocker` finding until it is fixed.
+- The evidence role is the tester, or the developer when no tester step runs.
+- Fix by cause: the developer fixes wrong behavior in code and tests, the evidence role captures missing or stale evidence again, and the orchestrator asks the user when the acceptance criterion itself is wrong.
+- Only the evidence role writes evidence; a replaced line is kept and marked `superseded by <commit>`, never otherwise edited or deleted.
 - After each fix, capture again every row whose criterion's files changed since its commit, and report each evidence failure as a finding that names its AC.
