@@ -6,5 +6,5 @@ Safe to delete.
 
 | Request | A: light-orchestrator |
 |---|---:|
-| 059-smaller-context-per-call | 3 |
-| **Total** | 3 |
+| 059-smaller-context-per-call | 4 |
+| **Total** | 4 |

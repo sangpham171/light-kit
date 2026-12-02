@@ -7,7 +7,7 @@ base_commit: ed465144636f93b9e57c8a9259833a1796c5601a
 work_branch: feat/059-smaller-context
 review_turns: 1
 review_round: 0
-step: plan
+step: review
 state: in-progress
 version_bump: minor
 ---
