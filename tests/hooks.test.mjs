@@ -811,7 +811,7 @@ test('token-usage: groups thousands in the written row', () => {
   const f = join(d, 'session.jsonl');
   writeFileSync(f, usageEntry(1_200_000, 34_000, '2026-01-01T00:00:00Z', 'm1', 4_000_000, 10));
   writeFile(d, 'specs/001-x/50-implementation.md', usageArtifact());
-  assert.equal(run(d, 'claude', 'post-tool', { ...write('specs/001-x/50-implementation.md'), transcript_path: f, session_id: 's5' }).out, '');
+  assert.doesNotMatch(run(d, 'claude', 'post-tool', { ...write('specs/001-x/50-implementation.md'), transcript_path: f, session_id: 's5' }).out, /input ·/); // nothing to copy (a 5.2M context does get the fresh-session note)
   assert.equal(readFileSync(join(d, 'specs/001-x/50-implementation.md'), 'utf8'),
     usageArtifact('1,200,000 input · 4,000,000 cache read · 10 cache write · 34,000 output · 5,234,010 total', '0s'));
 });
@@ -1047,6 +1047,37 @@ test('token-usage: a step that held tokens before calls were counted keeps an in
   state = JSON.parse(readFileSync(join(d, '.light-kit/usage.json'), 'utf8'));
   assert.equal(state.requests['001-x'].steps['50-implementation'].calls, 1);
   assert.equal(state.requests['001-x'].steps['50-implementation'].callsUnknown, undefined);
+});
+
+test('token-usage: suggests a fresh session once, at a request\'s first artifact, when the session already carries a large context', () => {
+  const d = project(); withSpec(d);
+  mkdirSync(join(d, 'specs/002-y'), { recursive: true });
+  const f = join(d, 'session.jsonl');
+  writeFileSync(f, usageEntry(10, 1, '2026-01-01T00:00:00Z', 'a', 99_000, 990)); // 99,000 + 990 + 10 = 100,000 re-read by the latest call
+  writeFile(d, 'specs/001-x/00-request.md', usageArtifact());
+  const call = (p) => ({ ...write(p), transcript_path: f, session_id: 's7' });
+  const first = run(d, 'claude', 'post-tool', call('specs/001-x/00-request.md'));
+  assert.match(first.out, /this session already carries 100,000 tokens of context, and every model call of request 001-x re-reads it/);
+  assert.match(first.out, /fresh session/);
+  writeFile(d, 'specs/001-x/10-understanding.md', usageArtifact());
+  assert.doesNotMatch(run(d, 'claude', 'post-tool', call('specs/001-x/10-understanding.md')).out, /fresh session/); // once per request
+  writeFileSync(f, usageEntry(10, 1, '2026-01-01T00:00:01Z', 'b', 98_000, 989), { flag: 'a' }); // 98,999: below the threshold
+  writeFile(d, 'specs/002-y/00-request.md', usageArtifact());
+  assert.doesNotMatch(run(d, 'claude', 'post-tool', call('specs/002-y/00-request.md')).out, /fresh session/);
+});
+
+test('token-usage: tokenUsage.freshSessionContext sets the threshold, and 0 turns the note off', () => {
+  const d = project(); withSpec(d);
+  mkdirSync(join(d, 'specs/002-y'), { recursive: true });
+  const f = join(d, 'session.jsonl');
+  writeFileSync(f, usageEntry(10, 1, '2026-01-01T00:00:00Z', 'a', 5000, 0));
+  const call = (p) => ({ ...write(p), transcript_path: f, session_id: 's6b' });
+  writeFile(d, '.light-kit/hooks.config.json', JSON.stringify({ tokenUsage: { freshSessionContext: 5000 } }));
+  writeFile(d, 'specs/001-x/00-request.md', usageArtifact());
+  assert.match(run(d, 'claude', 'post-tool', call('specs/001-x/00-request.md')).out, /5,010 tokens of context/);
+  writeFile(d, '.light-kit/hooks.config.json', JSON.stringify({ tokenUsage: { freshSessionContext: 0 } }));
+  writeFile(d, 'specs/002-y/00-request.md', usageArtifact());
+  assert.doesNotMatch(run(d, 'claude', 'post-tool', call('specs/002-y/00-request.md')).out, /fresh session/);
 });
 
 test('token-usage: the conclusion gains a row per recorded step and the total', () => {

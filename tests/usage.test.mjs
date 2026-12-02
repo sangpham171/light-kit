@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { IDLE_MS, copilotEventsFile, copilotSessionFile, deltaUsage, formatCount, formatDuration, formatUsage, totalUsage, usageFromCopilot, usageFromCopilotEvents, usageFromCopilotSession, usageFromTranscript } from '../kit/hooks/lib/usage.mjs';
 
 const line = (o) => `${JSON.stringify(o)}\n`;
-const empty = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0, timeMs: 0, timeKnown: false };
+const empty = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0, lastContext: 0, timeMs: 0, timeKnown: false };
 
 test('Claude Code: keeps cache reads and writes separate from input', () => {
   const d = mkdtempSync(join(tmpdir(), 'light-kit-usage-'));
@@ -18,7 +18,7 @@ test('Claude Code: keeps cache reads and writes separate from input', () => {
     + line({ type: 'assistant', message: { usage: { input_tokens: 5, output_tokens: 1 } } })
     + line({ type: 'assistant', message: { role: 'assistant', content: 'no usage' } }));
   const u = usageFromTranscript(f);
-  assert.deepEqual(u, { ...empty, input: 15, output: 5, cacheRead: 3, cacheWrite: 2, calls: 2 });
+  assert.deepEqual(u, { ...empty, input: 15, output: 5, cacheRead: 3, cacheWrite: 2, calls: 2, lastContext: 5 });
   assert.equal(totalUsage(u), 25);
   assert.equal(formatUsage(u), '15 input · 3 cache read · 2 cache write · 5 output · 25 total');
 });
@@ -30,7 +30,7 @@ test('one turn splits into its four figures and the total they add up to', () =>
     input_tokens: 10, output_tokens: 4, cache_read_input_tokens: 3, cache_creation_input_tokens: 2,
   } } }));
   const u = usageFromTranscript(f);
-  assert.deepEqual(u, { ...empty, input: 10, output: 4, cacheRead: 3, cacheWrite: 2, calls: 1 });
+  assert.deepEqual(u, { ...empty, input: 10, output: 4, cacheRead: 3, cacheWrite: 2, calls: 1, lastContext: 15 });
   assert.equal(totalUsage(u), 19);
 });
 
@@ -98,9 +98,9 @@ test('Copilot in VS Code: reads tokens and elapsed time from the chat session op
     + op({ kind: 1, k: ['requests', 1, 'promptTokens'], v: 30000 })
     + op({ kind: 1, k: ['requests', 1, 'completionTokens'], v: 1200 }));
   assert.deepEqual(usageFromCopilotSession(f, { now: 12_000 }),
-    { ...empty, input: 42_000, output: 2000, calls: 2, timeMs: 7200, timeKnown: true });
+    { ...empty, input: 42_000, output: 2000, calls: 2, lastContext: 30000, timeMs: 7200, timeKnown: true });
   assert.deepEqual(usageFromCopilotSession(f, { now: 9000 }),
-    { ...empty, input: 42_000, output: 2000, calls: 2, timeMs: 4200, timeKnown: true }); // running request, no time yet
+    { ...empty, input: 42_000, output: 2000, calls: 2, lastContext: 30000, timeMs: 4200, timeKnown: true }); // running request, no time yet
 });
 
 test('Copilot in VS Code: a patch updates the request it names', () => {
@@ -111,7 +111,7 @@ test('Copilot in VS Code: a patch updates the request it names', () => {
     + op({ kind: 1, k: ['requests', 0, 'promptTokens'], v: 250 })
     + op({ kind: 1, k: ['requests', 0, 'completionTokens'], v: 40 }));
   assert.deepEqual(usageFromCopilotSession(f, { now: 0 }),
-    { ...empty, input: 250, output: 40, calls: 1, timeMs: 0, timeKnown: false });
+    { ...empty, input: 250, output: 40, calls: 1, lastContext: 250, timeMs: 0, timeKnown: false });
 });
 
 test('Copilot in VS Code: a delete removes the request, keeping later patches aligned', () => {
@@ -123,7 +123,7 @@ test('Copilot in VS Code: a delete removes the request, keeping later patches al
     + op({ kind: 3, k: ['requests', 0] })
     + op({ kind: 1, k: ['requests', 0, 'promptTokens'], v: 300 }));
   assert.deepEqual(usageFromCopilotSession(f, { now: 0 }),
-    { ...empty, input: 300, output: 10, calls: 1, timeMs: 0, timeKnown: false });
+    { ...empty, input: 300, output: 10, calls: 1, lastContext: 300, timeMs: 0, timeKnown: false });
 });
 
 test('Copilot in VS Code: missing session logs yield zeros, never an error', () => {
@@ -166,7 +166,7 @@ test('Copilot agent host: sums the usage records and counts the time between eve
     + event('session.usage_record', '2026-01-01T00:00:09.000Z', { inputTokens: 30_000, outputTokens: 900 }));
   // `inputTokens` is the whole prompt, cache included: 12,000 with 4,000 read and 500 written leaves 7,500.
   assert.deepEqual(usageFromCopilotEvents(f, { now: Date.parse('2026-01-01T00:00:09.000Z') }),
-    { ...empty, input: 37_500, output: 1200, cacheRead: 4000, cacheWrite: 500, calls: 2, timeMs: 9000, timeKnown: true });
+    { ...empty, input: 37_500, output: 1200, cacheRead: 4000, cacheWrite: 500, calls: 2, lastContext: 30000, timeMs: 9000, timeKnown: true });
 });
 
 test('Copilot agent host: input excludes the cache figures the record folds into it', () => {
@@ -178,7 +178,7 @@ test('Copilot agent host: input excludes the cache figures the record folds into
     // a record smaller than its own cache figures cannot yield a negative input
     + event('session.usage_record', '2026-01-01T00:00:02.000Z', { inputTokens: 10, outputTokens: 1, cacheReadTokens: 900 }));
   assert.deepEqual(usageFromCopilotEvents(f, { now: 0 }),
-    { ...empty, input: 3 + 3, output: 211, cacheRead: 18_816, cacheWrite: 18_369, calls: 3, timeMs: 2000, timeKnown: true });
+    { ...empty, input: 3 + 3, output: 211, cacheRead: 18_816, cacheWrite: 18_369, calls: 3, lastContext: 10, timeMs: 2000, timeKnown: true });
 });
 
 test('Copilot agent host: an idle gap is not time, a running call adds the time since the last event', () => {
@@ -188,7 +188,7 @@ test('Copilot agent host: an idle gap is not time, a running call adds the time 
     event('session.usage_record', '2026-01-01T00:00:00.000Z', { inputTokens: 100, outputTokens: 10 })
     + event('tool.execution_start', '2026-01-01T03:00:00.000Z'));
   assert.deepEqual(usageFromCopilotEvents(f, { now: Date.parse('2026-01-01T03:00:04.000Z') }),
-    { ...empty, input: 100, output: 10, calls: 1, timeMs: 4000, timeKnown: true });
+    { ...empty, input: 100, output: 10, calls: 1, lastContext: 100, timeMs: 4000, timeKnown: true });
   assert.equal(usageFromCopilotEvents(f, { now: Date.parse('2026-01-01T05:00:00.000Z') }).timeMs, 0);
 });
 
@@ -217,7 +217,7 @@ test('Copilot: the agent host event log wins over a chat session log, which stay
   writeFileSync(chat, op({ kind: 0, v: { requests: [{ promptTokens: 42_000, completionTokens: 2000 }] } }));
   const opts = { home, platform: 'darwin', env: {}, now: 0 };
   assert.deepEqual(usageFromCopilot('sid', opts),
-    { ...empty, input: 493, output: 50, cacheRead: 7, calls: 1, timeMs: 0, timeKnown: true });
+    { ...empty, input: 493, output: 50, cacheRead: 7, calls: 1, lastContext: 500, timeMs: 0, timeKnown: true });
   // An event log without usage records is no record: the chat log answers.
   writeFileSync(events, event('session.start', '2026-01-01T00:00:00.000Z'));
   assert.equal(usageFromCopilot('sid', opts).input, 42_000);

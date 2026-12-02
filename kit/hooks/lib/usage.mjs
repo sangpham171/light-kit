@@ -31,7 +31,7 @@ const gapTime = () => {
 // Active time is the sum of the gaps between consecutive timestamped entries, so tool runs count and
 // idle gaps do not.
 export function usageFromTranscript(file) {
-  const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0, timeMs: 0, timeKnown: false };
+  const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0, lastContext: 0, timeMs: 0, timeKnown: false };
   if (!file) return usage;
   const gap = gapTime();
   const seen = new Set();
@@ -60,6 +60,7 @@ export function usageFromTranscript(file) {
       usage.cacheRead += cacheRead;
       usage.cacheWrite += cacheWrite;
       usage.calls += 1;
+      usage.lastContext = num(u.input_tokens) + cacheRead + cacheWrite; // what the latest call re-read
     }
   } catch { /* missing or unreadable transcript */ }
   return usage;
@@ -122,13 +123,14 @@ function copilotRequests(file) {
 // on each request, and `result.timings.totalElapsed` once the request finishes. `now` lets a request
 // still running contribute the time spent so far, capped by the same idle limit as Claude Code.
 export function usageFromCopilotSession(file, { now = Date.now() } = {}) {
-  const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0, timeMs: 0, timeKnown: false };
+  const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0, lastContext: 0, timeMs: 0, timeKnown: false };
   const requests = copilotRequests(file);
   requests.forEach((request, index) => {
     if (!request || typeof request !== 'object') return;
     const prompt = num(request.promptTokens ?? request.usage?.promptTokens);
     const output = num(request.completionTokens ?? request.usage?.completionTokens);
     if (prompt || output) usage.calls += 1;
+    if (prompt) usage.lastContext = prompt;
     usage.input += prompt;
     usage.output += output;
     const elapsed = num(request.result?.timings?.totalElapsed);
@@ -148,7 +150,7 @@ export function usageFromCopilotSession(file, { now = Date.now() } = {}) {
 // gives the active time; a call still running has no closing event yet, so the time since the last event
 // counts too, unless that gap is long enough to be idle.
 export function usageFromCopilotEvents(file, { now = Date.now() } = {}) {
-  const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0, timeMs: 0, timeKnown: false };
+  const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0, lastContext: 0, timeMs: 0, timeKnown: false };
   if (!file) return usage;
   const gap = gapTime();
   let last;
@@ -172,6 +174,7 @@ export function usageFromCopilotEvents(file, { now = Date.now() } = {}) {
       usage.cacheRead += cacheRead;
       usage.cacheWrite += cacheWrite;
       usage.calls += 1;
+      usage.lastContext = num(u.inputTokens); // the whole prompt, cache included
     }
   } catch { /* missing or unreadable event log */ }
   if (last !== undefined && Number.isFinite(now) && now - last > 0 && now - last <= IDLE_MS) usage.timeMs += now - last;

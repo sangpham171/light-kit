@@ -132,6 +132,9 @@ export function loadConfig(layers) {
     ruleChecksTimeout: Number(raw.ruleChecks?.timeoutSec) || 20,
     ruleChecksMaxBlocks: Math.max(1, Math.trunc(Number(raw.ruleChecks?.maxStopBlocks)) || 3),
     maxUncommitted: Number(raw.commit?.maxUncommittedFiles) || 8,
+    // Context (tokens) at a request's first artifact above which token-usage suggests a fresh session; 0 turns it off.
+    freshSessionContext: Number.isFinite(Number(raw.tokenUsage?.freshSessionContext)) && Number(raw.tokenUsage?.freshSessionContext) >= 0
+      ? Number(raw.tokenUsage.freshSessionContext) : 100_000,
     suggestInit: raw.session?.suggestInit !== false,
     auditRemind: raw.audit?.remind !== false,
     auditFile: str(raw.audit?.file) || '.light-kit/audit.log',
