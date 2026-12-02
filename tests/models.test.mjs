@@ -15,6 +15,7 @@ test('an empty models.json is seeded once and the user\'s table is never overwri
   const cfg = JSON.parse(read(d, '.light-kit/models.json'));
   assert.deepEqual([cfg.easy, cfg.medium, cfg.hard], ['', '', '']);
   assert.deepEqual(Object.keys(cfg.claude), ['easy', 'medium', 'hard']);
+  assert.deepEqual([cfg.claude.easy, cfg.claude.medium, cfg.claude.hard], ['sonnet', '', '']); // easy steps on a cheaper model; medium and hard keep the session's
   writeFileSync(join(d, '.light-kit/models.json'), JSON.stringify({ easy: 'small', medium: 'mid', hard: 'big' }));
   install(d, CLIENT_NAMES);
   assert.deepEqual(JSON.parse(read(d, '.light-kit/models.json')), { easy: 'small', medium: 'mid', hard: 'big' });
