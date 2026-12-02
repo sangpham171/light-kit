@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requests": {
+    "057-evidence-failure-loop": {
+      "first": "2026-12-02T09:58:13.542Z",
+      "last": "2026-12-02T09:58:14.174Z",
+      "agents": {
+        "light-orchestrator": 4
+      },
+      "skills": {}
+    }
+  }
+}
