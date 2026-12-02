@@ -9,6 +9,9 @@ import { formatUsage } from '../kit/hooks/lib/usage.mjs';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'light-kit-'));
 
+// Canonical required/advised evidence rule: written verbatim in the conclusion template, tester, tech-writer and docs.
+const EVIDENCE_RULE = 'Required: before/after screenshots of each changed screen for a UI change, and a request/response record with at least one failure case for each new or changed API endpoint. Advised: every other evidence type. Evidence that cannot be captured is written as `not captured — <reason>` with substitute evidence.';
+
 test('a generated script keeps its shebang on the first line', () => {
   assert.equal(marked('#!/usr/bin/env node\nx'), '#!/usr/bin/env node\n// light-kit:generated\nx');
   assert.equal(marked('x'), '// light-kit:generated\nx');
@@ -594,4 +597,14 @@ test('artifact headers: every artifact template starts with the runs header and 
   for (const s of ['light-codebase-map', 'light-project-assessment', 'light-audit']) assert.match(read(`.claude/skills/${s}/SKILL.md`), /`runs:` header/, s);
   assert.match(read('.claude/skills/light-model-routing/SKILL.md'), /`runs:` header/);
   assert.doesNotMatch(read('.light-kit/templates/50-implementation.md'), /task N: level/);
+});
+
+test('verification evidence: the conclusion template maps each acceptance criterion to evidence', () => {
+  const dir = tmp();
+  install(dir, ['claude']);
+  const text = readFileSync(join(dir, '.light-kit/templates/60-conclusion.md'), 'utf8');
+  const section = text.match(/^## Verification evidence\n([\s\S]*?)^## Deferred technical debt/m)?.[1] ?? '';
+  assert.match(section, /^\| AC \| Evidence type \| Artifact or command \| Result \|\n\|---\|---\|---\|---\|$/m);
+  assert.ok(section.includes('specs/<NNN-slug>/evidence/'));
+  assert.ok(section.includes(EVIDENCE_RULE));
 });
