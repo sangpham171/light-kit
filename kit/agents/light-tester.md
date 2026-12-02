@@ -42,4 +42,4 @@ Pick the evidence for each task by the kind of change:
 - The evidence role is the tester, or the developer when no tester step runs.
 - Fix by cause: the developer fixes wrong behavior in code and tests, the evidence role captures missing or stale evidence again, and the orchestrator asks the user when the acceptance criterion itself is wrong.
 - Only the evidence role writes evidence; a replaced line is kept and marked `superseded by <commit>`, never otherwise edited or deleted.
-- After each fix, capture again every row whose criterion's files changed since its commit, and report each evidence failure as a finding that names its AC.
+- After each fix round, the evidence role runs `git log <commit>..HEAD -- <files>` for each evidence line, with the files its criterion covers, logs the check, and captures again every line it reports changed. Report each evidence failure as a finding that names its AC.
