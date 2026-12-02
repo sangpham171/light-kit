@@ -19,7 +19,7 @@ Count: <N used> (setting <value> from <profile | --questions | default 10-20>)
 
 | # | Question | Current behavior | Expected change | Security |
 |---|---|---|---|---|
-| 1 | | <what the code does today, with file refs; none — new capability; or unknown> | <what should change, or no change> | <ok, or rejected: change — why it leaks; safe alternative used instead> |
+| 1 | | <what the code does today, with file refs; none — new capability; or unknown> | <what should change, or no change> | <ok; rejected: change — why it leaks, safe alternative used instead; or rejected: change — why — no safe alternative; see Open questions> |
 
 ### Directions
 | Direction | What it surfaced | Options |
