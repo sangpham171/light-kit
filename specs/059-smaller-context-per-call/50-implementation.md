@@ -7,8 +7,8 @@ runs:
     thinking: unknown
     level: medium
 usage:
-  tokens: 0 input · 0 cache read · 0 cache write · 0 output · 0 total
-  time: 0s
+  tokens: 8 input · 1,081,971 cache read · 10,242 cache write · 6,559 output · 1,098,780 total
+  time: 3m 58s
 ---
 
 # Implementation log
@@ -37,8 +37,23 @@ usage:
 - AC2 — test — token-usage fresh-session tests — 635fdba — pass
 - AC3 — test — kit test "token-saving sentences…" — 9d3a5cd — pass
 - AC4 — test — `tests/models.test.mjs` — f4da121 — pass
-- AC5 — command — `npm test` → 299 pass, 0 fail — e32b44e — pass
+- AC5 — command — `npm test` → 299 pass, 0 fail — e32b44e — superseded by 47e6f97
+- AC5 — command — `npm test` → 299 pass, 0 fail — 47e6f97 — pass
+
+## Review round 1 (light-reviewer, subagent)
+| Finding | Severity | Fix | Commit |
+|---|---|---|---|
+| F-1.1 15-line report cap would cut a reviewer's findings (reviewer cannot write) | blocker | "…at most 15 lines besides findings, which are reported in full" in orchestrator, docs, test constant | 4607c3c |
+| F-1.2 rows with extra cells (unescaped pipe) shifted columns | should-fix | `!==` header width; fixture row; mutation-tested | af9c9d5 |
+| F-1.3 core dropped the user-level path and fallback | should-fix | RULES_READ verbatim in core rule 15; kit test checks CLAUDE.md | 4607c3c |
+| F-1.4 rule rows after a blank line hidden silently | nit | counted until the next heading; mutation-tested | af9c9d5 |
+| F-1.5 workspace root picks workspace rules | nit | skill: add `--root <project>` in a workspace | 47e6f97 |
+| F-1.6 brief could omit confirmed rules | nit | "pass the request folder path and the applicable confirmed rules" | 4607c3c |
+| F-1.7 "suggest a fresh session" could stop a multi-request run | nit | "in your report, without stopping for it" | 4607c3c |
+| F-1.8 repo rules.md and user-level install untested | nit | repo rules.md updated; user-level install asserted | 47e6f97, 4607c3c |
+
+Evidence re-check after fixes: `npm test` → 299 pass, 0 fail (head). Review turns used: 1 of 1; all findings fixed.
 
 ## Technical debt
 - TD-1: the saving is not measured yet; it needs new requests recorded with calls (`usage-report.mjs` against `specs/058-usage-calls-and-report/baseline.md`).
-- TD-2: projects installed earlier keep an empty `models.json` and the old "Read this file." line in their own `rules.md` until the user changes them.
+- TD-2: other projects installed earlier keep an empty `models.json` and the old "Read this file." line in their own `rules.md` until the user changes them (this repository's file is updated).

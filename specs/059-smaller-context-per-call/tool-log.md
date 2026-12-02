@@ -118,3 +118,59 @@ stored. Safe to delete.
 | 2026-12-02T10:55:38Z | claude | Edit | write | specs/059-smaller-context-per-call/40-plan.md |
 | 2026-12-02T10:55:38Z | claude | Write | write | specs/059-smaller-context-per-call/50-implementation.md |
 | 2026-12-02T10:55:38Z | claude | Edit | write | specs/059-smaller-context-per-call/status.md |
+| 2026-12-02T10:55:39Z | claude | Bash | shell | git add 'specs/059-smaller-context-per-call' && git commit -q -m "docs(spec): log implementation of 059-smaller-context-per-call" |
+| 2026-12-02T10:55:39Z | claude | Agent | other | - |
+| 2026-12-02T10:55:45Z | claude | Read | read | specs/059-smaller-context-per-call/40-plan.md |
+| 2026-12-02T10:55:45Z | claude | Read | read | specs/059-smaller-context-per-call/10-understanding.md |
+| 2026-12-02T10:55:45Z | claude | Read | read | kit/hooks/rules-index.mjs |
+| 2026-12-02T10:55:45Z | claude | Read | read | specs/059-smaller-context-per-call/50-implementation.md |
+| 2026-12-02T10:55:45Z | claude | Read | read | .light-kit/rules.md |
+| 2026-12-02T10:56:01Z | claude | Read | read | kit/hooks/lib/config.mjs |
+| 2026-12-02T10:56:01Z | claude | Read | read | kit/templates/models.json |
+| 2026-12-02T10:56:01Z | claude | Read | read | kit/templates/project-hooks.config.json |
+| 2026-12-02T10:56:01Z | claude | Read | read | tests/rules-index.test.mjs |
+| 2026-12-02T10:56:01Z | claude | Read | read | kit/hooks/checks/token-usage.mjs |
+| 2026-12-02T10:56:01Z | claude | Read | read | tests/models.test.mjs |
+| 2026-12-02T10:56:30Z | claude | Read | read | kit/instructions/core.md |
+| 2026-12-02T10:56:30Z | claude | Read | read | kit/agents/light-orchestrator.md |
+| 2026-12-02T10:56:30Z | claude | Read | read | docs/usage.md |
+| 2026-12-02T10:56:30Z | claude | Read | read | tests/kit.test.mjs |
+| 2026-12-02T10:56:31Z | claude | Read | read | tests/hooks.test.mjs |
+| 2026-12-02T10:57:15Z | claude | Read | read | kit/skills/light-review-cycle/SKILL.md |
+| 2026-12-02T10:57:15Z | claude | Read | read | kit/agents/light-reviewer.md |
+| 2026-12-02T10:58:32Z | claude | Edit | write | kit/agents/light-orchestrator.md |
+| 2026-12-02T10:58:32Z | claude | Edit | write | docs/usage.md |
+| 2026-12-02T10:58:33Z | claude | Edit | write | kit/instructions/core.md |
+| 2026-12-02T10:58:33Z | claude | Edit | write | docs/usage.md |
+| 2026-12-02T10:58:33Z | claude | Read | read | tests/kit.test.mjs |
+| 2026-12-02T10:58:33Z | claude | Edit | write | tests/kit.test.mjs |
+| 2026-12-02T10:58:33Z | claude | Edit | write | tests/kit.test.mjs |
+| 2026-12-02T10:58:34Z | claude | Edit | write | tests/kit.test.mjs |
+| 2026-12-02T10:58:34Z | claude | Read | read | kit/instructions/core.md |
+| 2026-12-02T10:58:34Z | claude | Edit | write | kit/instructions/core.md |
+| 2026-12-02T10:58:34Z | claude | Edit | write | kit/instructions/core.md |
+| 2026-12-02T10:58:34Z | claude | Edit | write | kit/skills/light-rules/SKILL.md |
+| 2026-12-02T10:58:35Z | claude | Edit | write | .light-kit/rules.md |
+| 2026-12-02T10:58:35Z | claude | Read | read | kit/hooks/rules-index.mjs |
+| 2026-12-02T10:58:35Z | claude | Edit | write | kit/hooks/rules-index.mjs |
+| 2026-12-02T10:58:35Z | claude | Edit | write | kit/hooks/rules-index.mjs |
+| 2026-12-02T10:58:35Z | claude | Read | read | tests/rules-index.test.mjs |
+| 2026-12-02T10:58:36Z | claude | Edit | write | tests/rules-index.test.mjs |
+| 2026-12-02T10:58:36Z | claude | Edit | write | tests/rules-index.test.mjs |
+| 2026-12-02T10:58:36Z | claude | Edit | write | tests/kit.test.mjs |
+| 2026-12-02T10:59:06Z | claude | Bash | shell | npm test 2>&1 \| grep -E "^not ok\|^# (pass\|fail)" |
+| 2026-12-02T10:59:12Z | claude | Read | read | kit/hooks/rules-index.mjs |
+| 2026-12-02T10:59:12Z | claude | Write | write | kit/hooks/rules-index.mjs |
+| 2026-12-02T10:59:13Z | claude | Bash | shell | node --test tests/rules-index.test.mjs 2>&1 \| grep -E "^# fail" |
+| 2026-12-02T10:59:13Z | claude | Write | write | kit/hooks/rules-index.mjs |
+| 2026-12-02T10:59:14Z | claude | Bash | shell | node --test tests/rules-index.test.mjs 2>&1 \| grep -E "^# fail" |
+| 2026-12-02T10:59:14Z | claude | Write | write | kit/hooks/rules-index.mjs |
+| 2026-12-02T10:59:15Z | claude | Bash | shell | git add kit/agents/light-orchestrator.md kit/instructions/core.md docs/usage.md tests/kit.test.mjs && git commit -q -m "fix(agents): keep review findings out of the subagent report cap and give core t |
+| 2026-12-02T10:59:15Z | claude | Bash | shell | git add kit/hooks/rules-index.mjs tests/rules-index.test.mjs && git commit -q -m "fix(hooks): count rule rows with extra cells or outside the table as not shown" |
+| 2026-12-02T10:59:15Z | claude | Bash | shell | git add kit/skills/light-rules/SKILL.md .light-kit/rules.md && git commit -q -m "fix(skills): name --root for a workspace and update this project's rules reading step" |
+| 2026-12-02T10:59:34Z | claude | Bash | shell | git log --format=%h -1 --grep='review findings out of the subagent' 'ed465144636f93b9e57c8a9259833a1796c5601a'..HEAD |
+| 2026-12-02T10:59:34Z | claude | Bash | shell | git log --format=%h -1 --grep='extra cells or outside' 'ed465144636f93b9e57c8a9259833a1796c5601a'..HEAD |
+| 2026-12-02T10:59:35Z | claude | Bash | shell | git log --format=%h -1 --grep='name --root for a workspace' 'ed465144636f93b9e57c8a9259833a1796c5601a'..HEAD |
+| 2026-12-02T10:59:35Z | claude | Read | read | specs/059-smaller-context-per-call/50-implementation.md |
+| 2026-12-02T10:59:35Z | claude | Write | write | specs/059-smaller-context-per-call/50-implementation.md |
+| 2026-12-02T10:59:35Z | claude | Edit | write | specs/059-smaller-context-per-call/status.md |
