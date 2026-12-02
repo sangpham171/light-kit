@@ -17,7 +17,7 @@ Requests with recorded usage: 119 of 128. Weighted cost is in input-token equiva
 
 | Tokens | Weighted | Input | Cache read | Cache write | Output |
 |---|---|---|---|---|---|
-| 2,206,955,605 | 289,146,584 | 30,457,033 | 2,166,600,446 | 1,989,633 | 7,908,493 |
+| 2,206,899,836 | 289,209,856 | 30,461,350 | 2,166,527,102 | 1,989,633 | 7,921,751 |
 
 ### Share of weighted cost by component
 
@@ -29,27 +29,27 @@ Requests with recorded usage: 119 of 128. Weighted cost is in input-token equiva
 
 | Step | Tokens | Share of weighted cost |
 |---|---|---|
-| 00-request | 631,672,115 | 32 % |
+| 00-request | 634,701,300 | 32 % |
 | 10-understanding | 42,485,532 | 2 % |
 | 20-discovery | 13,730,127 | 1 % |
 | 30-design | 73,022,413 | 3 % |
 | 40-plan | 110,460,844 | 6 % |
 | 50-implementation | 1,215,160,665 | 52 % |
-| 60-conclusion | 120,423,909 | 5 % |
+| 60-conclusion | 117,338,955 | 5 % |
 
 ### By workflow (medians per request)
 
 | Workflow | Requests | Tokens | Weighted |
 |---|---|---|---|
-| direct | 28 | 4,440,407 | 552,352 |
+| direct | 28 | 3,924,850 | 490,399 |
 | full | 13 | 29,906,851 | 4,442,365 |
-| standard | 67 | 12,336,238 | 1,607,588 |
+| standard | 67 | 12,487,944 | 1,608,349 |
 | unknown | 11 | 7,075,513 | 941,371 |
 
 ### Context per model call
 
 No request has recorded model calls yet.
-Calls are counted by the `token-usage` hook from the kit version that records them; earlier requests show — (their history is not rebuilt).
+Calls are counted by the `token-usage` hook; a request with a step recorded before that shows — (its history is not rebuilt).
 
 ### Top requests by weighted cost
 
@@ -73,53 +73,53 @@ Requests with recorded usage: 38 of 58. Weighted cost is in input-token equivale
 
 | Tokens | Weighted | Input | Cache read | Cache write | Output |
 |---|---|---|---|---|---|
-| 167,342,651 | 49,858,811 | 28,412,420 | 136,945,273 | 579,447 | 1,405,511 |
+| 176,305,090 | 56,107,345 | 34,026,931 | 140,205,325 | 614,477 | 1,458,357 |
 
 ### Share of weighted cost by component
 
 | Input | Cache read | Cache write | Output |
 |---|---|---|---|
-| 57 % | 27 % | 1 % | 14 % |
+| 61 % | 25 % | 1 % | 13 % |
 
 ### By step
 
 | Step | Tokens | Share of weighted cost |
 |---|---|---|
-| 00-request | 37,514,165 | 26 % |
+| 00-request | 37,514,165 | 23 % |
 | 10-understanding | 2,379,114 | 1 % |
-| 20-discovery | 8,644,254 | 15 % |
-| 40-plan | 9,646,126 | 3 % |
-| 50-implementation | 88,047,960 | 30 % |
-| 60-conclusion | 10,620,483 | 3 % |
-| conclude | 4,842,981 | 10 % |
-| implement | 5,647,568 | 12 % |
+| 20-discovery | 8,644,254 | 14 % |
+| 40-plan | 12,960,997 | 4 % |
+| 50-implementation | 93,695,528 | 37 % |
+| 60-conclusion | 10,620,483 | 2 % |
+| conclude | 4,842,981 | 9 % |
+| implement | 5,647,568 | 10 % |
 
 ### By workflow (medians per request)
 
 | Workflow | Requests | Tokens | Weighted |
 |---|---|---|---|
-| direct | 16 | 2,435,936 | 626,661 |
-| standard | 22 | 5,428,706 | 740,288 |
+| direct | 16 | 2,381,053 | 482,015 |
+| standard | 22 | 5,582,256 | 778,056 |
 
 ### Context per model call
 
 No request has recorded model calls yet.
-Calls are counted by the `token-usage` hook from the kit version that records them; earlier requests show — (their history is not rebuilt).
+Calls are counted by the `token-usage` hook; a request with a step recorded before that shows — (its history is not rebuilt).
 
 ### Top requests by weighted cost
 
 | Request | Workflow | Tokens | Weighted | Calls | Context per call |
 |---|---|---|---|---|---|
+| 021-copilot-agent-host-usage | standard | 14,420,441 | 14,812,641 | — | — |
 | 024-skill-commands | standard | 10,250,197 | 10,461,521 | — | — |
-| 021-copilot-agent-host-usage | standard | 8,772,873 | 9,032,693 | — | — |
 | 023-copilot-model-header | standard | 5,735,806 | 5,875,730 | — | — |
 | 022-copilot-cache-read-zero | direct | 2,117,629 | 2,187,809 | — | — |
 | 053-usage-record-reconcile | standard | 12,864,715 | 1,829,081 | — | — |
 | 040-init-updates-existing-kit | standard | 9,202,614 | 1,357,670 | — | — |
+| 058-usage-calls-and-report | standard | 5,767,415 | 1,077,052 | — | — |
 | 037-project-rules | standard | 7,057,164 | 1,025,259 | — | — |
 | 043-rule-triggers | standard | 6,738,261 | 1,023,011 | — | — |
 | 041-dynamic-agent-selection | standard | 6,353,369 | 946,165 | — | — |
-| 038-tool-log-stop-commit | standard | 6,037,776 | 936,441 | — | — |
 
 ## Reading notes
 - light-kit's input share (57 %) comes from early Copilot chat-panel sessions, whose record has no cache figures, so cached input is counted as input.
