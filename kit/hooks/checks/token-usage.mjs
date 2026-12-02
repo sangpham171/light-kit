@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join } from 'node:path';
-import { deltaUsage, formatDuration, formatUsage, totalUsage, usageFromCopilot, usageFromTranscript } from '../lib/usage.mjs';
+import { deltaUsage, formatCount, formatDuration, formatUsage, totalUsage, usageFromCopilot, usageFromTranscript } from '../lib/usage.mjs';
 
 // Request artifacts carry a `usage:` entry in their header. After an artifact is written, read how much
 // the client processed in this session and fill the step's entry in place, so the agent has nothing to
@@ -108,7 +108,7 @@ const rows = (steps) => Object.entries(steps)
 export default {
   id: 'token-usage',
   events: ['post-tool'],
-  run(ctx) {
+  run(ctx, cfg = {}) {
     if (ctx.tool.kind !== 'write') return null; // a spec artifact is enough: no `init` needed
     if (ctx.client !== 'claude' && ctx.client !== 'copilot') return null;
     const hit = ctx.files.map((f) => ({ path: abs(ctx, f), rel: ctx.rel(f).replace(/\\/g, '/') }))
@@ -155,6 +155,12 @@ export default {
     };
 
     const [, request, step] = hit.match;
+    // Every model call re-reads the whole session. A request that starts in a session already carrying a
+    // large context pays for it on each of its calls, so its first artifact gets one note.
+    const threshold = Number.isFinite(cfg.freshSessionContext) ? cfg.freshSessionContext : 100_000;
+    const freshSession = !state.requests[request] && threshold > 0 && Number(current.lastContext) >= threshold
+      ? `Token use: this session already carries ${formatCount(current.lastContext)} tokens of context, and every model call of request ${request} re-reads it. Once the request's artifacts hold what the earlier conversation established, suggest to the user to continue in a fresh session (\`/clear\` or a new chat).`
+      : '';
     state.requests[request] ??= { steps: {} };
     const totals = (state.requests[request].steps[step] ??= { ...ZERO, timed: false });
     totals.input = (Number(totals.input) || 0) + delta.input;
@@ -191,6 +197,7 @@ export default {
     const conclusion = step === '60-conclusion';
     const message = () => ({
       message: [
+        ...(freshSession ? [freshSession] : []),
         `Token usage — ${request}, step ${step}`,
         `This write: ${formatUsage(delta)} · time ${delta.timeKnown ? formatDuration(delta.timeMs) : 'unknown'}`,
         `Step total: ${formatUsage(totals)} · time ${timeOf(totals)}`,
@@ -215,10 +222,10 @@ export default {
       try {
         if (next !== text) writeFileSync(hit.path, next);
       } catch { return message(); }
-      return null;
+      return freshSession ? { message: freshSession } : null;
     }
 
-    if (legacyFilled(text, delta.timeKnown)) return null;
+    if (legacyFilled(text, delta.timeKnown)) return freshSession ? { message: freshSession } : null;
     return message();
   },
 };

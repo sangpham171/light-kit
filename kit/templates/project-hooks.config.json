@@ -7,6 +7,7 @@
   "quality": { "format": "", "lint": "", "timeoutSec": 60 },
   "verify": { "command": "", "timeoutSec": 300 },
   "ruleChecks": { "timeoutSec": 20, "maxStopBlocks": 3 },
+  "tokenUsage": { "freshSessionContext": 100000 },
   "branches": { "protected": [] },
   "commit": { "maxUncommittedFiles": 8, "extraForbiddenText": [] },
   "audit": { "file": ".light-kit/audit.log", "remind": true }
