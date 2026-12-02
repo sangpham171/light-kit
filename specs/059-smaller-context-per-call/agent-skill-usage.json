@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requests": {
+    "059-smaller-context-per-call": {
+      "first": "2026-12-02T10:51:02.489Z",
+      "last": "2026-12-02T10:51:26.476Z",
+      "agents": {
+        "light-orchestrator": 3
+      },
+      "skills": {}
+    }
+  }
+}
