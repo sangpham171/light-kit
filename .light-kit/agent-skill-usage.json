@@ -57,7 +57,8 @@
     "repl_7ba7f49f-b1dc-4c0f-a17c-c51304b1857d",
     "repl_e0d170b8-83a0-4963-828a-507eae2e367a",
     "repl_28e8d969-edb6-4f3e-bd65-c3a14f060a98",
-    "repl_cbe3141e-2ad4-4e5e-9eee-67ed8bdf7e7a"
+    "repl_cbe3141e-2ad4-4e5e-9eee-67ed8bdf7e7a",
+    "repl_3dd4307e-e8ea-46e2-b6cc-2d131a4e4843"
   ],
   "requests": {
     "(no request)": {
@@ -372,6 +373,15 @@
       "last": "2026-12-02T10:50:05.192Z",
       "agents": {
         "light-orchestrator": 6,
+        "light-reviewer": 1
+      },
+      "skills": {}
+    },
+    "059-smaller-context-per-call": {
+      "first": "2026-12-02T10:51:02.489Z",
+      "last": "2026-12-02T10:59:52.000Z",
+      "agents": {
+        "light-orchestrator": 5,
         "light-reviewer": 1
       },
       "skills": {}
