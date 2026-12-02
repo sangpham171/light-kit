@@ -3,7 +3,8 @@
 //
 // Reads each request's `usage:` rows (the conclusion's list, else every artifact's own block), its
 // workflow from `status.md`, and the model calls per step that the `token-usage` hook keeps in
-// `.light-kit/usage.json`. Prints Markdown on stdout and writes nothing. The weighted cost is in
+// `.light-kit/usage.json`; context per call is (input + cache read + cache write) ÷ calls. Prints Markdown
+// on stdout and writes nothing. The weighted cost is in
 // input-token equivalents: by default input 1, cache read 0.1, cache write 1.25, output 5 (Anthropic
 // list-price ratios); a client with other prices passes its own with --weights.
 // Exit 0 on a report, 2 when the command itself fails.
