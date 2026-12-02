@@ -21,5 +21,10 @@ usage:
 ## What changed
 Range: `<base_commit>..<head commit>` on `<work_branch>`
 ## Verification evidence
+<!-- One row per acceptance criterion, filled from the evidence recorded in `50-implementation.md`.
+Required: before/after screenshots of each changed screen for a UI change, and a request/response record with at least one failure case for each new or changed API endpoint. Advised: every other evidence type. Evidence that cannot be captured is written as `not captured — <reason>` with substitute evidence.
+Files live in `specs/<NNN-slug>/evidence/`; link them from the table. -->
+| AC | Evidence type | Artifact or command | Result |
+|---|---|---|---|
 ## Deferred technical debt and open findings
 ## Follow-ups
