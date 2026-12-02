@@ -11,6 +11,8 @@ const tmp = () => mkdtempSync(join(tmpdir(), 'light-kit-'));
 
 // Canonical required/advised evidence rule: written verbatim in the conclusion template, tester, tech-writer and docs.
 const EVIDENCE_RULE = 'Required: before/after screenshots of each changed screen for a UI change, and a request/response record with at least one failure case for each new or changed API endpoint. Advised: every other evidence type. Evidence that cannot be captured is written as `not captured — <reason>` with substitute evidence.';
+const EVIDENCE_LOG_LINE = 'AC n — evidence type — artifact or command — commit — result';
+const EVIDENCE_TABLE_HEADER = '| AC | Evidence type | Artifact or command | Commit | Result |';
 
 test('a generated script keeps its shebang on the first line', () => {
   assert.equal(marked('#!/usr/bin/env node\nx'), '#!/usr/bin/env node\n// light-kit:generated\nx');
@@ -604,7 +606,7 @@ test('verification evidence: the conclusion template maps each acceptance criter
   install(dir, ['claude']);
   const text = readFileSync(join(dir, '.light-kit/templates/60-conclusion.md'), 'utf8');
   const section = text.match(/^## Verification evidence\n([\s\S]*?)^## Deferred technical debt/m)?.[1] ?? '';
-  assert.match(section, /^\| AC \| Evidence type \| Artifact or command \| Result \|\n\|---\|---\|---\|---\|$/m);
+  assert.match(section, /^\| AC \| Evidence type \| Artifact or command \| Commit \| Result \|\n\|---\|---\|---\|---\|---\|$/m);
   assert.ok(section.includes('specs/<NNN-slug>/evidence/'));
   assert.ok(section.includes(EVIDENCE_RULE));
 });
@@ -620,7 +622,7 @@ test('verification evidence: the tester picks typed evidence by change kind, saf
   assert.match(text, /at most 500 KB each/);
   assert.match(text, /test data only, never production or staging/);
   assert.match(text, /Redact `Authorization` headers/);
-  assert.match(text, /AC n — evidence type — artifact or command — result/);
+  assert.ok(text.includes(EVIDENCE_LOG_LINE));
   assert.match(text, /rule trigger/);
 });
 
@@ -635,7 +637,7 @@ test('verification evidence: the tech-writer fills the table only from collected
   assert.match(writer, /Deferred technical debt/);
   const log = read('.light-kit/templates/50-implementation.md');
   const section = log.match(/^## Verification \(commands run and results\)\n([\s\S]*?)^## Review rounds/m)?.[1] ?? '';
-  assert.match(section, /AC n — evidence type — artifact or command — result/);
+  assert.ok(section.includes(EVIDENCE_LOG_LINE));
 });
 
 test('verification evidence: the required/advised rule reads the same everywhere', () => {
@@ -648,4 +650,7 @@ test('verification evidence: the required/advised rule reads the same everywhere
     'docs/usage.md': readFileSync(new URL('../docs/usage.md', import.meta.url), 'utf8'),
   };
   for (const [path, text] of Object.entries(sources)) assert.ok(text.includes(EVIDENCE_RULE), path);
+  for (const path of ['.claude/agents/light-tester.md', 'docs/usage.md']) assert.ok(sources[path].includes(EVIDENCE_LOG_LINE), path);
+  assert.ok(sources['docs/usage.md'].includes(EVIDENCE_TABLE_HEADER));
+  assert.ok(sources['.light-kit/templates/60-conclusion.md'].includes(EVIDENCE_TABLE_HEADER));
 });

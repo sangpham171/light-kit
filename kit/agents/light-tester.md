@@ -36,4 +36,4 @@ Pick the evidence for each task by the kind of change:
 - Required: before/after screenshots of each changed screen for a UI change, and a request/response record with at least one failure case for each new or changed API endpoint. Advised: every other evidence type. Evidence that cannot be captured is written as `not captured — <reason>` with substitute evidence.
 - Storage: `specs/<NNN-slug>/evidence/`, descriptive file names, images cropped, at most 500 KB each, no video unless the user asks.
 - Security: local or test environment and test data only, never production or staging. Redact `Authorization` headers, cookies, keys, tokens and personal data (`<redacted>`); crop screenshots to what the check needs.
-- Each item records the command or capture method and the commit, and is logged in `50-implementation.md` as `AC n — evidence type — artifact or command — result`.
+- Each item records the command or capture method and the commit, and is logged in `50-implementation.md` as `AC n — evidence type — artifact or command — commit — result`.
