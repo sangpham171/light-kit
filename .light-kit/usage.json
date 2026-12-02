@@ -196,6 +196,13 @@
       "cacheRead": 2768858,
       "cacheWrite": 143669,
       "timeMs": 950898
+    },
+    "522368e5-891b-4617-8b1b-a03afd2bc74a": {
+      "input": 36,
+      "output": 20108,
+      "cacheRead": 1172103,
+      "cacheWrite": 77447,
+      "timeMs": 1268587
     }
   },
   "requests": {
@@ -1731,6 +1738,58 @@
           "cacheRead": 152447,
           "cacheWrite": 1848,
           "timeMs": 12091,
+          "timed": true
+        }
+      }
+    },
+    "055-brainstorm-self-questions": {
+      "steps": {
+        "00-request": {
+          "input": 12,
+          "output": 8284,
+          "cacheRead": 232809,
+          "cacheWrite": 52532,
+          "timeMs": 973821,
+          "timed": true
+        },
+        "10-understanding": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "timeMs": 186,
+          "timed": true
+        },
+        "20-discovery": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "timeMs": 218,
+          "timed": true
+        },
+        "40-plan": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "timeMs": 189,
+          "timed": true
+        },
+        "50-implementation": {
+          "input": 22,
+          "output": 10830,
+          "cacheRead": 851251,
+          "cacheWrite": 22634,
+          "timeMs": 284786,
+          "timed": true
+        },
+        "60-conclusion": {
+          "input": 2,
+          "output": 994,
+          "cacheRead": 88043,
+          "cacheWrite": 2281,
+          "timeMs": 9387,
           "timed": true
         }
       }
