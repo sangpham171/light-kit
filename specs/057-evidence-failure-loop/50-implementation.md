@@ -6,9 +6,14 @@ runs:
     model: claude-opus-5-5
     thinking: medium
     level: medium
+  - agent: light-developer
+    part: review round 1 fixes
+    model: claude-opus-5-5
+    thinking: medium
+    level: medium
 usage:
   tokens: 14 input · 746,992 cache read · 19,872 cache write · 6,913 output · 773,791 total
-  time: 7m 11s
+  time: 7m 16s
 ---
 
 # Implementation log
@@ -19,6 +24,12 @@ usage:
 - Task 3 — 31585d5 — feat(agents): route evidence failures by cause and keep failing requests open
 - Task 4 — 5dbce91 — docs(usage): describe how evidence failures are fixed
 - Task 5 — none (no fix needed; `npm test` passed on 5dbce91); ticked in this log's commit
+- Review round 1 — b36eee1 — fix(agents): name the evidence role and let the user close an evidence failure (F-1.1, F-1.3, F-1.4, F-1.9)
+- Review round 1 — 053930a — fix(skills): let the reviewer check the logged re-capture instead of judging staleness (F-1.2, F-1.3)
+- Review round 1 — d5b9be0 — fix(agents): re-capture evidence after each fix round (F-1.5)
+- Review round 1 — 4967da3 — fix(agents): fill the conclusion from the latest evidence line only (F-1.6)
+- Review round 1 — 0fb5171 — fix(agents): split the orchestrator's re-capture sentence (F-1.5 wording)
+- Review round 1 — 4aabac2 — fix(spec): re-capture evidence at head and list technical debt (F-1.7, F-1.8)
 
 ## Technical debt
 - TD-1 kit/agents, kit/skills/light-review-cycle, kit/workflows/direct.md — no role could write or re-capture evidence when no tester step runs (direct workflow, folded tester) — found in review F-1.1 — status: resolved (b36eee1)
@@ -33,6 +44,12 @@ usage:
 - docs/usage.md: one paragraph after the evidence paragraph, with a short lead sentence followed by F, C, W, I, D.
 - No deviation from the plan.
 - rules: R-005, R-009, R-012, R-013 applied, none violated; no change to `.light-kit/rules.md`.
+- Review round 1: the orchestrator's revised sentences F, C, I, D and new E (evidence role) and R (re-capture) are pasted word for word; new constants `EVIDENCE_ROLE` and `EVIDENCE_RECAPTURE`; the cross-file map now carries E (tester, developer, cycle, orchestrator, 50 template, docs), I adds the cycle, R (tester, cycle, orchestrator, docs).
+- Review cycle **Fixes**: E, C and I replace "The developer never edits or deletes evidence."; a negative assertion checks the old bullet is gone (seen failing with it restored).
+- Developer bullet: C, E, then "Never edit or delete recorded evidence; when no tester step runs, you are the evidence role."; E is in the same bullet because the cross-file map lists the developer as a carrier.
+- Orchestrator step 6 carries E and R behind "Invoke the evidence role after each fix round, before the next review or the conclusion."; the `direct` paragraph names the developer as the evidence role and points to step 8 for D.
+- `40-plan.md` still quotes the round-0 sentences; it is the plan as approved, left unchanged.
+- This request had its tester folded, so the developer acted as the evidence role for F-1.7: `npm test` at 0fb5171, re-capture check logged, new lines appended, old lines only gained `superseded by 0fb5171`.
 
 ## Verification (commands run and results)
 - AC 1 — CLI transcript — `node --test tests/kit.test.mjs` (test "evidence failures: the tester flags, re-captures and owns evidence"; with `kit/agents/light-tester.md` reverted to its base: fail 1) — c6e1fb9 — pass (31/31) — superseded by 0fb5171
@@ -51,13 +68,15 @@ usage:
 
 ## Review rounds
 ### Round 1 of 1
-- F-1.1 [blocker] kit/agents/light-tester.md:43, kit/agents/light-developer.md:21, kit/templates/50-implementation.md, kit/workflows/direct.md:16-20 — sentences I and C name the tester as the only evidence writer, but the direct workflow has no tester and the orchestrator can fold it (this request did), so no role may write or re-capture evidence and item 10 can never pass (R-013) — suggested fix: name a fallback writer when no tester runs, in every copy of I and C, plus orchestrator, docs, constants and cross-file test — status: open
-- F-1.2 [blocker] kit/skills/light-review-checklist/SKILL.md:18, kit/agents/light-reviewer.md:5 — item 10 asks the reviewer to judge staleness, but it has no shell and the log line names no files an AC covers (R-013) — suggested fix: the tester records staleness; the reviewer checks the recorded result — status: open
-- F-1.3 [should-fix] kit/skills/light-review-checklist/SKILL.md:18 vs kit/agents/light-tester.md:41,44 — staleness defined three ways ("on the head commit", "what it covers", "criterion's files changed"); "accepted not captured" has no accepter (R-012) — suggested fix: drop "on the head commit", one coverage phrase, name the accepter — status: open
-- F-1.4 [should-fix] kit/skills/light-review-cycle/SKILL.md:38 vs :40 — Escalate lets the user accept open blockers, but sentence D has no exit, so an accepted failure stays waiting-for-user forever — suggested fix: state how user acceptance closes an evidence failure, in every copy of D — status: open
-- F-1.5 [should-fix] kit/agents/light-orchestrator.md:18, kit/skills/light-review-cycle/SKILL.md:15 — nothing triggers the tester's re-capture after a fix — suggested fix: orchestrator step 6 and cycle Turns re-invoke the evidence writer after each fix round — status: open
-- F-1.6 [should-fix] kit/agents/light-tech-writer.md:15 — tech-writer is not told to skip superseded lines and could copy an old pass — suggested fix: use the latest line per AC not marked superseded; test it — status: open
-- F-1.7 [blocker] specs/057-evidence-failure-loop/50-implementation.md:36-41 — by sentence F this request's own evidence is stale (later commits changed tests/kit.test.mjs) — suggested fix: re-run npm test at head, log new lines, mark old ones superseded — status: open
-- F-1.8 [should-fix] specs/057-evidence-failure-loop/50-implementation.md:23-24 — Technical debt "None." omits the gaps of F-1.1 and F-1.5 — suggested fix: list them as TD items, resolved or deferred — status: open
-- F-1.9 [nit] kit/templates/status.md:14, kit/agents/light-tester.md:43 — D names "**Blockers**" but the template says "Blockers / pending questions:"; adding the superseded mark contradicts "never edited" — suggested fix: use the template's heading; "never otherwise edited or deleted" — status: open
+- F-1.1 [blocker] kit/agents/light-tester.md:43, kit/agents/light-developer.md:21, kit/templates/50-implementation.md, kit/workflows/direct.md:16-20 — sentences I and C name the tester as the only evidence writer, but the direct workflow has no tester and the orchestrator can fold it (this request did), so no role may write or re-capture evidence and item 10 can never pass (R-013) — suggested fix: name a fallback writer when no tester runs, in every copy of I and C, plus orchestrator, docs, constants and cross-file test — status: fixed (b36eee1)
+- F-1.2 [blocker] kit/skills/light-review-checklist/SKILL.md:18, kit/agents/light-reviewer.md:5 — item 10 asks the reviewer to judge staleness, but it has no shell and the log line names no files an AC covers (R-013) — suggested fix: the tester records staleness; the reviewer checks the recorded result — status: fixed (053930a)
+- F-1.3 [should-fix] kit/skills/light-review-checklist/SKILL.md:18 vs kit/agents/light-tester.md:41,44 — staleness defined three ways ("on the head commit", "what it covers", "criterion's files changed"); "accepted not captured" has no accepter (R-012) — suggested fix: drop "on the head commit", one coverage phrase, name the accepter — status: fixed (b36eee1, 053930a)
+- F-1.4 [should-fix] kit/skills/light-review-cycle/SKILL.md:38 vs :40 — Escalate lets the user accept open blockers, but sentence D has no exit, so an accepted failure stays waiting-for-user forever — suggested fix: state how user acceptance closes an evidence failure, in every copy of D — status: fixed (b36eee1)
+- F-1.5 [should-fix] kit/agents/light-orchestrator.md:18, kit/skills/light-review-cycle/SKILL.md:15 — nothing triggers the tester's re-capture after a fix — suggested fix: orchestrator step 6 and cycle Turns re-invoke the evidence writer after each fix round — status: fixed (d5b9be0, 0fb5171)
+- F-1.6 [should-fix] kit/agents/light-tech-writer.md:15 — tech-writer is not told to skip superseded lines and could copy an old pass — suggested fix: use the latest line per AC not marked superseded; test it — status: fixed (4967da3)
+- F-1.7 [blocker] specs/057-evidence-failure-loop/50-implementation.md:36-41 — by sentence F this request's own evidence is stale (later commits changed tests/kit.test.mjs) — suggested fix: re-run npm test at head, log new lines, mark old ones superseded — status: fixed (4aabac2)
+- F-1.8 [should-fix] specs/057-evidence-failure-loop/50-implementation.md:23-24 — Technical debt "None." omits the gaps of F-1.1 and F-1.5 — suggested fix: list them as TD items, resolved or deferred — status: fixed (4aabac2)
+- F-1.9 [nit] kit/templates/status.md:14, kit/agents/light-tester.md:43 — D names "**Blockers**" but the template says "Blockers / pending questions:"; adding the superseded mark contradicts "never edited" — suggested fix: use the template's heading; "never otherwise edited or deleted" — status: fixed (b36eee1)
 Verdict: changes requested
+
+Fixes: every finding fixed; `npm test` 286/286 at 0fb5171.
