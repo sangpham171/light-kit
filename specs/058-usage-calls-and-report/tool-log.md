@@ -124,3 +124,74 @@ stored. Safe to delete.
 | 2026-12-02T10:44:50Z | claude | Bash | shell | git log --format=%h -1 --grep="baseline for 058" |
 | 2026-12-02T10:44:50Z | claude | Bash | shell | git log --format=%h -1 --grep="record model calls" |
 | 2026-12-02T10:44:50Z | claude | Write | write | specs/058-usage-calls-and-report/50-implementation.md |
+| 2026-12-02T10:44:51Z | claude | Bash | shell | git add 'specs/058-usage-calls-and-report' && git commit -q -m "docs(spec): log implementation of 058-usage-calls-and-report" |
+| 2026-12-02T10:44:51Z | claude | Edit | write | specs/058-usage-calls-and-report/status.md |
+| 2026-12-02T10:44:57Z | claude | Agent | other | - |
+| 2026-12-02T10:45:00Z | claude | Read | read | specs/058-usage-calls-and-report/10-understanding.md |
+| 2026-12-02T10:45:00Z | claude | Read | read | specs/058-usage-calls-and-report/40-plan.md |
+| 2026-12-02T10:45:00Z | claude | Read | read | specs/058-usage-calls-and-report/50-implementation.md |
+| 2026-12-02T10:45:01Z | claude | Read | read | kit/hooks/usage-report.mjs |
+| 2026-12-02T10:45:01Z | claude | Read | read | tests/usage-report.test.mjs |
+| 2026-12-02T10:45:04Z | claude | Read | read | kit/hooks/checks/token-usage.mjs |
+| 2026-12-02T10:45:05Z | claude | Read | read | kit/hooks/lib/usage.mjs |
+| 2026-12-02T10:45:05Z | claude | Read | read | tests/hooks.test.mjs |
+| 2026-12-02T10:45:05Z | claude | Read | read | kit/hooks/README.md |
+| 2026-12-02T10:45:05Z | claude | Read | read | docs/usage.md |
+| 2026-12-02T10:45:05Z | claude | Read | read | .light-kit/rules.md |
+| 2026-12-02T10:45:15Z | claude | Read | read | kit/templates/models.json |
+| 2026-12-02T10:45:15Z | claude | Bash | shell | grep -n "models.json" tests/*.mjs \| head -20 |
+| 2026-12-02T10:45:16Z | claude | Bash | shell | sed -n 1,40p kit/instructions/core.md |
+| 2026-12-02T10:45:16Z | claude | Read | read | kit/hooks/lib/emit.mjs |
+| 2026-12-02T10:46:16Z | claude | Read | read | kit/hooks/usage-report.mjs |
+| 2026-12-02T10:46:16Z | claude | Read | read | kit/hooks/checks/token-usage.mjs |
+| 2026-12-02T10:46:16Z | claude | Read | read | tests/usage-report.test.mjs |
+| 2026-12-02T10:46:16Z | claude | Read | read | kit/hooks/README.md |
+| 2026-12-02T10:46:17Z | claude | Read | read | docs/usage.md |
+| 2026-12-02T10:47:21Z | claude | Read | read | kit/hooks/checks/token-usage.mjs |
+| 2026-12-02T10:47:21Z | claude | Edit | write | kit/hooks/checks/token-usage.mjs |
+| 2026-12-02T10:47:21Z | claude | Edit | write | kit/hooks/checks/token-usage.mjs |
+| 2026-12-02T10:47:22Z | claude | Edit | write | kit/hooks/checks/token-usage.mjs |
+| 2026-12-02T10:47:22Z | claude | Edit | write | tests/hooks.test.mjs |
+| 2026-12-02T10:47:22Z | claude | Edit | write | tests/hooks.test.mjs |
+| 2026-12-02T10:47:27Z | claude | Bash | shell | node --test --test-name-pattern="token-usage" tests/hooks.test.mjs 2>&1 \| grep -E "^not ok\|^# (pass\|fail)" |
+| 2026-12-02T10:47:48Z | claude | Read | read | kit/hooks/usage-report.mjs |
+| 2026-12-02T10:47:55Z | claude | Write | write | kit/hooks/usage-report.mjs |
+| 2026-12-02T10:47:58Z | claude | Bash | shell | node kit/hooks/usage-report.mjs --root '/Users/light/Documents/code/light-kit' |
+| 2026-12-02T10:48:15Z | claude | Read | read | tests/usage-report.test.mjs |
+| 2026-12-02T10:48:15Z | claude | Write | write | tests/usage-report.test.mjs |
+| 2026-12-02T10:48:16Z | claude | Bash | shell | node --test tests/usage-report.test.mjs 2>&1 \| grep -E "^not ok\|^# (pass\|fail)\|actual:\|expected\|input:" \| head -20 |
+| 2026-12-02T10:48:22Z | claude | Read | read | kit/hooks/usage-report.mjs |
+| 2026-12-02T10:48:22Z | claude | Write | write | kit/hooks/usage-report.mjs |
+| 2026-12-02T10:48:23Z | claude | Bash | shell | node --test tests/usage-report.test.mjs 2>&1 \| grep -E "^# fail" |
+| 2026-12-02T10:48:23Z | claude | Write | write | kit/hooks/usage-report.mjs |
+| 2026-12-02T10:48:24Z | claude | Bash | shell | node --test tests/usage-report.test.mjs 2>&1 \| grep -E "^# fail" |
+| 2026-12-02T10:48:24Z | claude | Write | write | kit/hooks/usage-report.mjs |
+| 2026-12-02T10:48:25Z | claude | Bash | shell | node --test tests/usage-report.test.mjs 2>&1 \| grep -E "^# fail" |
+| 2026-12-02T10:48:25Z | claude | Write | write | kit/hooks/usage-report.mjs |
+| 2026-12-02T10:48:26Z | claude | Bash | shell | node --test tests/usage-report.test.mjs 2>&1 \| grep -E "^# fail" |
+| 2026-12-02T10:48:26Z | claude | Write | write | kit/hooks/usage-report.mjs |
+| 2026-12-02T10:48:27Z | claude | Bash | shell | node --test tests/usage-report.test.mjs 2>&1 \| grep -E "^# fail" |
+| 2026-12-02T10:48:27Z | claude | Write | write | kit/hooks/usage-report.mjs |
+| 2026-12-02T10:48:33Z | claude | Edit | write | kit/hooks/README.md |
+| 2026-12-02T10:48:33Z | claude | Edit | write | docs/usage.md |
+| 2026-12-02T10:48:34Z | claude | Edit | write | kit/hooks/README.md |
+| 2026-12-02T10:48:34Z | claude | Edit | write | docs/usage.md |
+| 2026-12-02T10:48:34Z | claude | Bash | shell | grep -c "since the previous artifact write in the session" kit/hooks/README.md docs/usage.md kit/hooks/usage-report.mjs |
+| 2026-12-02T10:49:03Z | claude | Bash | shell | npm test 2>&1 \| grep -E "^not ok\|^# (pass\|fail)" |
+| 2026-12-02T10:49:11Z | claude | Bash | shell | git add kit/hooks/checks/token-usage.mjs tests/hooks.test.mjs && git commit -q -m "fix(hooks): mark a step's call count incomplete when it began before calls were counted" |
+| 2026-12-02T10:49:11Z | claude | Bash | shell | git add kit/hooks/usage-report.mjs tests/usage-report.test.mjs && git commit -q -m "fix(hooks): merge conclusion and artifact usage rows, use true medians, report unreadable rows" |
+| 2026-12-02T10:49:12Z | claude | Bash | shell | git add kit/hooks/README.md docs/usage.md && git commit -q -m "fix(docs): state the calls definition and the report's state scope as the code does" |
+| 2026-12-02T10:49:12Z | claude | Bash | shell | node kit/hooks/usage-report.mjs --root '/Users/light/Documents/code/ai-it-team' |
+| 2026-12-02T10:49:12Z | claude | Bash | shell | node kit/hooks/usage-report.mjs --root '/Users/light/Documents/code/light-kit' |
+| 2026-12-02T10:49:13Z | claude | Read | read | specs/058-usage-calls-and-report/baseline.md |
+| 2026-12-02T10:49:13Z | claude | Write | write | specs/058-usage-calls-and-report/baseline.md |
+| 2026-12-02T10:49:13Z | claude | Bash | shell | git add 'specs/058-usage-calls-and-report'/baseline.md && git commit -q -m "docs(spec): refresh the 058 baseline with the fixed report" |
+| 2026-12-02T10:49:24Z | claude | Bash | shell | cat .light-kit/rule-checks/R-012.mjs; ls .light-kit/rule-checks |
+| 2026-12-02T10:49:35Z | claude | Bash | shell | git log --format=%h -1 --grep='incomplete when it began' |
+| 2026-12-02T10:49:35Z | claude | Bash | shell | git log --format=%h -1 --grep='merge conclusion and artifact' |
+| 2026-12-02T10:49:36Z | claude | Bash | shell | git log --format=%h -1 --grep='calls definition and the report' |
+| 2026-12-02T10:49:36Z | claude | Read | read | specs/058-usage-calls-and-report/50-implementation.md |
+| 2026-12-02T10:49:36Z | claude | Bash | shell | git log --format=%h -1 --grep='refresh the 058 baseline' |
+| 2026-12-02T10:49:36Z | claude | Bash | shell | git log --format=%h -1 --grep='describe model calls' |
+| 2026-12-02T10:49:36Z | claude | Write | write | specs/058-usage-calls-and-report/50-implementation.md |
+| 2026-12-02T10:49:37Z | claude | Edit | write | specs/058-usage-calls-and-report/status.md |
