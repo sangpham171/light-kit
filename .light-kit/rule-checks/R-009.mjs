@@ -1,0 +1,2 @@
+// R-009: Make every assertion able to fail: build the fixture that violates it, or confirm it fails when that state exists. A negative assertion over a fixture that cannot produce the forbidden value only looks like coverage.
+export const manual = 'Whether an assertion can fail depends on the fixture and the code under test together; no file scan can tell. Verify by mutation: remove or invert the guarded line and confirm the test fails (as in specs/058-usage-calls-and-report/50-implementation.md), and reviewers check new assertions by hand.';
