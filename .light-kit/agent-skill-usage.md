@@ -30,5 +30,6 @@ is the source of truth. Safe to delete.
 | 053-usage-record-reconcile | 0 | 1 | 2 | 1 | 2 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 1 | 0 |
 | 054-confirmed-rule-lint | 0 | 2 | 2 | 1 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 055-brainstorm-self-questions | 0 | 2 | 2 | 1 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 056-verification-evidence | 0 | 2 | 2 | 1 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | (no request) | 1 | 0 | 0 | 2 | 0 | 0 | 1 | 0 | 1 | 4 | 1 | 0 | 1 | 0 | 1 |
-| **All requests** | 1 | 22 | 79 | 24 | 23 | 11 | 8 | 1 | 1 | 4 | 2 | 1 | 1 | 1 | 1 |
+| **All requests** | 1 | 24 | 81 | 25 | 25 | 12 | 8 | 1 | 1 | 4 | 2 | 1 | 1 | 1 | 1 |
