@@ -19,5 +19,6 @@ import captureDiscussion from './capture-discussion.mjs';
 import rulesReminder from './rules-reminder.mjs';
 import toolLog from './tool-log.mjs';
 import agentSkillUsage from './agent-skill-usage.mjs';
+import ruleChecks from './rule-checks.mjs';
 
-export const CHECKS = [protectSensitiveFiles, blockSecretsInWrites, redactPromptSecrets, guardDangerousCommands, protectPaths, requireSpec, postEditQuality, warnSecretOutput, sessionContext, verifyOnStop, auditLog, commitCheckpoint, protectBranches, cleanCommitMessage, auditReminder, artifactHeader, tokenUsage, captureDiscussion, rulesReminder, toolLog, agentSkillUsage];
+export const CHECKS = [protectSensitiveFiles, blockSecretsInWrites, redactPromptSecrets, guardDangerousCommands, protectPaths, requireSpec, postEditQuality, warnSecretOutput, sessionContext, verifyOnStop, auditLog, commitCheckpoint, protectBranches, cleanCommitMessage, auditReminder, artifactHeader, tokenUsage, captureDiscussion, rulesReminder, toolLog, agentSkillUsage, ruleChecks];
