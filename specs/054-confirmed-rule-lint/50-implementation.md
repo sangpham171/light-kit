@@ -7,14 +7,15 @@ runs:
     thinking: unknown
     level: medium
 usage:
-  tokens: 12 input · 628,990 cache read · 26,726 cache write · 17,967 output · 673,695 total
-  time: 3m 8s
+  tokens: 20 input · 1,112,328 cache read · 35,552 cache write · 22,859 output · 1,170,759 total
+  time: 4m 56s
 ---
 
 # Implementation
 
 | # | Task | Result | Commit |
 |---|---|---|---|
+| 4 | Skill, rules template and this repo's `rules.md` process text, core instruction, review checklist, hooks-config skill, hooks README, `docs/safety-hooks.md`, kit test assertions | `npm test` 269/269 | see below |
 | 1–3 | Rules lib, `check-rules.mjs` runner, `rule-checks` hook, config defaults, tests | `node --test tests/rule-checks.test.mjs` 10/10; `npm test` 269/269 | see below |
 
 ## Decisions

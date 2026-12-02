@@ -38,7 +38,7 @@ Run this at the end of every task, and immediately after any trigger above.
 
 1. Check the result and its verification against every rule that applied.
 2. For a violation, add 1 to `Count`, set `Last violated` to today, and add concise evidence: request id, file, test or commit. One task counts once per rule.
-3. If `Count` reaches the promotion threshold in `.light-kit/project-profile.md` (default 3), set `State` to `confirmed` in the same edit and report the promotion in one line.
+3. If `Count` reaches the promotion threshold in `.light-kit/project-profile.md` (default 3), set `State` to `confirmed` in the same edit and report the promotion in one line. In the same task, write and prove the rule's executable check (see **Executable checks**); the task is not finished without it.
 4. If a new error or bug happened and no rule covers it, add a `pending` row at `Count: 1` with the evidence. The incident is the first violation. A rule added before any incident starts at `Count: 0`. Write the general failure mode, not the incident (see **Writing a rule**).
 5. If nothing was violated and nothing new happened, leave the file unchanged and record `rules: no change` in the task log (usually `50-implementation.md`).
 6. Never renumber or delete a row, and never rewrite a `confirmed` rule. Propose a correction to the user; only the user can demote or remove one.
@@ -50,6 +50,24 @@ Run this at the end of every task, and immediately after any trigger above.
 - If the wording only fits the case that produced it, widen it to that class of case. The specific incident belongs in `Prevents` and `Evidence`.
 - One failure mode per rule; say what to do; keep the `Check before` moment concrete.
 - A rule that cannot trigger outside its first use case is not added.
+
+## Executable checks
+
+Every `confirmed` rule has a check file, `.light-kit/rule-checks/R-NNN.mjs` (Node ESM, no dependencies):
+
+```js
+// R-NNN: <the rule, copied from rules.md>
+export const files = ['src/**/*.ts'];            // globs it applies to; default every file
+export function check({ path, text }) {         // path is project-relative; may be async
+  return [];                                    // one { line, message } per violation
+}
+```
+
+- Detect the general failure mode the rule names, not only the original incident.
+- Prove it can fail: run it on a fixture or a file that violates the rule and see it report (`node .light-kit/hooks/check-rules.mjs <file>`), then on the current changes and see it pass, or fix what it finds.
+- A rule that no file content can reveal (timing, process, conversation) exports `manual = '<why no check is possible>'` instead of `check`; reviewers then verify the rule by hand.
+- The `rule-checks` hook runs the checks on the task's changes (since the active request's `base_commit`, plus uncommitted files): after each edit it reports violations in the edited file, and on stop it blocks finishing while a check fails or a confirmed rule has no check file. Fix the code; never weaken or delete a check to get past it — changing a check is changing a confirmed rule, which only the user approves.
+- `node .light-kit/hooks/check-rules.mjs --all` checks every file, for a cleanup or CI (`~/.light-kit/hooks/check-rules.mjs` with a user-level install).
 
 ## Reviews and delegation
 
@@ -64,4 +82,4 @@ Run this at the end of every task, and immediately after any trigger above.
 | Violations | State | Effect |
 |---|---|---|
 | 0 to N-1 | `pending` | Advisory |
-| N or more | `confirmed` | Mandatory, forbidden to break |
+| N or more | `confirmed` | Mandatory, forbidden to break; enforced by its check file |
