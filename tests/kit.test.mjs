@@ -623,3 +623,17 @@ test('verification evidence: the tester picks typed evidence by change kind, saf
   assert.match(text, /AC n — evidence type — artifact or command — result/);
   assert.match(text, /rule trigger/);
 });
+
+test('verification evidence: the tech-writer fills the table only from collected evidence', () => {
+  const dir = tmp();
+  install(dir, ['claude']);
+  const read = (p) => readFileSync(join(dir, p), 'utf8');
+  const writer = read('.claude/agents/light-tech-writer.md');
+  assert.match(writer, /only from the evidence recorded in `50-implementation.md`/);
+  assert.match(writer, /Never add, describe or reword evidence that was not collected/);
+  assert.ok(writer.includes(EVIDENCE_RULE));
+  assert.match(writer, /Deferred technical debt/);
+  const log = read('.light-kit/templates/50-implementation.md');
+  const section = log.match(/^## Verification \(commands run and results\)\n([\s\S]*?)^## Review rounds/m)?.[1] ?? '';
+  assert.match(section, /AC n — evidence type — artifact or command — result/);
+});
