@@ -223,3 +223,8 @@ Trade-off: A' alone saves nothing but makes E/C measurable; E promises the most 
 
 ### Next step
 Open a `standard` request for Option A' (per-call attribution, price weights, calls and context per step) plus a one-off report over ai-it-team as the baseline. Then a second request for E + C, measured against that baseline.
+
+## Round 3 — 2026-12-02 (outcome)
+- Round 2's "measurement is noisy" claim was wrong for 064: the session record shows real pre-request work (`specs/058-usage-calls-and-report/20-discovery.md`); 117/118 unverifiable. Rule R-014 added.
+- Done: 058 (calls per step, `usage-report.mjs`, baseline) and 059 (rules index, fresh-session note, small-session and subagent instructions, `claude.easy: sonnet`).
+- Next: measure the next requests against `specs/058-usage-calls-and-report/baseline.md`; then decide on round 1 options B and D.

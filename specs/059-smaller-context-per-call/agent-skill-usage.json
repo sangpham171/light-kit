@@ -3,9 +3,9 @@
   "requests": {
     "059-smaller-context-per-call": {
       "first": "2026-12-02T10:51:02.489Z",
-      "last": "2026-12-02T10:55:39.101Z",
+      "last": "2026-12-02T10:59:52.000Z",
       "agents": {
-        "light-orchestrator": 4,
+        "light-orchestrator": 5,
         "light-reviewer": 1
       },
       "skills": {}
