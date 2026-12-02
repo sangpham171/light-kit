@@ -11,3 +11,5 @@ stored. Safe to delete.
 | 2026-12-02T07:56:07Z | claude | Bash | shell | git commit -q -m 'docs(spec): conclude request 054-confirmed-rule-lint' |
 | 2026-12-02T07:56:07Z | claude | Bash | shell | git status --short \| grep -v "agent-skill-usage" ; git log --oneline d2f0c1b..HEAD |
 | 2026-12-02T07:56:11Z | claude | Bash | shell | git status --short -- specs/054-confirmed-rule-lint .light-kit/usage.json specs/tool-log.md; git diff --stat -- specs/tool-log.md |
+| 2026-12-02T07:56:14Z | claude | Bash | shell | git add .light-kit/usage.json specs/tool-log.md && git commit -q -m 'chore(spec): record usage state for request 054-confirmed-rule-lint' |
+| 2026-12-02T07:56:15Z | claude | Bash | shell | git log --oneline -1; git status --short \| grep -v agent-skill-usage \| head |
