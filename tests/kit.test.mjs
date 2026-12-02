@@ -608,3 +608,18 @@ test('verification evidence: the conclusion template maps each acceptance criter
   assert.ok(section.includes('specs/<NNN-slug>/evidence/'));
   assert.ok(section.includes(EVIDENCE_RULE));
 });
+
+test('verification evidence: the tester picks typed evidence by change kind, safely', () => {
+  const dir = tmp();
+  install(dir, ['claude']);
+  const text = readFileSync(join(dir, '.claude/agents/light-tester.md'), 'utf8');
+  assert.match(text, /^\| UI \|/m);
+  assert.match(text, /^\| API \|/m);
+  assert.ok(text.includes(EVIDENCE_RULE));
+  assert.ok(text.includes('specs/<NNN-slug>/evidence/'));
+  assert.match(text, /at most 500 KB each/);
+  assert.match(text, /test data only, never production or staging/);
+  assert.match(text, /Redact `Authorization` headers/);
+  assert.match(text, /AC n — evidence type — artifact or command — result/);
+  assert.match(text, /rule trigger/);
+});
