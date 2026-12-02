@@ -3,9 +3,10 @@
   "requests": {
     "058-usage-calls-and-report": {
       "first": "2026-12-02T10:39:56.967Z",
-      "last": "2026-12-02T10:44:50.642Z",
+      "last": "2026-12-02T10:44:57.803Z",
       "agents": {
-        "light-orchestrator": 5
+        "light-orchestrator": 5,
+        "light-reviewer": 1
       },
       "skills": {}
     }
