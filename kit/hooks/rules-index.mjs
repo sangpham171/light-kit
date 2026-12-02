@@ -39,11 +39,19 @@ const index = KEEP.map((name) => header.indexOf(name));
 
 const rows = [];
 let skipped = 0;
-for (const line of lines.slice(headerAt + 2)) {
+let end = headerAt + 2;
+for (; end < lines.length; end += 1) {
+  const line = lines[end];
   if (!/^\|/.test(line.trim())) break; // the table ends at the first line that is not a row
   const row = cells(line);
-  if (row.length < header.length || !/^R-\d+$/.test(row[index[0]])) { skipped += 1; continue; }
+  // Too few or too many cells (an unescaped `|` in a cell) would shift every later column: not shown.
+  if (row.length !== header.length || !/^R-\d+$/.test(row[index[0]])) { skipped += 1; continue; }
   rows.push(`| ${index.map((i) => row[i]).join(' | ')} |`);
+}
+// A rule row left after a blank line, before the next heading, is not in the table: count it, never hide it.
+for (const line of lines.slice(end)) {
+  if (/^#/.test(line.trim())) break;
+  if (/^\|?\s*R-\d+\s*\|/.test(line.trim())) skipped += 1;
 }
 
 const out = [
@@ -53,5 +61,5 @@ const out = [
   `|${KEEP.map(() => '---').join('|')}|`,
   ...rows,
 ];
-if (skipped) out.push('', `Rows not shown (malformed): ${skipped}. Read the file itself.`);
+if (skipped) out.push('', `Rows not shown (malformed or outside the table): ${skipped}. Read the file itself.`);
 console.log(out.join('\n'));

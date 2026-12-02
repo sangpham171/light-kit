@@ -20,6 +20,9 @@ const TABLE = [
   '| R-001 | pending | 1 | Check the status before parsing. | A crash on 500. | Before parsing a response. | 2026-01-01 | specs/001 |',
   '| R-002 | confirmed | 3 | Quote \\| pipes in cells. | Broken tables. | Before writing a table. | 2026-01-02 | specs/002 |',
   '| R-003 | pending | 1 | too few cells |',
+  '| R-004 | pending | 1 | Use `a|b` here. | x | Before y. | 2026-01-04 | z |', // unescaped pipe: one cell too many
+  '',
+  '| R-005 | pending | 1 | Left after a blank line. | x | Before z. | 2026-01-05 | z |',
   '', '## Writing a rule', '', 'Example row:', '',
   '| R-009 | pending | 1 | Example only. | x | y | 2026-01-03 | z |',
   '',
@@ -34,7 +37,8 @@ test('rules-index: prints ID, State, Count, Rule and Check before, and nothing e
   assert.match(r.stdout, /\| R-002 \| confirmed \| 3 \| Quote \\\| pipes in cells\. \| Before writing a table\. \|/); // an escaped pipe stays in its cell
   assert.doesNotMatch(r.stdout, /A crash on 500|specs\/001|2026-01-01/); // Prevents, Last violated and Evidence are left out
   assert.doesNotMatch(r.stdout, /R-009/); // the table ends before the example row
-  assert.match(r.stdout, /Rows not shown \(malformed\): 1\./);
+  assert.doesNotMatch(r.stdout, /R-004|R-005/);
+  assert.match(r.stdout, /Rows not shown \(malformed or outside the table\): 3\./); // R-003, R-004 and R-005; not the example after the heading
 });
 
 test('rules-index: columns are found by name, whatever their order', () => {
