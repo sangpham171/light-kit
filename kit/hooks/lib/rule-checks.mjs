@@ -43,27 +43,30 @@ export const checkFile = (dir, id) => join(dir, CHECKS_DIR, `${id}.mjs`);
 export const missingChecks = (dir) => confirmedRules(dir).filter((id) => !existsSync(checkFile(dir, id)));
 
 const git = (dir, ...args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8', timeout: 10000, maxBuffer: 64 * 1024 * 1024 });
-const lines = (r) => (r.status === 0 ? r.stdout.split('\n').map((l) => l.trim()).filter(Boolean) : []);
+// NUL-separated output, so names with spaces, quotes or non-ASCII characters come back as they are.
+const paths = (r) => (r.status === 0 ? r.stdout.split('\0').filter(Boolean) : []);
 
 // Files the task changed, relative to `dir`: everything that differs from the active request's
 // `base_commit` (committed, staged or not) plus untracked files; without a request, from HEAD.
-// null when `dir` is not a git repository.
+// `note` says when the request's base could not be used. null when `dir` is not a git repository.
 export function changedFiles(dir) {
   if (git(dir, 'rev-parse', '--is-inside-work-tree').status !== 0) return null;
   const req = currentRequest(activeRequests(dir));
-  const wanted = /^[0-9a-f]{7,40}$/i.test(req?.base_commit ?? '') ? req.base_commit : 'HEAD';
-  const base = git(dir, 'rev-parse', '-q', '--verify', `${wanted}^{commit}`).status === 0 ? wanted
-    : git(dir, 'rev-parse', '-q', '--verify', 'HEAD^{commit}').status === 0 ? 'HEAD' : '';
-  const files = new Set(lines(git(dir, 'ls-files', '--others', '--exclude-standard')));
-  const tracked = base ? git(dir, 'diff', '--name-only', '--relative', base) : git(dir, 'ls-files', '--cached');
-  for (const f of lines(tracked)) files.add(f);
-  return [...files].filter((f) => existsSync(join(dir, f)));
+  const verify = (rev) => git(dir, 'rev-parse', '-q', '--verify', `${rev}^{commit}`).status === 0;
+  const declared = req?.base_commit && req.base_commit !== 'none' ? req.base_commit : '';
+  const usable = /^[0-9a-f]{7,40}$/i.test(declared) && verify(declared);
+  const base = usable ? declared : verify('HEAD') ? 'HEAD' : '';
+  const note = declared && !usable ? `base_commit ${declared} of request ${req.name} is not a commit here; checked only uncommitted changes.` : '';
+  const files = new Set(paths(git(dir, 'ls-files', '-z', '--others', '--exclude-standard')));
+  const tracked = base ? git(dir, 'diff', '-z', '--name-only', '--relative', base) : git(dir, 'ls-files', '-z', '--cached');
+  for (const f of paths(tracked)) files.add(f);
+  return { files: [...files].filter((f) => existsSync(join(dir, f))), note };
 }
 
 // Every file of the project: the repository's files, or a walk that skips hidden and dependency folders.
 export function allFiles(dir) {
-  const r = git(dir, 'ls-files', '--cached', '--others', '--exclude-standard');
-  if (r.status === 0) return lines(r).filter((f) => existsSync(join(dir, f)));
+  const r = git(dir, 'ls-files', '-z', '--cached', '--others', '--exclude-standard');
+  if (r.status === 0) return paths(r).filter((f) => existsSync(join(dir, f)));
   const out = [];
   const walk = (d) => {
     let entries = [];

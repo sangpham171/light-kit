@@ -6,7 +6,7 @@
   "spec": { "exempt": [] },
   "quality": { "format": "", "lint": "", "timeoutSec": 60 },
   "verify": { "command": "", "timeoutSec": 300 },
-  "ruleChecks": { "timeoutSec": 60, "maxStopBlocks": 3 },
+  "ruleChecks": { "timeoutSec": 20, "maxStopBlocks": 3 },
   "branches": { "protected": [] },
   "commit": { "maxUncommittedFiles": 8, "extraForbiddenText": [] },
   "audit": { "file": ".light-kit/audit.log", "remind": true }
