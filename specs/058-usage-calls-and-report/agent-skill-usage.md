@@ -6,5 +6,5 @@ Safe to delete.
 
 | Request | A: light-orchestrator | A: light-reviewer |
 |---|---:|---:|
-| 058-usage-calls-and-report | 5 | 1 |
-| **Total** | 5 | 1 |
+| 058-usage-calls-and-report | 6 | 1 |
+| **Total** | 6 | 1 |
