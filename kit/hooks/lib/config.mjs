@@ -129,7 +129,7 @@ export function loadConfig(layers) {
     qualityTimeout: Number(raw.quality?.timeoutSec) || 60,
     verify: str(raw.verify?.command),
     verifyTimeout: Number(raw.verify?.timeoutSec) || 300,
-    ruleChecksTimeout: Number(raw.ruleChecks?.timeoutSec) || 60,
+    ruleChecksTimeout: Number(raw.ruleChecks?.timeoutSec) || 20,
     ruleChecksMaxBlocks: Math.max(1, Math.trunc(Number(raw.ruleChecks?.maxStopBlocks)) || 3),
     maxUncommitted: Number(raw.commit?.maxUncommittedFiles) || 8,
     suggestInit: raw.session?.suggestInit !== false,

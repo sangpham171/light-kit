@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { install } from '../tools/install.mjs';
@@ -18,24 +18,27 @@ const put = (dir, file, text) => { mkdirSync(dirname(join(dir, file)), { recursi
 const g = (dir, ...args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
 
 // A project with the kit, a git repository with everything so far committed, and an active request.
-function project({ rows = ['| R-001 | confirmed | 3 | No TODO in code. |'], checks = { 'R-001': TODO_CHECK }, config, before = {} } = {}) {
+function project({ rows = ['| R-001 | confirmed | 3 | No TODO in code. |'], checks = { 'R-001': TODO_CHECK }, config, before = {}, repo = true, base } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'light-kit-rules-'));
   install(dir, ['claude']);
   put(dir, '.light-kit/rules.md', RULES(rows));
   for (const [id, text] of Object.entries(checks)) put(dir, `.light-kit/rule-checks/${id}.mjs`, text);
   if (config) put(dir, '.light-kit/hooks.config.json', JSON.stringify(config));
   for (const [f, t] of Object.entries(before)) put(dir, f, t);
-  g(dir, 'init', '-q'); g(dir, 'symbolic-ref', 'HEAD', 'refs/heads/work');
-  g(dir, 'config', 'user.email', 'test@example.com'); g(dir, 'config', 'user.name', 'Test'); g(dir, 'config', 'commit.gpgsign', 'false');
-  g(dir, 'add', '-A'); g(dir, 'commit', '-q', '-m', 'init');
-  const base = g(dir, 'rev-parse', 'HEAD').stdout.trim();
+  if (repo) {
+    g(dir, 'init', '-q'); g(dir, 'symbolic-ref', 'HEAD', 'refs/heads/work');
+    g(dir, 'config', 'user.email', 'test@example.com'); g(dir, 'config', 'user.name', 'Test'); g(dir, 'config', 'commit.gpgsign', 'false');
+    g(dir, 'add', '-A'); g(dir, 'commit', '-q', '-m', 'init');
+    base ??= g(dir, 'rev-parse', 'HEAD').stdout.trim();
+  }
+  base ??= 'none';
   put(dir, 'specs/001-x/00-request.md', '# r');
   put(dir, 'specs/001-x/10-understanding.md', '# u');
   put(dir, 'specs/001-x/status.md', `---\nworkflow: direct\nbase_commit: ${base}\nstep: implement\nstate: in-progress\n---\n`);
   return dir;
 }
-const hook = (dir, event, payload = {}) => {
-  const r = spawnSync('node', [join(dir, '.light-kit/hooks/run.mjs'), '--client', 'claude', '--event', event], {
+const hook = (dir, event, payload = {}, client = 'claude') => {
+  const r = spawnSync('node', [join(dir, '.light-kit/hooks/run.mjs'), '--client', client, '--event', event], {
     cwd: dir, input: JSON.stringify({ cwd: dir, session_id: 's1', ...payload }), encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: '' },
   });
   return { code: r.status, out: r.stdout, err: r.stderr };
@@ -149,11 +152,107 @@ test('after a write: violations in that file are reported, and a new confirmed r
   put(dir, '.light-kit/rules.md', RULES(['| R-001 | confirmed | 3 | No TODO. |', '| R-004 | confirmed | 3 | New. |']));
   const promoted = hook(dir, 'post-tool', { tool_name: 'Edit', tool_input: { file_path: '.light-kit/rules.md' } });
   assert.match(JSON.parse(promoted.out).hookSpecificOutput.additionalContext, /R-004 need an executable check.*\.light-kit\/rule-checks\/R-004\.mjs/);
-  assert.doesNotMatch(promoted.out, /R-001 need/);
+  assert.match(JSON.parse(promoted.out).hookSpecificOutput.additionalContext, /confirmed rule\(s\) R-004 need/); // exactly the one without a check
 });
 
 test('a project without confirmed rules is never blocked', () => {
   const dir = project({ rows: ['| R-001 | pending | 1 | Not yet. |'], checks: {} });
   put(dir, 'src/a.js', '// TODO\n');
   assert.equal(stop(dir).out, '');
+});
+
+test('a crashing or hanging check makes the run fail loudly, never pass silently', () => {
+  const dir = project({ checks: { 'R-001': "export function check() { Promise.reject(new Error('late')); return []; }\n" } });
+  put(dir, 'src/a.js', 'x\n');
+  assert.match(blocked(stop(dir)), /rule checks could not run \(exit 2\).*late/s);
+  put(dir, '.light-kit/rule-checks/R-001.mjs', 'export function check() { for (;;) {} }\n');
+  put(dir, '.light-kit/hooks.config.json', JSON.stringify({ ruleChecks: { timeoutSec: 1 } }));
+  assert.match(blocked(stop(dir)), /rule checks could not run \(stopped after 1s\)/);
+});
+
+test('file names with spaces or non-ASCII characters are checked', () => {
+  const dir = project();
+  put(dir, 'src/café x.js', '// TODO\n');
+  assert.match(blocked(stop(dir)), /R-001 src\/café x\.js:1/);
+});
+
+test('an unusable base commit falls back to the uncommitted changes and says so', () => {
+  const dir = project({ base: 'deadbeef' });
+  put(dir, 'src/a.js', '// TODO\n');
+  const reason = blocked(stop(dir));
+  assert.match(reason, /R-001 src\/a\.js:1/);
+  assert.match(reason, /base_commit deadbeef of request 001-x is not a commit here/);
+});
+
+test('outside a git repository: a missing check still blocks, files are checked only when named', () => {
+  const dir = project({ repo: false, checks: {} });
+  put(dir, 'src/a.js', '// TODO\n');
+  assert.match(blocked(stop(dir)), /R-001 is confirmed but has no check/);
+  put(dir, '.light-kit/rule-checks/R-001.mjs', TODO_CHECK);
+  assert.equal(stop(dir).out, '');
+  const named = cli(dir, 'src/a.js');
+  assert.equal(named.status, 1);
+  assert.match(named.stdout, /R-001 src\/a\.js:1/);
+  assert.match(cli(dir).stdout, /not a git repository/);
+  const none = cli(dir, 'nope.js');
+  assert.equal(none.status, 2);
+});
+
+test('warn mode reports without blocking or counting', () => {
+  const dir = project({ config: { hooks: { 'rule-checks': 'warn' } } });
+  put(dir, 'src/a.js', '// TODO\n');
+  const r = stop(dir);
+  assert.equal(blocked(r), '');
+  assert.match(r.out, /confirmed project rules are not satisfied/);
+  assert.doesNotMatch(r.out, /block \d of/);
+});
+
+test('Cursor gets a follow-up only for a completed run; Codex gets a block', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'light-kit-rules-'));
+  install(dir, ['cursor', 'codex']);
+  put(dir, '.light-kit/rules.md', RULES(['| R-001 | confirmed | 3 | No TODO. |']));
+  assert.equal(hook(dir, 'stop', { status: 'aborted' }, 'cursor').out, '');
+  assert.match(JSON.parse(hook(dir, 'stop', { status: 'completed' }, 'cursor').out).followup_message, /R-001 is confirmed but has no check/);
+  assert.equal(JSON.parse(hook(dir, 'stop', {}, 'codex').out).decision, 'block');
+});
+
+test('workspace: only the session project and changed projects are checked; off in a parent layer stops the command too', () => {
+  const ws = mkdtempSync(join(tmpdir(), 'light-kit-rules-ws-'));
+  for (const p of ['api', 'web']) { mkdirSync(join(ws, p)); g(join(ws, p), 'init', '-q'); }
+  install(ws, ['claude'], { level: 'workspace', projects: [{ path: 'api', repo: true }, { path: 'web', repo: true }] });
+  for (const p of ['api', 'web']) {
+    put(join(ws, p), '.light-kit/rules.md', RULES(['| R-001 | confirmed | 3 | No TODO. |']));
+    const pg = (...a) => g(join(ws, p), '-c', 'user.email=t@t', '-c', 'user.name=t', ...a);
+    pg('add', '-A'); pg('commit', '-q', '-m', 'init');
+  }
+  put(join(ws, 'api'), '.light-kit/rule-checks/R-001.mjs', TODO_CHECK);
+  put(join(ws, 'api'), 'src/a.js', '// TODO\n'); // api changed; web is untouched and lacks its check file
+  const reason = blocked(hook(ws, 'stop'));
+  assert.match(reason, /in api:\nR-001 src\/a\.js:1/);
+  assert.doesNotMatch(reason, /web/);
+  put(join(ws, 'web'), 'b.txt', 'changed\n'); // once web changes, its missing check counts
+  assert.match(blocked(hook(ws, 'stop')), /in web:\nR-001 is confirmed but has no check/);
+  const runner = (...a) => spawnSync('node', [join(ws, '.light-kit/hooks/check-rules.mjs'), '--root', join(ws, 'api'), ...a], { cwd: ws, encoding: 'utf8' });
+  assert.equal(runner().status, 1);
+  put(ws, '.light-kit/hooks.config.json', JSON.stringify({ hooks: { 'rule-checks': 'off' } }));
+  const off = runner();
+  assert.equal(off.status, 0);
+  assert.match(off.stdout, /off/);
+  assert.equal(hook(ws, 'stop').out, '');
+});
+
+test('user-level install: enforced in a project with its own rules, switched off from the home config', () => {
+  const home = mkdtempSync(join(tmpdir(), 'light-kit-rules-user-'));
+  install(home, ['claude'], { level: 'user' });
+  const proj = join(home, 'proj');
+  put(proj, '.light-kit/rules.md', RULES(['| R-001 | confirmed | 3 | No TODO. |']));
+  g(proj, 'init', '-q');
+  const userStop = () => spawnSync('node', [join(home, '.light-kit/hooks/run.mjs'), '--client', 'claude', '--event', 'stop'], { cwd: proj, input: JSON.stringify({ cwd: proj }), encoding: 'utf8' });
+  assert.match(blocked({ out: userStop().stdout }), /R-001 is confirmed but has no check/);
+  const runner = () => spawnSync('node', [join(home, '.light-kit/hooks/check-rules.mjs')], { cwd: proj, encoding: 'utf8' });
+  assert.equal(runner().status, 1);
+  const cfgFile = join(home, '.light-kit/hooks.config.json');
+  put(home, '.light-kit/hooks.config.json', JSON.stringify({ ...JSON.parse(readFileSync(cfgFile, 'utf8')), hooks: { 'rule-checks': 'off' } }));
+  assert.equal(userStop().stdout, '');
+  assert.equal(runner().status, 0);
 });
