@@ -22,7 +22,26 @@ const EVIDENCE_FIX_BY_CAUSE = 'Fix by cause: the developer fixes wrong behavior 
 const EVIDENCE_RESULT_WORD = 'Each result starts with `pass`, `fail` or `not captured`.';
 const EVIDENCE_RECAPTURE = 'After each fix round, the evidence role runs `git log <commit>..HEAD -- <files>` for each evidence line, with the files its criterion covers, logs the check, and captures again every line it reports changed.';
 const EVIDENCE_INTEGRITY = 'Only the evidence role writes evidence; a replaced line is kept and marked `superseded by <commit>`, never otherwise edited or deleted.';
+// Canonical token-saving sentences (R-012), request 059.
+const RULES_READ = "Read the rules through `node .light-kit/hooks/rules-index.mjs` (`~/.light-kit/hooks/` with a user-level install), which prints each rule's ID, State, Count, Rule and Check before; read `.light-kit/rules.md` itself when you record a change or when the command is unavailable.";
+const SMALL_SESSION = "Keep the session small: every model call re-reads the whole session. Delegate read-heavy steps to subagents with short reports, read only the part of a file you need, and between requests suggest a fresh session to the user.";
+const SUBAGENT_STEPS = "When the client supports subagents, run the discover, verify-and-review and conclude steps as subagents: pass the request folder path, not its content, and ask for a report of at most 15 lines; the artifact holds the detail.";
+const FRESH_SESSION_NOTE = "When the first artifact of a request is written and the session's latest model call already carried at least 100,000 tokens of context (`tokenUsage.freshSessionContext` in `.light-kit/hooks.config.json`; 0 turns it off), `token-usage` adds one note suggesting a fresh session for the request.";
 const EVIDENCE_DONE = 'A request is never set to `state: done` while an evidence failure is open: set `state: waiting-for-user` and list the failures under `Blockers / pending questions` in `status.md` and under **Deferred technical debt and open findings** in `60-conclusion.md`. A failure the user accepts is marked `accepted by the user <date>` and is no longer open.';
+
+test('token-saving sentences are written verbatim in every file that carries them', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lk-tokens-'));
+  install(dir, ['claude']);
+  const read = (p) => (p.startsWith('docs/') || p.startsWith('kit/') ? readFileSync(new URL(`../${p}`, import.meta.url), 'utf8') : readFileSync(join(dir, p), 'utf8'));
+  const carriers = [
+    [RULES_READ, ['.claude/skills/light-rules/SKILL.md', '.light-kit/templates/rules.md', 'docs/usage.md']],
+    [SMALL_SESSION, ['CLAUDE.md', 'docs/usage.md']],
+    [SUBAGENT_STEPS, ['.claude/agents/light-orchestrator.md', 'docs/usage.md']],
+    [FRESH_SESSION_NOTE, ['kit/hooks/README.md', 'docs/usage.md']],
+  ];
+  for (const [sentence, paths] of carriers) for (const path of paths) assert.ok(read(path).includes(sentence), `${path}: ${sentence.slice(0, 40)}`);
+  assert.match(read('CLAUDE.md'), /node \.light-kit\/hooks\/rules-index\.mjs/);
+});
 
 test('a generated script keeps its shebang on the first line', () => {
   assert.equal(marked('#!/usr/bin/env node\nx'), '#!/usr/bin/env node\n// light-kit:generated\nx');

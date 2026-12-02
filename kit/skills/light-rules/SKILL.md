@@ -26,7 +26,7 @@ For a user-reported defect, record the rule before or while fixing it: point the
 
 A task is a request, one task in `40-plan.md`, or any standalone change the user asked for.
 
-1. Read `.light-kit/rules.md`. If it is missing, the project is not enabled yet: continue without rules and note it. Do not create the file at task time; `light-init` creates it from the template.
+1. Read the rules through `node .light-kit/hooks/rules-index.mjs` (`~/.light-kit/hooks/` with a user-level install), which prints each rule's ID, State, Count, Rule and Check before; read `.light-kit/rules.md` itself when you record a change or when the command is unavailable. If the file is missing, the project is not enabled yet: continue without rules and note it. Do not create the file at task time; `light-init` creates it from the template.
 2. Read the promotion threshold in `.light-kit/project-profile.md` (default 3): the `Promotion threshold` line under `## Rules`. A missing, non-numeric or lower than 1 value means 3. Use that number wherever this skill compares a `Count`.
 3. Carry every applicable `confirmed` rule into the task brief, plan or acceptance check as a hard constraint. When you delegate, put them in the subagent's brief.
 4. Note the applicable `pending` rules as warnings. Do not let them block the task.

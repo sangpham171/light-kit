@@ -37,7 +37,7 @@ Replace the `_none yet_` row when you add the first rule.
 
 ## Before a task
 
-1. Read this file.
+1. Read the rules through `node .light-kit/hooks/rules-index.mjs` (`~/.light-kit/hooks/` with a user-level install), which prints each rule's ID, State, Count, Rule and Check before; read `.light-kit/rules.md` itself when you record a change or when the command is unavailable.
 2. Treat every `confirmed` rule as a hard constraint on the approach, the code and the verification. Pass the applicable ones to any agent you delegate to.
 3. Treat `pending` rules as warnings: include the applicable ones in the plan or the acceptance check.
 4. If a `confirmed` rule cannot be followed, stop before acting and ask the user. Never work around it.
