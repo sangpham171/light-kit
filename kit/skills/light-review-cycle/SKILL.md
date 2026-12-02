@@ -12,6 +12,7 @@ A **turn** is one review followed by the developer's fixes. The number of turns 
 - Turn 1: reviewer (with tester and security-reviewer when the workflow has them) reviews; the developer fixes.
 - Turn 2 and later: the reviewer reviews **the fixes** (verifying earlier findings and catching regressions); the developer fixes again.
 - **Stop early** when a review has no blocker and no should-fix finding (verdict `approve`).
+- After each fix round, the evidence role runs `git log <commit>..HEAD -- <files>` for each evidence line, with the files its criterion covers, logs the check, and captures again every line it reports changed.
 - After the last turn, no further review is requested. The tester's verification still has to pass.
 
 ## Scope

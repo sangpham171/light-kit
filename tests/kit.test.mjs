@@ -20,6 +20,7 @@ const EVIDENCE_FAILURE = 'An evidence failure is a result that starts with `fail
 const EVIDENCE_ROLE = 'The evidence role is the tester, or the developer when no tester step runs.';
 const EVIDENCE_FIX_BY_CAUSE = 'Fix by cause: the developer fixes wrong behavior in code and tests, the evidence role captures missing or stale evidence again, and the orchestrator asks the user when the acceptance criterion itself is wrong.';
 const EVIDENCE_RESULT_WORD = 'Each result starts with `pass`, `fail` or `not captured`.';
+const EVIDENCE_RECAPTURE = 'After each fix round, the evidence role runs `git log <commit>..HEAD -- <files>` for each evidence line, with the files its criterion covers, logs the check, and captures again every line it reports changed.';
 const EVIDENCE_INTEGRITY = 'Only the evidence role writes evidence; a replaced line is kept and marked `superseded by <commit>`, never otherwise edited or deleted.';
 const EVIDENCE_DONE = 'A request is never set to `state: done` while an evidence failure is open: set `state: waiting-for-user` and list the failures under `Blockers / pending questions` in `status.md` and under **Deferred technical debt and open findings** in `60-conclusion.md`. A failure the user accepts is marked `accepted by the user <date>` and is no longer open.';
 
@@ -675,7 +676,8 @@ test('evidence failures: the tester flags, re-captures and owns evidence', () =>
   const text = readFileSync(join(dir, '.claude/agents/light-tester.md'), 'utf8');
   const section = text.match(/^## Evidence\n([\s\S]*)$/m)?.[1] ?? '';
   for (const s of [EVIDENCE_RESULT_WORD, EVIDENCE_FAILURE, EVIDENCE_ROLE, EVIDENCE_FIX_BY_CAUSE, EVIDENCE_INTEGRITY]) assert.ok(section.includes(s), s);
-  assert.ok(section.includes("After each fix, capture again every row whose criterion's files changed since its commit, and report each evidence failure as a finding that names its AC."));
+  assert.ok(section.includes(EVIDENCE_RECAPTURE + ' Report each evidence failure as a finding that names its AC.'));
+  assert.ok(!section.includes('After each fix, capture again'));
 });
 
 test('evidence failures: an open one blocks approval and done', () => {
@@ -690,6 +692,7 @@ test('evidence failures: an open one blocks approval and done', () => {
   assert.ok(item.includes('Staleness comes from the logged re-capture check; never `approve` while an evidence failure is open.'));
   const cycle = read('.claude/skills/light-review-cycle/SKILL.md');
   const section = (name) => cycle.match(new RegExp(`^## ${name}[^\\n]*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm'))?.[1] ?? '';
+  assert.ok(section('Turns').includes(EVIDENCE_RECAPTURE));
   const findings = section('Findings');
   assert.ok(findings.includes(EVIDENCE_FAILURE));
   assert.ok(findings.includes('A review with an open evidence failure ends `Verdict: changes requested`.'));
@@ -710,7 +713,9 @@ test('evidence failures: developer, orchestrator, tech-writer and templates agre
   assert.ok(developer.includes(EVIDENCE_ROLE));
   assert.ok(developer.includes('Never edit or delete recorded evidence; when no tester step runs, you are the evidence role.'));
   const orchestrator = read('.claude/agents/light-orchestrator.md');
-  assert.ok((orchestrator.match(/^6\. .*$/m)?.[0] ?? '').includes(EVIDENCE_ROLE));
+  const step6 = orchestrator.match(/^6\. .*$/m)?.[0] ?? '';
+  assert.ok(step6.includes(EVIDENCE_ROLE));
+  assert.ok(step6.includes(EVIDENCE_RECAPTURE));
   assert.ok((orchestrator.match(/^For `direct` requests.*$/m)?.[0] ?? '').includes('No tester step runs, so the developer is the evidence role, and the `state: done` rule of step 8 applies before the short conclusion.'));
   const step8 = orchestrator.match(/^8\. .*$/m)?.[0] ?? '';
   assert.ok(step8.includes(EVIDENCE_DONE));
@@ -746,6 +751,7 @@ test('evidence failures: each canonical sentence reads the same everywhere', () 
     [EVIDENCE_FIX_BY_CAUSE, [tester, cycle, developer, docs]],
     [EVIDENCE_RESULT_WORD, [tester, writer, log, conclusion, docs]],
     [EVIDENCE_INTEGRITY, [tester, cycle, log, docs]],
+    [EVIDENCE_RECAPTURE, [tester, cycle, orchestrator, docs]],
     [EVIDENCE_DONE, [cycle, orchestrator, docs]],
   ];
   for (const [sentence, paths] of carriers) for (const path of paths) assert.ok(read(path).includes(sentence), path);
