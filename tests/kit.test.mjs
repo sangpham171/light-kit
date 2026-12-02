@@ -676,3 +676,23 @@ test('evidence failures: the tester flags, re-captures and owns evidence', () =>
   for (const s of [EVIDENCE_RESULT_WORD, EVIDENCE_FAILURE, EVIDENCE_FIX_BY_CAUSE, EVIDENCE_INTEGRITY]) assert.ok(section.includes(s), s);
   assert.ok(section.includes("After each fix, capture again every row whose criterion's files changed since its commit, and report each evidence failure as a finding that names its AC."));
 });
+
+test('evidence failures: an open one blocks approval and done', () => {
+  const dir = tmp();
+  install(dir, ['claude']);
+  const read = (p) => readFileSync(join(dir, p), 'utf8');
+  const checklist = read('.claude/skills/light-review-checklist/SKILL.md');
+  const item = checklist.match(/^10\. \*\*Verification evidence\*\*.*$/m)?.[0] ?? '';
+  assert.ok(item.includes('every acceptance criterion has a `pass` result, or an accepted `not captured — <reason>`, on the head commit.'));
+  assert.ok(item.includes(EVIDENCE_FAILURE));
+  assert.ok(item.includes('Never `approve` while one is open.'));
+  const cycle = read('.claude/skills/light-review-cycle/SKILL.md');
+  const section = (name) => cycle.match(new RegExp(`^## ${name}[^\\n]*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm'))?.[1] ?? '';
+  const findings = section('Findings');
+  assert.ok(findings.includes(EVIDENCE_FAILURE));
+  assert.ok(findings.includes('A review with an open evidence failure ends `Verdict: changes requested`.'));
+  const fixes = section('Fixes');
+  assert.ok(fixes.includes(EVIDENCE_FIX_BY_CAUSE));
+  assert.ok(fixes.includes('The developer never edits or deletes evidence.'));
+  assert.ok(section('Escalate').includes(EVIDENCE_DONE));
+});
