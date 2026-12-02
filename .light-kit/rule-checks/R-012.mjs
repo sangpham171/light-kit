@@ -1,0 +1,2 @@
+// R-012: Write an agreed rule, definition or limit with the same scope everywhere it appears (spec, instructions, docs); never add or drop a qualifier, exception or condition while transcribing it.
+export const manual = 'Which sentences are decided rules, and which files must carry them, is a judgment no generic file scan can make; this repository guards each decided rule with a cross-file test in tests/kit.test.mjs (one constant per sentence), and reviewers check new copies by hand.';
