@@ -31,5 +31,6 @@ is the source of truth. Safe to delete.
 | 054-confirmed-rule-lint | 0 | 2 | 2 | 1 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 055-brainstorm-self-questions | 0 | 2 | 2 | 1 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 056-verification-evidence | 0 | 2 | 2 | 1 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 057-evidence-failure-loop | 0 | 2 | 4 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | (no request) | 1 | 0 | 0 | 2 | 0 | 0 | 1 | 0 | 1 | 4 | 1 | 0 | 1 | 0 | 1 |
-| **All requests** | 1 | 24 | 81 | 25 | 25 | 12 | 8 | 1 | 1 | 4 | 2 | 1 | 1 | 1 | 1 |
+| **All requests** | 1 | 26 | 85 | 26 | 25 | 13 | 8 | 1 | 1 | 4 | 2 | 1 | 1 | 1 | 1 |
