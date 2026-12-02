@@ -195,3 +195,17 @@ stored. Safe to delete.
 | 2026-12-02T10:49:36Z | claude | Bash | shell | git log --format=%h -1 --grep='describe model calls' |
 | 2026-12-02T10:49:36Z | claude | Write | write | specs/058-usage-calls-and-report/50-implementation.md |
 | 2026-12-02T10:49:37Z | claude | Edit | write | specs/058-usage-calls-and-report/status.md |
+| 2026-12-02T10:49:37Z | claude | Bash | shell | git add 'specs/058-usage-calls-and-report' && git commit -q -m "docs(spec): log review round 1 fixes for 058-usage-calls-and-report" |
+| 2026-12-02T10:49:50Z | claude | Read | read | .light-kit/rules.md |
+| 2026-12-02T10:49:50Z | claude | Read | read | .light-kit/rules.md |
+| 2026-12-02T10:49:50Z | claude | Edit | write | .light-kit/rules.md |
+| 2026-12-02T10:49:51Z | claude | Edit | write | .light-kit/rules.md |
+| 2026-12-02T10:49:51Z | claude | Edit | write | .light-kit/rules.md |
+| 2026-12-02T10:49:51Z | claude | Edit | write | .light-kit/rules.md |
+| 2026-12-02T10:49:51Z | claude | Write | write | .light-kit/rule-checks/R-009.mjs |
+| 2026-12-02T10:49:52Z | claude | Bash | shell | node kit/hooks/check-rules.mjs 2>&1 \| tail -3 |
+| 2026-12-02T10:50:04Z | claude | Bash | shell | git add .light-kit/rules.md .light-kit/rule-checks/R-009.mjs && git commit -q -m "chore(rules): confirm R-009 and record findings of 058-usage-calls-and-report" |
+| 2026-12-02T10:50:04Z | claude | Bash | shell | git log --oneline dbebadb..HEAD |
+| 2026-12-02T10:50:04Z | claude | Bash | shell | git log --format=%h -1 --grep='refresh the 058 baseline' |
+| 2026-12-02T10:50:05Z | claude | Write | write | specs/058-usage-calls-and-report/60-conclusion.md |
+| 2026-12-02T10:50:05Z | claude | Edit | write | specs/058-usage-calls-and-report/status.md |
