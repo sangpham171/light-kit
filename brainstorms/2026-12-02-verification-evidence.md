@@ -132,3 +132,122 @@ Count: 14 (setting 10-20 from profile)
 
 ### Next step
 Open a request (`light-request`) for Option 2: evidence table in `kit/templates/60-conclusion.md`, evidence menu + redaction rule in `light-tester` and `light-tech-writer`, `evidence/` folder convention, optional `## Evidence` profile setting. It is cheap, reversible, and tests the assumption that agents can capture the evidence before any hook enforces it.
+
+## Round 2 — 2026-12-02
+Idea: when the **Verification evidence** of a conclusion shows a bug, or proves an acceptance criterion or the goal is not met, the developer must fix it before the request is done.
+
+### Framing
+- Job: no request reaches `state: done` while its own evidence says it does not work.
+- Affected people: the user, who reads the conclusion and trusts `done`; the developer, who fixes; the tester, who captures and re-captures; the reviewer, who approves; the tech-writer, who would otherwise copy a failure into a finished report.
+- Success: every evidence row is `pass` or an accepted `not captured — <reason>` on the final commit; a failing row either loops back to a fix or is escalated to the user, never silently concluded.
+- Constraints: no push; never edit `.light-kit/hooks/`; bounded loop (review turns); no evidence from production or staging; evidence is never edited to pass.
+- Hidden assumptions:
+  - "the developer fixes every evidence failure": believed. A missing capture is the tester's job, and a criterion that was wrong is a spec question (R-013).
+  - "the evidence is right when it shows a failure": unknown. A capture can be wrong (environment down, stale build).
+  - "the failure is visible only in the conclusion": false. The tester logs it in `50-implementation.md` during verify, before the conclusion is written.
+
+### Questions and answers
+Count: 16 (setting 10-20 from `.light-kit/project-profile.md`)
+
+| # | Question | Current behavior | Expected change | Security |
+|---|---|---|---|---|
+| 1 | What counts as an evidence failure? | Not defined. The tech-writer copies the result text (`kit/agents/light-tech-writer.md:15`). | Any of: a result that is `fail` or contradicts the criterion; `not captured — no evidence recorded` for a required kind; evidence whose commit is older than the last change to what it covers (stale). | ok |
+| 2 | Where is it detected first? | The tester reports failures as review-cycle findings (`kit/agents/light-tester.md:13`), but nothing ties an evidence row to a finding. | Each failing evidence line in `50-implementation.md` becomes a finding `F-n.m [blocker]` that names its AC. The existing loop then handles it. | ok |
+| 3 | When in the workflow? | Order in standard: verify-and-review → fix → rules → conclude (`kit/workflows/standard.md`). The conclusion comes after the last fix, so nothing follows it. | Check before conclude: no open evidence finding and no failing row on the final commit. Otherwise do not start the conclusion. | ok |
+| 4 | Does the developer handle it with a new mechanism? | The developer fixes review-cycle findings only (`kit/agents/light-developer.md`). | No new mechanism: an evidence failure is a review-cycle finding. Fix, commit, `status: fixed (<hash>)`. | ok |
+| 5 | Who fixes which kind of failure? | No split. | By cause: wrong behavior → developer; missing or stale capture → tester re-captures; criterion wrong or incomplete → orchestrator asks the user (the developer never widens scope). | ok |
+| 6 | Does the evidence get re-captured after a fix? | Turn 2+ reviews the fixes; "the tester's verification still has to pass" (`kit/skills/light-review-cycle/SKILL.md`). No re-capture rule. | The tester re-captures every row whose criterion's files changed since its commit, and logs the new line with the new commit. The old line stays, marked superseded. | ok |
+| 7 | How many loops? | Review turns, default 1; escalation when turns run out (`light-review-cycle`). | Evidence failures use the same turns. When the turns run out, the existing escalation applies: open evidence findings are listed and the user decides. | ok |
+| 8 | Can a review still "approve" while evidence fails? | Stop early on `Verdict: approve`. The checklist does not read evidence (`kit/skills/light-review-checklist/SKILL.md`). | New checklist item: every AC has passing evidence on the head commit. An open evidence blocker forbids `approve`. | ok |
+| 9 | What does status say when a failure stays open? | `state: done` is set at conclusion regardless (056 `status.md`). | `state: blocked` with the open findings in `Blockers`, until the user accepts, adds a turn, or opens a follow-up. | ok |
+| 10 | Direct workflow (no tester, orchestrator concludes)? | `kit/workflows/direct.md` has review → fix → conclude by the orchestrator. | The orchestrator applies the same check before its short conclusion. | ok |
+| 11 | What if the evidence itself is wrong (environment down, wrong build)? | unknown. Not covered. | The developer may mark the finding `declined (evidence wrong: <reason>)`. The tester re-captures, and the reviewer agrees in the next round (the existing decline rule). | ok |
+| 12 | Can "fixing" mean changing the evidence? | Nothing forbids it. The tech-writer must not reword it (`light-tech-writer.md:15`). | rejected: developer edits or deletes evidence files or result text to make a row pass — falsifies verification and hides a defect from the user. Safe alternative: evidence files and lines are written only by the tester. The developer changes code and tests only. A superseded line is kept, never removed. | rejected: falsifying evidence hides a defect; tester-only evidence, append-only lines |
+| 13 | Can the tester switch to production or staging to get a passing capture? | Forbidden (`light-tester.md:38`). | no change. A failure that only reproduces outside test environments becomes `not captured — <reason>` plus an open question. | rejected: capturing on production or staging to clear a failure — exposes real data; safe alternative: test environment, or escalate |
+| 14 | Regression: a fix for AC 2 breaks AC 1? | The full suite reruns; rows are not re-checked. | Re-capture covers every row whose files changed (Q6), not only the fixed AC. The full suite reruns as today. | ok |
+| 15 | Enforce by hook? | No hook reads the conclusion. `kit/hooks/checks/token-usage.mjs` only fills usage. Option 3 of Round 1 was deferred. | Later: a stop check that blocks finishing while the conclusion has a `fail` row or `state: done` with an open evidence finding. Not now. | ok |
+| 16 | Who judges that a screenshot "proves the goal is not met"? | No one. The tech-writer only copies. | The tester states pass or fail per row against the AC wording. The reviewer re-reads the artifacts (Q8). The user can reopen the request from the conclusion. | ok |
+
+### Directions
+| Direction | What it surfaced | Options |
+|---|---|---|
+| Actors | Fixer depends on cause (developer, tester, user). The tech-writer must not be the one to discover failures: it runs last and cannot fix. | Split by cause (Q5) |
+| Journey and lifecycle | Failure found at verify, fix, re-capture, re-review; turns run out, escalate; user reopens after done. | Re-capture rule; `blocked` state |
+| Alternatives | Doing nothing: the user reads the table. Reusing review-cycle findings. A separate evidence gate step. A hook. | Options 1–3 |
+| Solution shape | Instruction-driven loop, workflow step, or automatic check. | Options 1–3 |
+| Scale and cost | Each loop costs a developer and tester run. With 10 ACs, re-capturing everything every turn is costly, so only re-capture changed rows. | Changed-rows re-capture |
+| Failure and misuse | Endless loop; evidence falsified to pass; flaky capture; stale evidence from before the fix; prod capture to force a pass. | Bounded turns; append-only, tester-owned evidence; commit check |
+| Second-order effects | More honest `done`; more escalations to the user; rows may get softer wording to avoid `fail`, so pass/fail must be explicit. | Explicit `pass`/`fail` result word |
+| Precedent | review-cycle findings and escalation (`light-review-cycle`); `rule-checks` stop hook blocking finishing (`.light-kit/rules.md` Executable checks); CI "required checks" before merge. | Reuse findings; later a hook |
+
+Stopped after the Precedent pass: no new cases.
+
+### Cases the user did not mention
+| Case | Impact × uncertainty | Proposed default |
+|---|---|---|
+| Missing capture is not a code bug | high × low | The tester re-captures; it is not a developer task. |
+| Stale evidence from before the fix | high × medium | Re-capture rows whose files changed; the Commit column must be on or after the last change. |
+| Criterion itself wrong | high × medium | Orchestrator asks the user; no silent scope change. |
+| Evidence falsified to pass | high × low | Tester-only, append-only evidence. |
+| Turns exhausted | medium × low | Existing escalation; `state: blocked`. |
+| Flaky or environment-caused failure | medium × medium | Decline with reason plus re-capture; reviewer agrees. |
+| Failure found by the user after `done` | medium × medium | Treated as a new defect request; rules trigger (existing). |
+| Direct workflow | low × low | Orchestrator runs the same check. |
+
+### Options
+#### Option 1 — Evidence failures are review findings (instructions only)
+- Makes easy: reuses the review-cycle loop, turns and escalation. Changes are limited to the tester, review-checklist, review-cycle, tech-writer and orchestrator text.
+- Rule: tester turns each failing, missing-required or stale row into `F-n.m [blocker]`, re-captures after fixes, and owns evidence (append-only). Reviewer cannot approve with one open. Orchestrator does not start the conclusion while one is open; status `blocked` on escalation.
+- Makes hard: nothing enforces it; relies on agents reading the instructions.
+- Cost and risk: low; risk of agents skipping the check.
+- Reversible: yes (text).
+- Evidence needed: whether agents actually re-capture after fixes in 2–3 requests.
+- Recommendation: **recommended first step.**
+
+#### Option 2 — Explicit "evidence gate" workflow step
+- Makes easy: a visible step in `standard`/`full`/`direct` workflows after `fix`: tester re-captures, orchestrator checks rows, loop back to `fix` or escalate.
+- Makes hard: a new step in every workflow, and more steps to keep in sync. It partly duplicates the review loop.
+- Cost and risk: medium; a second loop beside review turns can confuse turn counting.
+- Reversible: yes.
+- Evidence needed: whether Option 1 is skipped in practice.
+- Recommendation: only if Option 1 is skipped.
+
+#### Option 3 — Stop hook blocks `done` with a failing row
+- Makes easy: hard guarantee: finishing is blocked while the conclusion or the evidence log has `fail`, or a required kind lacks evidence (Round 1 Option 3 extended).
+- Makes hard: parsing free-text results, so it needs a fixed `pass`/`fail` result word; false blocks on legitimate `not captured`.
+- Cost and risk: medium–high; hook work and tests; needs a stable table format first.
+- Reversible: yes (config switch, R-010: every entry point reads it).
+- Evidence needed: 3 requests with the table format; a fixed result vocabulary.
+- Recommendation: later, after Option 1.
+
+#### Option 4 — Reviewer re-runs evidence commands (executable evidence)
+- Makes easy: catches stale or false evidence by re-running CLI/API commands on head.
+- Makes hard: UI screenshots cannot be re-run, and the reviewer has no shell (seen in 056).
+- Cost and risk: high; tool changes.
+- Reversible: yes.
+- Evidence needed: which clients give the reviewer a shell.
+- Recommendation: no, for now.
+
+### Assumptions
+| Assumption | Verify by |
+|---|---|
+| Tester runs again after the developer's fixes | Read the fix step of the workflows and recent `50-implementation.md` (e.g. 056) for a re-verification line. |
+| A fixed result word (`pass`/`fail`) is acceptable in the table | Check 056's table: results are free text today ("pass, 27/27", "failed as expected"). A mutation row "failed as expected" is a pass, so the word must be about the AC, not the command. |
+| Agents respect "tester-only evidence" | Watch 2–3 requests; Option 3 later. |
+
+### Open questions
+| Question | Proposed default |
+|---|---|
+| You said the developer fixes every evidence failure. Should a missing or stale capture go to the tester instead, and a wrong criterion to you? | Yes: split by cause. The developer fixes behavior, the tester re-captures, and the user decides on criteria. |
+| Do evidence fixes share the review turns or get their own limit? | Share the review turns; escalate when they run out. |
+| When a failure stays open after the turns, what does `status.md` say? | `state: blocked` with the findings listed, not `done`. |
+
+### Next step
+Open a request (`light-request`) for Option 1:
+- tester: failing, missing-required and stale rows become blocker findings, re-captured after each fix, with append-only, tester-owned evidence and an explicit pass/fail result per AC;
+- review checklist: a new evidence item;
+- review cycle: an evidence blocker forbids `approve`;
+- orchestrator: no conclusion while one is open, `state: blocked` on escalation;
+- tech-writer: stop and report instead of concluding a `fail` row.
+
+It is text-only and reversible, and reuses the existing loop. Option 3 follows once results use a fixed vocabulary.
