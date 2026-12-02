@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requests": {
+    "055-brainstorm-self-questions": {
+      "first": "2026-12-02T08:27:27.621Z",
+      "last": "2026-12-02T08:27:28.214Z",
+      "agents": {
+        "light-orchestrator": 2,
+        "light-tech-lead": 2
+      },
+      "skills": {}
+    }
+  }
+}
