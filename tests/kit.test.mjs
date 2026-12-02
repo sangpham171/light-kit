@@ -305,6 +305,18 @@ test('project rules: a seeded file, a skill, and a before/after loop at every ch
   for (const w of ['direct', 'standard', 'full', 'bootstrap', 'standardize']) assert.match(read(`.light-kit/workflows/${w}.md`), /skill: light-rules/, w);
   assert.match(read('.light-kit/hooks.config.json'), /"rules-reminder": "warn"/);
   assert.match(read('.light-kit/hooks/README.md'), /`rules-reminder` \| session start/);
+  // a confirmed rule is enforced by an executable check the stop hook runs
+  for (const text of [template, skill]) {
+    assert.match(text, /## Executable checks/);
+    assert.match(text, /`\.light-kit\/rule-checks\/R-NNN\.mjs`/);
+    assert.match(text, /export const manual|exports `manual = /);
+    assert.match(text, /never weaken or delete a check/);
+  }
+  assert.match(read('CLAUDE.md'), /write its executable check in `\.light-kit\/rule-checks\/`/);
+  assert.match(read('.claude/skills/light-review-checklist/SKILL.md'), /check file in `\.light-kit\/rule-checks\/`/);
+  assert.match(read('.light-kit/hooks.config.json'), /"rule-checks": "block"/);
+  assert.match(read('.light-kit/hooks/README.md'), /`rule-checks` \| after a write, and when the agent stops \| block/);
+  assert.ok(existsSync(join(dir, '.light-kit/hooks/check-rules.mjs')));
   assert.doesNotMatch(read('.light-kit/hooks.config.json'), /extraDefectPatterns/);
   assert.doesNotMatch(read('.light-kit/templates/project-hooks.config.json'), /extraDefectPatterns/);
   assert.doesNotMatch(read('.light-kit/hooks/README.md'), /extraDefectPatterns/);
