@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requests": {
+    "058-usage-calls-and-report": {
+      "first": "2026-12-02T10:39:56.967Z",
+      "last": "2026-12-02T10:40:08.569Z",
+      "agents": {
+        "light-orchestrator": 4
+      },
+      "skills": {}
+    }
+  }
+}
