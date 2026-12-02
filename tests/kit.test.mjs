@@ -12,6 +12,8 @@ const tmp = () => mkdtempSync(join(tmpdir(), 'light-kit-'));
 // Canonical required/advised evidence rule: written verbatim in the conclusion template, tester, tech-writer and docs.
 const EVIDENCE_RULE = 'Required: before/after screenshots of each changed screen for a UI change, and a request/response record with at least one failure case for each new or changed API endpoint. Advised: every other evidence type. Evidence that cannot be captured is written as `not captured — <reason>` with substitute evidence.';
 const EVIDENCE_LOG_LINE = 'AC n — evidence type — artifact or command — commit — result';
+const EVIDENCE_STORAGE = 'Storage: `specs/<NNN-slug>/evidence/`, descriptive file names, images cropped, at most 500 KB each, no video unless the user asks.';
+const EVIDENCE_SECURITY = 'Security: local or test environment and test data only, never production or staging. Redact `Authorization` headers, cookies, keys, tokens and personal data (`<redacted>`); crop screenshots to what the check needs.';
 const EVIDENCE_TABLE_HEADER = '| AC | Evidence type | Artifact or command | Commit | Result |';
 
 test('a generated script keeps its shebang on the first line', () => {
@@ -651,7 +653,11 @@ test('verification evidence: the required/advised rule reads the same everywhere
     'docs/usage.md': readFileSync(new URL('../docs/usage.md', import.meta.url), 'utf8'),
   };
   for (const [path, text] of Object.entries(sources)) assert.ok(text.includes(EVIDENCE_RULE), path);
-  for (const path of ['.claude/agents/light-tester.md', 'docs/usage.md']) assert.ok(sources[path].includes(EVIDENCE_LOG_LINE), path);
+  for (const path of ['.claude/agents/light-tester.md', 'docs/usage.md']) {
+    assert.ok(sources[path].includes(EVIDENCE_LOG_LINE), path);
+    assert.ok(sources[path].includes(EVIDENCE_STORAGE), path);
+    assert.ok(sources[path].includes(EVIDENCE_SECURITY), path);
+  }
   assert.ok(sources['docs/usage.md'].includes(EVIDENCE_TABLE_HEADER));
   assert.ok(sources['.light-kit/templates/60-conclusion.md'].includes(EVIDENCE_TABLE_HEADER));
 });
