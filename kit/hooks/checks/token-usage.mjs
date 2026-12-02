@@ -14,7 +14,7 @@ const STATE = '.light-kit/usage.json';
 // User-level install in a project that has not run `init`: keep the state in the kit folder, one file per
 // project, so reporting never creates `.light-kit/` in the project (which would look like an `init`).
 const USER_STATE = '.light-kit/state';
-const ZERO = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, timeMs: 0 };
+const ZERO = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0, timeMs: 0 };
 // Bumped when the counting changes. A file from an older version restarts: comparing figures on
 // different scales (each response counted twice, or input that folded in cache reads) would attribute
 // a whole step to the wrong bucket. Version 3 splits cache reads and writes out of input.
@@ -141,11 +141,14 @@ export default {
     const stateFile = statePath(ctx);
     const state = readState(stateFile);
     const sessionKey = ctx.client === 'copilot' ? `copilot:${session}` : (session || transcript);
-    const delta = deltaUsage(current, state.sessions[sessionKey] ?? ZERO);
+    const baseline = state.sessions[sessionKey] ?? ZERO;
+    const delta = deltaUsage(current, baseline);
+    // A baseline saved before calls were counted has none: its session's earlier calls are not this step's.
+    if (baseline.calls === undefined) delta.calls = 0;
     state.sessions[sessionKey] = {
       input: current.input, output: current.output,
       cacheRead: current.cacheRead, cacheWrite: current.cacheWrite,
-      timeMs: current.timeMs,
+      calls: current.calls, timeMs: current.timeMs,
     };
 
     const [, request, step] = hit.match;
@@ -155,6 +158,9 @@ export default {
     totals.output = (Number(totals.output) || 0) + delta.output;
     totals.cacheRead = (Number(totals.cacheRead) || 0) + delta.cacheRead;
     totals.cacheWrite = (Number(totals.cacheWrite) || 0) + delta.cacheWrite;
+    // Model calls explain a step's cost: many calls, or few calls each re-reading a large context.
+    // Kept in the state file only, so the artifact header keeps the format other tools parse.
+    totals.calls = (Number(totals.calls) || 0) + delta.calls;
     if (delta.timeKnown) {
       totals.timeMs = (Number(totals.timeMs) || 0) + delta.timeMs;
       totals.timed = true;
