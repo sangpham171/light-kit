@@ -114,7 +114,7 @@ out.push(`| ${pct(all.input * W.input, allW)} | ${pct(all.cacheRead * W.cacheRea
 
 const byStep = {};
 for (const r of requests) for (const [id, u] of Object.entries(r.steps)) {
-  const key = id.slice(0, 2);
+  const key = /^\d\d-/.test(id) ? id.slice(0, 2) : id; // older headers name the step instead of numbering it
   byStep[key] = { name: byStep[key]?.name ?? id, usage: add(byStep[key]?.usage ?? ZERO(), u) };
 }
 out.push('## By step', '', '| Step | Tokens | Share of weighted cost |', '|---|---|---|');
