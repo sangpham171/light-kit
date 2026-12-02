@@ -14,6 +14,13 @@ Request: <specs/NNN-slug, when one exists; otherwise omit this line>
 - Success:
 - Constraints:
 
+### Questions and answers
+Count: <N used> (setting <value> from <profile | --questions | default 10-20>)
+
+| # | Question | Current behavior | Expected change | Security |
+|---|---|---|---|---|
+| 1 | | <what the code does today, with file refs; none — new capability; or unknown> | <what should change, or no change> | <ok, or rejected: change — why it leaks; safe alternative used instead> |
+
 ### Directions
 | Direction | What it surfaced | Options |
 |---|---|---|

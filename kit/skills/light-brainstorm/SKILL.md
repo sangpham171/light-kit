@@ -16,7 +16,17 @@ Restate it as a problem, not a solution:
 - constraints and non-goals the user stated;
 - assumptions hidden in the wording, each marked verified, unknown or merely believed.
 
-Ask at most three questions that would change the direction, in one message, each with a proposed default. If the user gave enough to start, start.
+Then **question the idea yourself**, before diverging:
+- **How many.** Read `Questions` under `## Brainstorm` in `.light-kit/project-profile.md`: `N` or `MIN-MAX`, integers of 1 or more with MIN ≤ MAX. A missing or invalid value means `10-20`. `--questions N` or `--questions MIN-MAX` given for this run overrides it. Ask at least MIN; stop between MIN and MAX once a new question adds nothing, and never ask more than MAX. Record the count used and its source.
+- **What to ask.** Questions that change what is built: behavior, actors, data, permissions, failure, limits, migration, operations. One question per row, no duplicates.
+- **How to answer.** Each answer has three parts:
+  - **Current behavior** — what the application does today, read from the code, with file references; `none — new capability` when nothing exists; `unknown` when it cannot be established. Never invent it.
+  - **Expected change** — what should change, concrete and observable, or `no change`.
+  - **Security** — `ok`, or `rejected: <the change> — <why it leaks>` followed by the safe alternative, which then becomes the expected change.
+- **Security leaks are never recommended.** A change leaks when it exposes secrets, credentials or personal data (in output, logs, files, URLs or commits); widens access or bypasses authentication or permissions; weakens or disables a safety control; or sends data to a new external party without the user's consent. Record such a change as rejected and give another solution that reaches the same goal without the leak. If no safe solution exists, say so and make it an open question; never fall back to the leaking change.
+- **Where.** Write every question and answer to the map's **Questions and answers** section; none stays only in the chat. An answer you cannot give from evidence stays `unknown` and its question goes to **Open questions** with a proposed default.
+
+Ask the user at most three questions that would change the direction, in one message, each with a proposed default. If the user gave enough to start, start.
 
 ## 2. Diverge
 Run each direction as its own pass and keep the passes independent: one pass must not close another. Generate first, judge afterwards. When the client can run subagents, run passes in parallel and merge the findings; otherwise run them one after another.
@@ -48,7 +58,8 @@ Only after divergence:
 - for each option give what it makes easy, what it makes hard, cost and risk, reversibility, and the evidence still missing;
 - compare against the framing's success criteria and constraints, and state the trade-off rather than only a winner;
 - when evidence is missing, prefer the smallest reversible experiment and name the assumption it tests;
-- mark the decisions that are expensive to reverse and need the user.
+- mark the decisions that are expensive to reverse and need the user;
+- never recommend an option that causes a security leak (as defined in step 1): reject it with the reason and recommend a safe alternative.
 
 Never present an option as obvious, and never rank a case as a risk without a concrete trigger and consequence.
 
@@ -57,6 +68,7 @@ Write the map to `brainstorms/<YYYY-MM-DD>-<slug>.md`, using `.light-kit/templat
 
 The map holds:
 - **Framing** — job, affected people, success, constraints.
+- **Questions and answers** — every self-asked question with current behavior, expected change and security verdict, plus the count used and its source.
 - **Directions** — one row per direction: what it surfaced, and the options it suggests.
 - **Cases the user did not mention** — ranked by impact × uncertainty, each with a proposed default.
 - **Options** — the distinct options with their trade-offs, evidence needed and a recommendation.
@@ -70,4 +82,5 @@ If a request folder is active, add one bullet under `### References` in its `00-
 - Brainstorming is pre-planning: do not edit code, write plan tasks or commit to scope. The user decides, or `light-request` triages.
 - Read the code when the idea depends on it; never invent facts about the codebase.
 - Keep unknowns unknown. A case without evidence is a question, not a requirement.
+- No recommendation, option or expected change may cause a security leak; always give the safe alternative.
 - Keep the map compact: one screen per section, bullets and tables, no filler.
