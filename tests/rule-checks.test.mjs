@@ -1,0 +1,159 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { install } from '../tools/install.mjs';
+import { confirmedRules } from '../kit/hooks/lib/rule-checks.mjs';
+
+const RULES = (rows) => `# Project rules\n\n| State | Meaning |\n|---|---|\n| \`confirmed\` | Mandatory |\n\n## Rules\n\n| ID | State | Count | Rule |\n|---|---|---|---|\n${rows.join('\n')}\n\nExample row:\n\n| R-900 | confirmed | 3 | Example only. |\n`;
+const TODO_CHECK = `export const files = ['*.js'];
+export function check({ text }) {
+  return text.split('\\n').flatMap((l, i) => (l.includes('TODO') ? [{ line: i + 1, message: 'no TODO left in code' }] : []));
+}
+`;
+
+const put = (dir, file, text) => { mkdirSync(dirname(join(dir, file)), { recursive: true }); writeFileSync(join(dir, file), text); };
+const g = (dir, ...args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
+
+// A project with the kit, a git repository with everything so far committed, and an active request.
+function project({ rows = ['| R-001 | confirmed | 3 | No TODO in code. |'], checks = { 'R-001': TODO_CHECK }, config, before = {} } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'light-kit-rules-'));
+  install(dir, ['claude']);
+  put(dir, '.light-kit/rules.md', RULES(rows));
+  for (const [id, text] of Object.entries(checks)) put(dir, `.light-kit/rule-checks/${id}.mjs`, text);
+  if (config) put(dir, '.light-kit/hooks.config.json', JSON.stringify(config));
+  for (const [f, t] of Object.entries(before)) put(dir, f, t);
+  g(dir, 'init', '-q'); g(dir, 'symbolic-ref', 'HEAD', 'refs/heads/work');
+  g(dir, 'config', 'user.email', 'test@example.com'); g(dir, 'config', 'user.name', 'Test'); g(dir, 'config', 'commit.gpgsign', 'false');
+  g(dir, 'add', '-A'); g(dir, 'commit', '-q', '-m', 'init');
+  const base = g(dir, 'rev-parse', 'HEAD').stdout.trim();
+  put(dir, 'specs/001-x/00-request.md', '# r');
+  put(dir, 'specs/001-x/10-understanding.md', '# u');
+  put(dir, 'specs/001-x/status.md', `---\nworkflow: direct\nbase_commit: ${base}\nstep: implement\nstate: in-progress\n---\n`);
+  return dir;
+}
+const hook = (dir, event, payload = {}) => {
+  const r = spawnSync('node', [join(dir, '.light-kit/hooks/run.mjs'), '--client', 'claude', '--event', event], {
+    cwd: dir, input: JSON.stringify({ cwd: dir, session_id: 's1', ...payload }), encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: '' },
+  });
+  return { code: r.status, out: r.stdout, err: r.stderr };
+};
+const stop = (dir, active = false) => hook(dir, 'stop', { stop_hook_active: active });
+const blocked = (r) => { try { return JSON.parse(r.out).decision === 'block' ? JSON.parse(r.out).reason : ''; } catch { return ''; } };
+const cli = (dir, ...args) => spawnSync('node', [join(dir, '.light-kit/hooks/check-rules.mjs'), ...args], { cwd: dir, encoding: 'utf8' });
+
+test('confirmed rules are read from the rules table only, by column name', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'light-kit-rules-'));
+  put(dir, '.light-kit/rules.md', RULES([
+    '| R-001 | confirmed | 3 | Uses a \\| pipe. |',
+    '| R-002 | pending | 1 | Not yet. |',
+    '| R-003 | `confirmed` | 4 | Backticked state. |',
+  ]));
+  assert.deepEqual(confirmedRules(dir), ['R-001', 'R-003']); // R-900 sits in a table without a header: an example, not a rule
+  put(dir, '.light-kit/rules.md', '| not | a | table');
+  assert.deepEqual(confirmedRules(dir), []);
+  assert.deepEqual(confirmedRules(join(dir, 'missing')), []);
+});
+
+test('a confirmed rule without a check file blocks the stop, naming the file to write', () => {
+  const dir = project({ checks: {} });
+  const reason = blocked(stop(dir));
+  assert.match(reason, /R-001 is confirmed but has no check: write \.light-kit\/rule-checks\/R-001\.mjs/);
+  put(dir, '.light-kit/rule-checks/R-001.mjs', TODO_CHECK);
+  assert.equal(stop(dir).out, '');
+});
+
+test('a violation in a changed file blocks the stop until it is fixed', () => {
+  const dir = project();
+  put(dir, 'src/a.js', 'const a = 1;\n// TODO remove\n');
+  assert.match(blocked(stop(dir)), /R-001 src\/a\.js:2 no TODO left in code/);
+  put(dir, 'src/a.js', 'const a = 1;\n');
+  assert.equal(stop(dir).out, '');
+  // committed after the request's base still counts as this task's change
+  put(dir, 'src/b.js', '// TODO\n');
+  g(dir, 'add', 'src/b.js'); g(dir, 'commit', '-q', '-m', 'b');
+  assert.match(blocked(stop(dir)), /R-001 src\/b\.js:1/);
+});
+
+test('old code outside the task does not block; --all reports it', () => {
+  const dir = project({ before: { 'old.js': '// TODO legacy\n' } });
+  assert.equal(stop(dir).out, '');
+  const all = cli(dir, '--all');
+  assert.equal(all.status, 1);
+  assert.match(all.stdout, /R-001 old\.js:1 no TODO left in code/);
+  const changed = cli(dir);
+  assert.equal(changed.status, 0, changed.stdout);
+  assert.match(changed.stdout, /1 confirmed rule\(s\)/);
+});
+
+test('only confirmed rules are enforced, and a manual check counts as a check', () => {
+  const always = 'export function check() { return [{ line: 1, message: \'always\' }]; }\n';
+  const dir = project({
+    rows: ['| R-001 | confirmed | 3 | Judged by review. |', '| R-002 | pending | 2 | Not yet. |'],
+    checks: { 'R-001': "export const manual = 'about commit timing, not file content';\n", 'R-002': always },
+  });
+  put(dir, 'src/a.js', 'x\n');
+  assert.equal(stop(dir).out, '');
+  // the same check under a confirmed rule does block: the fixture can fail
+  put(dir, '.light-kit/rules.md', RULES(['| R-002 | confirmed | 3 | Now confirmed. |']));
+  assert.match(blocked(stop(dir)), /R-002 src\/a\.js:1 always/);
+});
+
+test('a broken check is reported against its rule instead of crashing the hook', () => {
+  const dir = project({ checks: { 'R-001': "export function check() { throw new Error('boom'); }\n" } });
+  put(dir, 'src/a.js', 'x\n');
+  assert.match(blocked(stop(dir)), /R-001 src\/a\.js check threw: boom/);
+  put(dir, '.light-kit/rule-checks/R-001.mjs', 'export const nothing = 1;\n');
+  assert.match(blocked(stop(dir)), /R-001 \.light-kit\/rule-checks\/R-001\.mjs exports neither check\(\) nor a manual reason/);
+  put(dir, '.light-kit/rule-checks/R-001.mjs', 'export const = ;\n');
+  assert.match(blocked(stop(dir)), /R-001 \.light-kit\/rule-checks\/R-001\.mjs check does not load/);
+});
+
+test('the stop is blocked at most maxStopBlocks times in a row, then released', () => {
+  const dir = project({ config: { ruleChecks: { maxStopBlocks: 2 } } });
+  put(dir, 'src/a.js', '// TODO\n');
+  assert.match(blocked(stop(dir)), /block 1 of 2/);
+  const second = blocked(stop(dir, true));
+  assert.match(second, /block 2 of 2/);
+  assert.match(second, /last block/);
+  assert.equal(stop(dir, true).out, ''); // released
+  // a new turn starts a new chain
+  assert.match(blocked(stop(dir)), /block 1 of 2/);
+});
+
+test('hooks.rule-checks off silences the hook and the command', () => {
+  const dir = project({ config: { hooks: { 'rule-checks': 'off' } }, checks: {} });
+  put(dir, 'src/a.js', '// TODO\n');
+  assert.equal(stop(dir).out, '');
+  const r = cli(dir, '--all');
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /off/);
+});
+
+test('after a write: violations in that file are reported, and a new confirmed rule asks for its check', () => {
+  const dir = project();
+  put(dir, 'src/a.js', '// TODO\n');
+  const r = hook(dir, 'post-tool', { tool_name: 'Write', tool_input: { file_path: join(dir, 'src/a.js'), content: '// TODO\n' } });
+  const ctx = JSON.parse(r.out).hookSpecificOutput.additionalContext;
+  assert.match(ctx, /R-001 src\/a\.js:1 no TODO left in code/);
+  // the other changed file is not reported here
+  put(dir, 'src/b.js', '// TODO\n');
+  const one = hook(dir, 'post-tool', { tool_name: 'Write', tool_input: { file_path: 'src/a.js', content: '' } });
+  assert.doesNotMatch(one.out, /src\/b\.js/);
+  // a clean file is silent
+  put(dir, 'src/c.js', 'ok\n');
+  assert.equal(hook(dir, 'post-tool', { tool_name: 'Write', tool_input: { file_path: 'src/c.js', content: 'ok' } }).out, '');
+  // promoting a rule
+  put(dir, '.light-kit/rules.md', RULES(['| R-001 | confirmed | 3 | No TODO. |', '| R-004 | confirmed | 3 | New. |']));
+  const promoted = hook(dir, 'post-tool', { tool_name: 'Edit', tool_input: { file_path: '.light-kit/rules.md' } });
+  assert.match(JSON.parse(promoted.out).hookSpecificOutput.additionalContext, /R-004 need an executable check.*\.light-kit\/rule-checks\/R-004\.mjs/);
+  assert.doesNotMatch(promoted.out, /R-001 need/);
+});
+
+test('a project without confirmed rules is never blocked', () => {
+  const dir = project({ rows: ['| R-001 | pending | 1 | Not yet. |'], checks: {} });
+  put(dir, 'src/a.js', '// TODO\n');
+  assert.equal(stop(dir).out, '');
+});
