@@ -684,9 +684,10 @@ test('evidence failures: an open one blocks approval and done', () => {
   const read = (p) => readFileSync(join(dir, p), 'utf8');
   const checklist = read('.claude/skills/light-review-checklist/SKILL.md');
   const item = checklist.match(/^10\. \*\*Verification evidence\*\*.*$/m)?.[0] ?? '';
-  assert.ok(item.includes('every acceptance criterion has a `pass` result, or an accepted `not captured — <reason>`, on the head commit.'));
+  assert.ok(item.includes('**Verification evidence** — every acceptance criterion has a latest evidence line (not marked `superseded by`) that starts with `pass`, or a `not captured — <reason>` line you accept (the user accepts it for a required evidence kind), and the re-capture check after the last fix round is logged.'));
+  assert.ok(!item.includes('on the head commit'));
   assert.ok(item.includes(EVIDENCE_FAILURE));
-  assert.ok(item.includes('Never `approve` while one is open.'));
+  assert.ok(item.includes('Staleness comes from the logged re-capture check; never `approve` while an evidence failure is open.'));
   const cycle = read('.claude/skills/light-review-cycle/SKILL.md');
   const section = (name) => cycle.match(new RegExp(`^## ${name}[^\\n]*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm'))?.[1] ?? '';
   const findings = section('Findings');
