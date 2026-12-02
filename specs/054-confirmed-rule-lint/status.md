@@ -6,10 +6,10 @@ base_branch: main
 base_commit: d2f0c1b8c3f4130c1ce42888c3e8cb276615531a
 work_branch: feat/054-confirmed-rule-lint
 review_turns: 1
-review_round: 0
+review_round: 1
 version_bump: minor
-step: plan
-state: in-progress
+step: done
+state: done
 ---
 
 Blockers / pending questions:
