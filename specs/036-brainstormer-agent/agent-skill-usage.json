@@ -3,11 +3,14 @@
   "requests": {
     "036-brainstormer-agent": {
       "first": "2026-11-22T10:50:46.673Z",
-      "last": "2026-11-22T10:59:06.554Z",
+      "last": "2026-12-02T07:14:33.606Z",
       "agents": {
         "light-reviewer": 1,
         "light-tester": 1,
-        "light-tech-writer": 1
+        "light-tech-writer": 1,
+        "light-orchestrator": 2,
+        "light-tech-lead": 1,
+        "light-developer": 2
       },
       "skills": {}
     }

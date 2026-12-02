@@ -3,9 +3,13 @@
   "requests": {
     "041-dynamic-agent-selection": {
       "first": "2026-11-22T14:06:33.970Z",
-      "last": "2026-11-22T14:06:33.970Z",
+      "last": "2026-12-02T07:14:33.606Z",
       "agents": {
-        "light-reviewer": 1
+        "light-reviewer": 1,
+        "light-orchestrator": 2,
+        "light-tech-lead": 2,
+        "light-developer": 1,
+        "light-tech-writer": 1
       },
       "skills": {}
     }

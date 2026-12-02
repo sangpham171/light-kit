@@ -3,10 +3,11 @@
   "requests": {
     "006-token-usage-unknown": {
       "first": "2026-10-26T20:12:07.339Z",
-      "last": "2026-10-26T20:12:09.229Z",
+      "last": "2026-12-02T07:14:33.606Z",
       "agents": {
         "light-reviewer": 1,
-        "light-tester": 1
+        "light-tester": 1,
+        "light-orchestrator": 6
       },
       "skills": {}
     }

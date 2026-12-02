@@ -3,9 +3,12 @@
   "requests": {
     "011-cache-token-usage": {
       "first": "2026-10-26T21:31:10.050Z",
-      "last": "2026-10-26T21:31:10.050Z",
+      "last": "2026-12-02T07:14:33.606Z",
       "agents": {
-        "light-reviewer": 1
+        "light-reviewer": 1,
+        "light-orchestrator": 4,
+        "light-tech-lead": 1,
+        "light-developer": 1
       },
       "skills": {}
     }
