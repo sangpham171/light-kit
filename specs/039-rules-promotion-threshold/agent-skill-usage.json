@@ -3,11 +3,12 @@
   "requests": {
     "039-rules-promotion-threshold": {
       "first": "2026-11-22T13:12:01.271Z",
-      "last": "2026-11-22T13:15:41.950Z",
+      "last": "2026-12-02T07:14:33.606Z",
       "agents": {
         "light-tech-lead": 1,
         "light-developer": 1,
-        "light-reviewer": 1
+        "light-reviewer": 1,
+        "light-orchestrator": 3
       },
       "skills": {}
     }

@@ -6,5 +6,5 @@ Safe to delete.
 
 | Request | A: light-orchestrator | S: light-request-branch |
 |---|---:|---:|
-| 050-sensitive-allow-kit-folders | 1 | 1 |
-| **Total** | 1 | 1 |
+| 050-sensitive-allow-kit-folders | 5 | 1 |
+| **Total** | 5 | 1 |

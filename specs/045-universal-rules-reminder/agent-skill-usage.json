@@ -3,9 +3,10 @@
   "requests": {
     "045-universal-rules-reminder": {
       "first": "2026-11-22T15:29:15.178Z",
-      "last": "2026-11-22T15:29:15.178Z",
+      "last": "2026-12-02T07:14:33.606Z",
       "agents": {
-        "light-reviewer": 1
+        "light-reviewer": 1,
+        "light-orchestrator": 5
       },
       "skills": {}
     }

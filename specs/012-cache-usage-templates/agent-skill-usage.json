@@ -3,9 +3,11 @@
   "requests": {
     "012-cache-usage-templates": {
       "first": "2026-10-26T21:43:22.940Z",
-      "last": "2026-10-26T21:43:22.940Z",
+      "last": "2026-12-02T07:14:33.606Z",
       "agents": {
-        "light-reviewer": 1
+        "light-reviewer": 1,
+        "light-orchestrator": 3,
+        "light-developer": 1
       },
       "skills": {}
     }

@@ -6,5 +6,5 @@ Safe to delete.
 
 | Request | A: light-orchestrator | A: light-reviewer |
 |---|---:|---:|
-| 051-agent-skill-usage-per-spec | 2 | 1 |
-| **Total** | 2 | 1 |
+| 051-agent-skill-usage-per-spec | 5 | 1 |
+| **Total** | 5 | 1 |
