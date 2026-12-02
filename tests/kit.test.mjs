@@ -696,3 +696,24 @@ test('evidence failures: an open one blocks approval and done', () => {
   assert.ok(fixes.includes('The developer never edits or deletes evidence.'));
   assert.ok(section('Escalate').includes(EVIDENCE_DONE));
 });
+
+test('evidence failures: developer, orchestrator, tech-writer and templates agree', () => {
+  const dir = tmp();
+  install(dir, ['claude']);
+  const read = (p) => readFileSync(join(dir, p), 'utf8');
+  const developer = read('.claude/agents/light-developer.md');
+  assert.ok(developer.includes(EVIDENCE_FIX_BY_CAUSE));
+  assert.ok(developer.includes('Never edit or delete evidence files or evidence lines; change code and tests only.'));
+  const step8 = read('.claude/agents/light-orchestrator.md').match(/^8\. .*$/m)?.[0] ?? '';
+  assert.ok(step8.includes(EVIDENCE_DONE));
+  const writer = read('.claude/agents/light-tech-writer.md');
+  assert.ok(writer.includes(EVIDENCE_RESULT_WORD));
+  assert.ok(writer.includes('A row whose result starts with `fail` is copied as is and also listed under **Deferred technical debt and open findings**; never reword it to pass.'));
+  const conclusion = read('.light-kit/templates/60-conclusion.md');
+  const evidence = conclusion.match(/^## Verification evidence\n([\s\S]*?)^## Deferred technical debt/m)?.[1] ?? '';
+  assert.ok(evidence.includes(EVIDENCE_RESULT_WORD));
+  const log = read('.light-kit/templates/50-implementation.md');
+  const verification = log.match(/^## Verification \(commands run and results\)\n(<!--[\s\S]*?-->)\n^## Review rounds/m)?.[1] ?? '';
+  assert.ok(verification.includes(EVIDENCE_RESULT_WORD));
+  assert.ok(verification.includes(EVIDENCE_INTEGRITY));
+});

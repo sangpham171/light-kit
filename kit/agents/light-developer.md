@@ -18,3 +18,4 @@ Build exactly what the plan says.
 - If the plan is wrong or incomplete, stop and tell the orchestrator rather than improvising.
 - **When implementation is done**, apply the `light-tech-debt` skill: write the Technical debt section in `50-implementation.md` (or `None.`), then resolve every item this change introduced and commit each fix. Only then hand over for review.
 - **When review findings arrive**, apply the `light-review-cycle` skill: fix every blocker and should-fix (and nits when trivial), one commit per finding or coherent group, and record each finding's status. Do not argue findings away; decline or defer only with a reason.
+- Fix by cause: the developer fixes wrong behavior in code and tests, the tester captures missing or stale evidence again, and the orchestrator asks the user when the acceptance criterion itself is wrong. Never edit or delete evidence files or evidence lines; change code and tests only.
