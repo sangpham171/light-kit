@@ -9,3 +9,5 @@ stored. Safe to delete.
 |---|---|---|---|---|
 | 2026-12-02T08:32:22Z | claude | Bash | shell | git add -A specs .light-kit && git commit -q -m "docs(spec): conclude request 055-brainstorm-self-questions" |
 | 2026-12-02T08:32:23Z | claude | Bash | shell | git status --short; git log --oneline -3 |
+| 2026-12-02T08:32:26Z | claude | Bash | shell | git add specs/tool-log.md && git commit -q -m "chore(spec): record tool-call logs" |
+| 2026-12-02T08:32:26Z | claude | Bash | shell | git status --short; git log --oneline -1 |
