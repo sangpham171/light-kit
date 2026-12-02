@@ -22,11 +22,23 @@ function fixture() {
   ].join('\n'));
   put(root, 'specs/002-b/status.md', '---\nworkflow: direct\n---\n');
   put(root, 'specs/002-b/10-understanding.md', `---\nstep: 10-understanding\nusage:\n  ${block(100, 0, 0, 0)}\n  time: 1s\n---\n`);
+  put(root, 'specs/004-d/status.md', '---\nworkflow: standard\n---\n');
+  put(root, 'specs/004-d/60-conclusion.md', ['---', 'step: 60-conclusion', 'usage:', '  - step: 60-conclusion', `    ${block(0, 0, 0, 10)}`, '    time: 1s',
+    '  - step: total', `    ${block(999, 999, 999, 999)}`, '    time: 1s', '---', ''].join('\n'));
+  put(root, 'specs/004-d/00-request.md', `---\nstep: 00-request\nusage:\n  ${block(5, 0, 0, 0)}\n  time: 1s\n---\n`); // a step the conclusion does not list
+  for (const slug of ['005-e', '006-f', '007-g']) {
+    put(root, `specs/${slug}/status.md`, '---\nworkflow: full\n---\n');
+    put(root, `specs/${slug}/10-understanding.md`, `---\nstep: 10-understanding\nusage:\n  ${block(0, 0, 0, 1)}\n  time: 1s\n---\n`);
+  }
+  put(root, 'specs/008-h/00-request.md', '---\nstep: 00-request\nusage:\n  tokens: 30 input · 5 output · 35 total\n  time: 1s\n---\n'); // older format
   put(root, 'specs/003-c/00-request.md', '---\nstep: 00-request\nusage:\n  tokens: unknown\n  time: unknown\n---\n');
   put(root, '.light-kit/usage.json', JSON.stringify({ version: 3, sessions: {}, requests: {
     '001-a': { steps: { '00-request': { input: 10, cacheRead: 1000, cacheWrite: 100, output: 20, calls: 2 }, '50-implementation': { input: 0, cacheRead: 9000, cacheWrite: 0, output: 80, calls: 3 } } },
     '002-b': { steps: 'x' }, // malformed row: reported without calls, never a crash
-  } }));
+    '005-e': { steps: { '10-understanding': { output: 1 } } }, // recorded before calls were counted
+    '006-f': { steps: { '10-understanding': null } },
+    '007-g': { steps: { '10-understanding': { output: 1, calls: 2, callsUnknown: true } } }, // began before calls were counted
+  }, callsSince: '2026-12-02' }));
   return root;
 }
 
@@ -37,15 +49,20 @@ test('usage-report: totals, weighted cost, shares, medians and calls from a fixt
   const before = snapshot(root);
   const r = run('--root', root);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /Requests with recorded usage: 2 of 3\./);
-  assert.match(r.stdout, /\| 10,310 \| 1,735 \| 110 \| 10,000 \| 100 \| 100 \|/); // the conclusion's total row is not counted
+  assert.match(r.stdout, /Requests with recorded usage: 6 of 8\./);
+  assert.match(r.stdout, /Usage rows in an older format, not counted: 1\./);
+  assert.match(r.stdout, /\| 10,328 \| 1,805 \| 115 \| 10,000 \| 100 \| 113 \|/); // the conclusions' total rows are not counted
   assert.match(r.stdout, /\| direct \| 1 \| 100 \| 100 \|/);
-  assert.match(r.stdout, /\| standard \| 1 \| 10,210 \| 1,635 \|/);
-  assert.match(r.stdout, /\| 00-request \| 1,130 \| 19 % \|/);
+  assert.match(r.stdout, /\| standard \| 2 \| 5,113 \| 845 \|/); // even count: mean of the two middle values
+  assert.match(r.stdout, /\| full \| 3 \| 1 \| 5 \|/);
+  assert.match(r.stdout, /\| 00-request \| 1,135 \| 19 % \|/); // 004-d's own header fills the step its conclusion omits
+  assert.match(r.stdout, /\| 60-conclusion \| 10 \| 3 % \|/);
   assert.match(r.stdout, /Median calls per request: 5; median context per call: 2,022 tokens\./);
+  assert.match(r.stdout, /hook since 2026-12-02;/);
   assert.match(r.stdout, /\| 001-a \| standard \| 10,210 \| 1,635 \| 5 \| 2,022 \|/);
-  assert.match(r.stdout, /\| 002-b \| direct \| 100 \| 100 \| — \| — \|/);
-  assert.doesNotMatch(r.stdout, /003-c/);
+  assert.match(r.stdout, /\| 004-d \| standard \| 15 \| 55 \| — \| — \|/);
+  for (const slug of ['002-b', '005-e', '006-f', '007-g']) assert.match(r.stdout, new RegExp(`\\| ${slug} \\| [^|]+ \\| [^|]+ \\| [^|]+ \\| — \\| — \\|`));
+  assert.doesNotMatch(r.stdout, /003-c|008-h/);
   assert.equal(snapshot(root), before); // read-only
 });
 
@@ -56,6 +73,15 @@ test('usage-report: --weights changes the weighted cost; a bad value fails with 
   assert.equal(bad.status, 2);
   assert.match(bad.stderr, /four numbers/);
   assert.equal(run('--root', root, '--nope').status, 2);
+  assert.equal(run('--root').status, 2); // an option without its value
+});
+
+test('usage-report: says why no calls are reported when the project has no state file', () => {
+  const root = mkdtempSync(join(tmpdir(), 'usage-report-nostate-'));
+  put(root, 'specs/001-a/10-understanding.md', `---\r\nstep: 10-understanding\r\nusage:\r\n  ${block(1, 0, 0, 0)}\r\n  time: 1s\r\n---\r\n`); // CRLF
+  const r = run('--root', root);
+  assert.match(r.stdout, /Requests with recorded usage: 1 of 1\./);
+  assert.match(r.stdout, /does not exist in this project/);
 });
 
 test('usage-report: a project without specs reports nothing', () => {

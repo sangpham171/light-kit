@@ -3,8 +3,10 @@
 //
 // Reads each request's `usage:` rows (the conclusion's list, else every artifact's own block), its
 // workflow from `status.md`, and the model calls per step that the `token-usage` hook keeps in
-// `.light-kit/usage.json`; context per call is (input + cache read + cache write) ÷ calls. Prints Markdown
-// on stdout and writes nothing. The weighted cost is in
+// `.light-kit/usage.json` (only the project's own state: a user-level install that keeps it under
+// `~/.light-kit/state/` reports no calls). A step's model calls are the calls the client recorded since the
+// previous artifact write in the session; context per call is (input + cache read + cache write) ÷ calls.
+// Prints Markdown on stdout and writes nothing. The weighted cost is in
 // input-token equivalents: by default input 1, cache read 0.1, cache write 1.25, output 5 (Anthropic
 // list-price ratios); a client with other prices passes its own with --weights.
 // Exit 0 on a report, 2 when the command itself fails.
@@ -14,7 +16,13 @@ import { formatCount } from './lib/usage.mjs';
 
 const fail = (message) => { console.error(`usage-report: ${message}`); process.exit(2); };
 const args = process.argv.slice(2);
-const value = (name) => { const i = args.indexOf(name); return i === -1 ? '' : args[i + 1] ?? ''; };
+const value = (name) => {
+  const i = args.indexOf(name);
+  if (i === -1) return '';
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith('--')) fail(`${name} needs a value`);
+  return v;
+};
 const known = new Set(['--root', '--weights']);
 const unknown = args.filter((a) => a.startsWith('--') && !known.has(a));
 if (unknown.length) fail(`unknown option ${unknown.join(' ')}`);
@@ -44,42 +52,60 @@ const ZERO = () => ({ input: 0, cacheRead: 0, cacheWrite: 0, output: 0 });
 const add = (a, b) => ({ input: a.input + b.input, cacheRead: a.cacheRead + b.cacheRead, cacheWrite: a.cacheWrite + b.cacheWrite, output: a.output + b.output });
 const tokens = (u) => u.input + u.cacheRead + u.cacheWrite + u.output;
 const weighted = (u) => u.input * W.input + u.cacheRead * W.cacheRead + u.cacheWrite * W.cacheWrite + u.output * W.output;
-const median = (list) => { const s = [...list].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
+const median = (list) => {
+  const s = [...list].sort((a, b) => a - b);
+  if (!s.length) return 0;
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+};
 const pct = (part, whole) => (whole ? `${Math.round((100 * part) / whole)} %` : '—');
 const k = (n) => formatCount(n);
 
 const TOKENS = /tokens:\s*([\d,]+) input · ([\d,]+) cache read · ([\d,]+) cache write · ([\d,]+) output/;
 const toUsage = (m) => ({ input: num(m[1].replace(/,/g, '')), cacheRead: num(m[2].replace(/,/g, '')), cacheWrite: num(m[3].replace(/,/g, '')), output: num(m[4].replace(/,/g, '')) });
-const headerOf = (text) => text.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '';
+const headerOf = (text) => text.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '';
+// A `tokens:` value with numbers that is not the labelled shape (an older format): not counted, but reported.
+let unreadable = 0;
+const countUnreadable = (header) => {
+  for (const line of header.split('\n')) if (/tokens:\s*\d/.test(line) && !TOKENS.test(line)) unreadable += 1;
+};
 
-// Steps of one request: the conclusion's `- step:` rows when it has them, else each artifact's own block.
+// Steps of one request: the conclusion's `- step:` rows, then each other artifact's own block for a step the
+// conclusion does not list (its rows come from the hook's state, which can restart and miss earlier steps).
 function stepsOf(dir, files) {
   const steps = {};
   const conclusion = files.find((f) => /^60-.*\.md$/.test(f));
   if (conclusion) {
-    for (const block of headerOf(read(join(dir, conclusion))).split(/\n(?=\s*- step:)/)) {
+    const header = headerOf(read(join(dir, conclusion)));
+    countUnreadable(header);
+    for (const block of header.split(/\n(?=\s*- step:)/)) {
       const id = block.match(/^\s*- step:\s*(\S+)/)?.[1];
       const m = block.match(TOKENS);
       if (id && id !== 'total' && m) steps[id] = toUsage(m);
     }
-    if (Object.keys(steps).length) return steps;
   }
-  for (const f of files.filter((name) => /^\d\d-.*\.md$/.test(name))) {
-    const m = headerOf(read(join(dir, f))).match(TOKENS);
-    if (m) steps[f.replace(/\.md$/, '')] = toUsage(m);
+  for (const f of files.filter((name) => /^\d\d-.*\.md$/.test(name) && name !== conclusion)) {
+    const id = f.replace(/\.md$/, '');
+    if (steps[id]) continue;
+    const header = headerOf(read(join(dir, f)));
+    countUnreadable(header);
+    const m = header.match(TOKENS);
+    if (m) steps[id] = toUsage(m);
   }
   return steps;
 }
 
 // Model calls per step, as the token-usage hook recorded them; a step without a number has none recorded.
-const state = (() => { try { return JSON.parse(read(join(root, '.light-kit/usage.json'))); } catch { return {}; } })();
+const STATE_FILE = join(root, '.light-kit/usage.json');
+const state = (() => { try { return JSON.parse(read(STATE_FILE)); } catch { return {}; } })();
 const stateSteps = (slug) => {
   const steps = state?.requests?.[slug]?.steps;
   return steps && typeof steps === 'object' && !Array.isArray(steps) ? steps : {};
 };
 function callsOf(slug) {
   const steps = Object.values(stateSteps(slug)).filter((s) => s && typeof s === 'object');
-  if (!steps.length || steps.some((s) => !Number.isFinite(s.calls))) return null; // recorded only from the version that counts calls
+  // Recorded only from the version that counts calls; a step that began before it has an incomplete count.
+  if (!steps.length || steps.some((s) => !Number.isFinite(s.calls) || s.callsUnknown)) return null;
   const calls = steps.reduce((a, s) => a + s.calls, 0);
   if (!calls) return null;
   const context = steps.reduce((a, s) => a + num(s.input) + num(s.cacheRead) + num(s.cacheWrite), 0);
@@ -88,11 +114,12 @@ function callsOf(slug) {
 
 const requests = [];
 let folders = 0;
-for (const entry of readdirSync(join(root, 'specs'), { withFileTypes: true })) {
+const list = (dir, opts) => { try { return readdirSync(dir, opts); } catch (e) { fail(`cannot read ${dir}: ${e.message}`); } };
+for (const entry of list(join(root, 'specs'), { withFileTypes: true })) {
   if (!entry.isDirectory()) continue;
   folders += 1;
   const dir = join(root, 'specs', entry.name);
-  const files = readdirSync(dir);
+  const files = list(dir);
   const steps = stepsOf(dir, files);
   const total = Object.values(steps).reduce(add, ZERO());
   if (!tokens(total)) continue;
@@ -103,6 +130,7 @@ for (const entry of readdirSync(join(root, 'specs'), { withFileTypes: true })) {
 const out = [];
 out.push(`# Token usage report`, '');
 out.push(`Requests with recorded usage: ${requests.length} of ${folders}. Weighted cost is in input-token equivalents: input ${W.input} · cache read ${W.cacheRead} · cache write ${W.cacheWrite} · output ${W.output}.`, '');
+if (unreadable) out.push(`Usage rows in an older format, not counted: ${unreadable}.`, '');
 if (!requests.length) { console.log(out.join('\n')); process.exit(0); }
 
 const all = requests.reduce((a, r) => add(a, r.total), ZERO());
@@ -131,10 +159,13 @@ const withCalls = requests.filter((r) => r.calls);
 out.push('## Context per model call', '');
 if (withCalls.length) {
   out.push(`Requests with recorded calls: ${withCalls.length}. Median calls per request: ${k(median(withCalls.map((r) => r.calls.calls)))}; median context per call: ${k(median(withCalls.map((r) => r.calls.perCall)))} tokens.`);
+} else if (!existsSync(STATE_FILE)) {
+  out.push('No calls to report: `.light-kit/usage.json` does not exist in this project (a user-level install keeps it under `~/.light-kit/state/`).');
 } else {
   out.push('No request has recorded model calls yet.');
 }
-out.push('Calls are counted by the `token-usage` hook from the kit version that records them; earlier requests show — (their history is not rebuilt).', '');
+const since = typeof state.callsSince === 'string' ? ` since ${state.callsSince}` : '';
+out.push(`Calls are counted by the \`token-usage\` hook${since}; a request with a step recorded before that shows — (its history is not rebuilt).`, '');
 
 out.push('## Top requests by weighted cost', '', '| Request | Workflow | Tokens | Weighted | Calls | Context per call |', '|---|---|---|---|---|---|');
 for (const r of [...requests].sort((a, b) => weighted(b.total) - weighted(a.total)).slice(0, 10)) {
