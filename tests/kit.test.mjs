@@ -358,6 +358,7 @@ test('project rules: a seeded file, a skill, and a before/after loop at every ch
   assert.match(read('.light-kit/hooks/README.md'), /`rule-checks` \| after a write, and when the agent stops \| block/);
   assert.ok(existsSync(join(dir, '.light-kit/hooks/check-rules.mjs')));
   assert.ok(existsSync(join(dir, '.light-kit/hooks/usage-report.mjs')));
+  assert.ok(existsSync(join(dir, '.light-kit/hooks/rules-index.mjs')));
   assert.doesNotMatch(read('.light-kit/hooks.config.json'), /extraDefectPatterns/);
   assert.doesNotMatch(read('.light-kit/templates/project-hooks.config.json'), /extraDefectPatterns/);
   assert.doesNotMatch(read('.light-kit/hooks/README.md'), /extraDefectPatterns/);
