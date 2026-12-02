@@ -44,6 +44,16 @@ test('a setting moved to another section is not duplicated', () => {
   assert.ok(merged.text.includes('Style: normal'));
 });
 
+test('an update keeps a configured brainstorm question count', async () => {
+  const dir = tmp();
+  install(dir, ['claude']);
+  write(dir, '.light-kit/project-profile.md', '# Project profile\n\n## Brainstorm\nQuestions: 5-8\n');
+  await mergeProject(dir);
+  const profile = read(dir, '.light-kit/project-profile.md');
+  assert.equal(profile.match(/^Questions:/gm).length, 1);
+  assert.ok(profile.includes('Questions: 5-8'));
+});
+
 test('json merge keeps every existing value and adds only missing keys', () => {
   const merged = mergeJson({ a: { b: 1 } }, { a: { b: 2, c: 3 }, d: 4 });
   assert.deepEqual(merged.value, { a: { b: 1, c: 3 }, d: 4 });
@@ -59,7 +69,8 @@ test('an update fills an existing project profile and keeps its content', async 
   assert.ok(profile.includes('- TypeScript'));
   assert.ok(profile.includes('Promotion threshold: 5'));
   assert.doesNotMatch(profile, /Promotion threshold: 3/);
-  for (const heading of ['## Commands (build / test / lint / run)', '## Conventions', '## Constraints', '## Testing policy', '## Output style', '## Review cycle', '## Commit policy']) assert.ok(profile.includes(heading), heading);
+  for (const heading of ['## Commands (build / test / lint / run)', '## Conventions', '## Constraints', '## Testing policy', '## Output style', '## Review cycle', '## Brainstorm', '## Commit policy']) assert.ok(profile.includes(heading), heading);
+  assert.match(profile, /## Brainstorm\nQuestions: 10-20/);
   assert.ok(report.files.some((f) => f.path.endsWith('project-profile.md') && f.addedSections.length >= 5));
 });
 
