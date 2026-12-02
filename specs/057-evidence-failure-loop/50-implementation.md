@@ -7,8 +7,8 @@ runs:
     thinking: medium
     level: medium
 usage:
-  tokens: 8 input · 407,084 cache read · 11,154 cache write · 4,196 output · 422,442 total
-  time: 3m 6s
+  tokens: 14 input · 746,992 cache read · 19,872 cache write · 6,913 output · 773,791 total
+  time: 7m 11s
 ---
 
 # Implementation log
@@ -21,7 +21,9 @@ usage:
 - Task 5 — none (no fix needed; `npm test` passed on 5dbce91); ticked in this log's commit
 
 ## Technical debt
-None.
+- TD-1 kit/agents, kit/skills/light-review-cycle, kit/workflows/direct.md — no role could write or re-capture evidence when no tester step runs (direct workflow, folded tester) — found in review F-1.1 — status: resolved (b36eee1)
+- TD-2 kit/agents/light-orchestrator.md, kit/skills/light-review-cycle — nothing triggered the evidence re-capture after a fix round — found in review F-1.5 — status: resolved (d5b9be0)
+- TD-3 .light-kit/hooks — no hook enforces open evidence failures; the rules are instructions only — status: deferred (Option 3 of the request: add a hook once 3 requests have used the evidence format)
 
 ## Decisions and deviations
 - The five canonical sentences are pasted verbatim from `40-plan.md` (checked programmatically against the plan text before editing) and held once each as constants in `tests/kit.test.mjs`.
@@ -33,12 +35,19 @@ None.
 - rules: R-005, R-009, R-012, R-013 applied, none violated; no change to `.light-kit/rules.md`.
 
 ## Verification (commands run and results)
-- AC 1 — CLI transcript — `node --test tests/kit.test.mjs` (test "evidence failures: the tester flags, re-captures and owns evidence"; with `kit/agents/light-tester.md` reverted to its base: fail 1) — c6e1fb9 — pass (31/31)
-- AC 2 — CLI transcript — `node --test tests/kit.test.mjs` (test "evidence failures: an open one blocks approval and done"; checklist reverted alone: fail 1; cycle reverted alone: fail 1) — 3780826 — pass (32/32)
-- AC 3 — CLI transcript — `node --test tests/kit.test.mjs tests/hooks.test.mjs` (test "evidence failures: developer, orchestrator, tech-writer and templates agree"; developer, orchestrator reverted one at a time: fail 1 each) — 31585d5 — pass (109/109)
-- AC 4 — CLI transcript — same run as AC 3 (tech-writer, 60 template, 50 template reverted one at a time: fail 1 each) — 31585d5 — pass (109/109)
-- AC 5 — CLI transcript — `node --test --test-name-pattern="reads the same everywhere" tests/kit.test.mjs` with one word removed from one copy of each sentence, then restored: F in checklist ("`blocker`" removed) fail 1; C in developer ("or stale" removed) fail 1; W in tech-writer ("`fail` or" removed) fail 1; I in 50 template ("edited" removed) fail 1; D in docs ("open" removed) fail 1; restored: 34/34 — 5dbce91 — pass
-- AC 6 — CLI transcript — `npm test` exit 0 — 5dbce91 — pass (286/286)
+- AC 1 — CLI transcript — `node --test tests/kit.test.mjs` (test "evidence failures: the tester flags, re-captures and owns evidence"; with `kit/agents/light-tester.md` reverted to its base: fail 1) — c6e1fb9 — pass (31/31) — superseded by 0fb5171
+- AC 2 — CLI transcript — `node --test tests/kit.test.mjs` (test "evidence failures: an open one blocks approval and done"; checklist reverted alone: fail 1; cycle reverted alone: fail 1) — 3780826 — pass (32/32) — superseded by 0fb5171
+- AC 3 — CLI transcript — `node --test tests/kit.test.mjs tests/hooks.test.mjs` (test "evidence failures: developer, orchestrator, tech-writer and templates agree"; developer, orchestrator reverted one at a time: fail 1 each) — 31585d5 — pass (109/109) — superseded by 0fb5171
+- AC 4 — CLI transcript — same run as AC 3 (tech-writer, 60 template, 50 template reverted one at a time: fail 1 each) — 31585d5 — pass (109/109) — superseded by 0fb5171
+- AC 5 — CLI transcript — `node --test --test-name-pattern="reads the same everywhere" tests/kit.test.mjs` with one word removed from one copy of each sentence, then restored: F in checklist ("`blocker`" removed) fail 1; C in developer ("or stale" removed) fail 1; W in tech-writer ("`fail` or" removed) fail 1; I in 50 template ("edited" removed) fail 1; D in docs ("open" removed) fail 1; restored: 34/34 — 5dbce91 — pass — superseded by 0fb5171
+- AC 6 — CLI transcript — `npm test` exit 0 — 5dbce91 — pass (286/286) — superseded by 0fb5171
+- Re-capture check (after review round 1 fixes, head 0fb5171; files per AC from `40-plan.md` tasks) — `git log <commit>..HEAD -- <files>`: AC 1 (c6e1fb9; tester, kit.test.mjs) changed by 4967da3 d5b9be0 053930a b36eee1 5dbce91 31585d5 3780826; AC 2 (3780826; checklist, cycle, kit.test.mjs) changed by 4967da3 d5b9be0 053930a b36eee1 5dbce91 31585d5; AC 3 (31585d5; developer, orchestrator, kit.test.mjs) changed by 0fb5171 4967da3 d5b9be0 053930a b36eee1 5dbce91; AC 4 (31585d5; tech-writer, both templates, kit.test.mjs) changed by 4967da3 d5b9be0 053930a b36eee1 5dbce91; AC 5 (5dbce91; docs, kit, kit.test.mjs) changed by 0fb5171 4967da3 d5b9be0 053930a b36eee1; AC 6 (5dbce91; kit, docs, tests) changed by 0fb5171 4967da3 d5b9be0 053930a b36eee1 — all six captured again below
+- AC 1 — CLI transcript — `node --test tests/kit.test.mjs` (test "evidence failures: the tester flags, re-captures and owns evidence") — 0fb5171 — pass (34/34)
+- AC 2 — CLI transcript — `node --test tests/kit.test.mjs` (test "evidence failures: an open one blocks approval and done") — 0fb5171 — pass (34/34)
+- AC 3 — CLI transcript — `node --test tests/kit.test.mjs tests/hooks.test.mjs` (test "evidence failures: developer, orchestrator, tech-writer and templates agree") — 0fb5171 — pass (110/110)
+- AC 4 — CLI transcript — same run as AC 3 — 0fb5171 — pass (110/110)
+- AC 5 — CLI transcript — `node --test tests/kit.test.mjs` with one word removed from one copy of each changed or new sentence, then restored: F in checklist ("files" removed) fail 2; E in orchestrator ("the" removed) fail 2; C in cycle ("missing or" removed) fail 2; I in 50 template ("otherwise" removed) fail 2; R in docs ("again" removed) fail 1; D in orchestrator ("the user" removed) fail 2; checklist item head ("not" removed) fail 1; checklist item tail ("logged" removed) fail 1; tech-writer superseded rule ("not" removed) fail 1; developer evidence-role sentence ("evidence" removed) fail 1; orchestrator direct note ("evidence" removed) fail 1; negative assertions with the old text put back (cycle "The developer never edits or deletes evidence.", checklist "on the head commit", tester "After each fix, capture again") fail 1 each; restored: 34/34 — 0fb5171 — pass
+- AC 6 — CLI transcript — `npm test` exit 0 — 0fb5171 — pass (286/286)
 
 ## Review rounds
 ### Round 1 of 1
