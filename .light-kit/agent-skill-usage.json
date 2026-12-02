@@ -47,7 +47,12 @@
     "call_02_G9o0ORBTiv4fvw6p6bXV6884",
     "call_00_OeneR6w2M37flHtQXehr3254",
     "repl_da72687e-afe8-48d3-b03f-889a1cfe0a99",
-    "repl_d35941e0-cc90-4872-939f-2446b92ab46a"
+    "repl_d35941e0-cc90-4872-939f-2446b92ab46a",
+    "repl_c535d172-a18e-4e72-8435-8cac1871f998",
+    "repl_7cade520-a88c-4c79-bf8e-719453555ff7",
+    "repl_156a25fc-4b67-4e96-981a-17b80aae1564",
+    "repl_cbc60e58-7b9c-4f2e-bf8e-cf349e0ef120",
+    "repl_4e8ee4c1-b21b-4508-ac76-7a859aa08f10"
   ],
   "requests": {
     "(no request)": {
@@ -330,6 +335,18 @@
         "light-tech-lead": 2,
         "light-reviewer": 1,
         "light-developer": 2,
+        "light-tech-writer": 1
+      },
+      "skills": {}
+    },
+    "056-verification-evidence": {
+      "first": "2026-12-02T08:59:55.733Z",
+      "last": "2026-12-02T09:08:58.832Z",
+      "agents": {
+        "light-orchestrator": 2,
+        "light-tech-lead": 2,
+        "light-developer": 2,
+        "light-reviewer": 1,
         "light-tech-writer": 1
       },
       "skills": {}
