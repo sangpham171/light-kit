@@ -1,0 +1,2 @@
+// R-013: Ask an agent or step only for what its own inputs and tools let it produce; a fallback that needs facts or work another role holds (a reason, a substitute, a measurement) must name a fixed value and route the gap to the open-findings list instead.
+export const manual = 'Whether an instruction asks an agent for something beyond its tools or inputs depends on that agent\'s tool list and role, which only a reader comparing the instruction with the agent definition can judge; reviewers check each new agent instruction against the agent\'s tools by hand.';
