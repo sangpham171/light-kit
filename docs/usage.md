@@ -59,8 +59,8 @@ Each artifact also records its usage in the same header: a `usage:` block holdin
 
 ### Keeping token use down
 Every model call re-reads the whole session, so most of a request's cost is context, not output (see the report below).
-- Keep the session small: every model call re-reads the whole session. Delegate read-heavy steps to subagents with short reports, read only the part of a file you need, and between requests suggest a fresh session to the user.
-- When the client supports subagents, run the discover, verify-and-review and conclude steps as subagents: pass the request folder path, not its content, and ask for a report of at most 15 lines; the artifact holds the detail.
+- Keep the session small: every model call re-reads the whole session. Delegate read-heavy steps to subagents with short reports, read only the part of a file you need, and between requests suggest a fresh session to the user in your report, without stopping for it.
+- When the client supports subagents, run the discover, verify-and-review and conclude steps as subagents: pass the request folder path and the applicable confirmed rules, not the artifacts' content, and ask for a report of at most 15 lines besides findings, which are reported in full; the artifact holds the detail.
 - Read the rules through `node .light-kit/hooks/rules-index.mjs` (`~/.light-kit/hooks/` with a user-level install), which prints each rule's ID, State, Count, Rule and Check before; read `.light-kit/rules.md` itself when you record a change or when the command is unavailable.
 - When the first artifact of a request is written and the session's latest model call already carried at least 100,000 tokens of context (`tokenUsage.freshSessionContext` in `.light-kit/hooks.config.json`; 0 turns it off), `token-usage` adds one note suggesting a fresh session for the request.
 - New installs route easy steps to `sonnet` on Claude Code (`claude.easy` in `.light-kit/models.json`); medium and hard steps keep the session's model, and a failed step escalates (`light-model-routing`). An existing `models.json` is never overwritten: set the value yourself to opt in.
