@@ -89,7 +89,7 @@ const readState = (file) => {
   try {
     const s = JSON.parse(readFileSync(file, 'utf8'));
     if (s.version !== STATE_VERSION) return { sessions: {}, requests: {} };
-    return { sessions: s.sessions ?? {}, requests: s.requests ?? {} };
+    return { sessions: s.sessions ?? {}, requests: s.requests ?? {}, ...(typeof s.callsSince === 'string' ? { callsSince: s.callsSince } : {}) };
   } catch { return { sessions: {}, requests: {} }; }
 };
 
@@ -143,8 +143,11 @@ export default {
     const sessionKey = ctx.client === 'copilot' ? `copilot:${session}` : (session || transcript);
     const baseline = state.sessions[sessionKey] ?? ZERO;
     const delta = deltaUsage(current, baseline);
-    // A baseline saved before calls were counted has none: its session's earlier calls are not this step's.
-    if (baseline.calls === undefined) delta.calls = 0;
+    // A baseline saved before calls were counted has none: its session's earlier calls are not this step's,
+    // and the step's count is incomplete from then on.
+    const callsMissing = baseline.calls === undefined;
+    if (callsMissing) delta.calls = 0;
+    state.callsSince ??= new Date().toISOString().slice(0, 10);
     state.sessions[sessionKey] = {
       input: current.input, output: current.output,
       cacheRead: current.cacheRead, cacheWrite: current.cacheWrite,
@@ -160,6 +163,9 @@ export default {
     totals.cacheWrite = (Number(totals.cacheWrite) || 0) + delta.cacheWrite;
     // Model calls explain a step's cost: many calls, or few calls each re-reading a large context.
     // Kept in the state file only, so the artifact header keeps the format other tools parse.
+    // A step that already held tokens without a call count started before calls were counted: its count
+    // stays incomplete, and the report shows no calls for it rather than too few.
+    if (callsMissing || totals.calls === undefined) totals.callsUnknown = true;
     totals.calls = (Number(totals.calls) || 0) + delta.calls;
     if (delta.timeKnown) {
       totals.timeMs = (Number(totals.timeMs) || 0) + delta.timeMs;

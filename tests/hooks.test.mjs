@@ -1025,7 +1025,28 @@ test('token-usage: counts model calls per step; a baseline saved before calls we
   run(d, 'claude', 'post-tool', call());
   state = JSON.parse(readFileSync(join(d, '.light-kit/usage.json'), 'utf8'));
   assert.equal(state.requests['001-x'].steps['50-implementation'].calls, 2);
+  assert.equal(state.requests['001-x'].steps['50-implementation'].callsUnknown, true); // the old baseline left the count incomplete
+  assert.match(state.callsSince, /^\d{4}-\d\d-\d\d$/);
   assert.match(readFileSync(join(d, 'specs/001-x/50-implementation.md'), 'utf8'), /usage:\n  tokens: [^\n]+\n  time: [^\n]+\n---/); // header format unchanged
+});
+
+test('token-usage: a step that held tokens before calls were counted keeps an incomplete count; a new step does not', () => {
+  const d = project(); withSpec(d);
+  const f = join(d, 'session.jsonl');
+  writeFileSync(f, usageEntry(10, 1, '2026-01-01T00:00:00Z', 'a'));
+  writeFile(d, '.light-kit/usage.json', JSON.stringify({ version: 3, sessions: { s8: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0, timeMs: 0 } },
+    requests: { '001-x': { steps: { '10-understanding': { input: 500, output: 5, cacheRead: 0, cacheWrite: 0, timeMs: 0, timed: true } } } } }));
+  writeFile(d, 'specs/001-x/10-understanding.md', usageArtifact());
+  run(d, 'claude', 'post-tool', { ...write('specs/001-x/10-understanding.md'), transcript_path: f, session_id: 's8' });
+  let state = JSON.parse(readFileSync(join(d, '.light-kit/usage.json'), 'utf8'));
+  assert.equal(state.requests['001-x'].steps['10-understanding'].calls, 1);
+  assert.equal(state.requests['001-x'].steps['10-understanding'].callsUnknown, true);
+  writeFileSync(f, usageEntry(10, 1, '2026-01-01T00:00:01Z', 'b'), { flag: 'a' });
+  writeFile(d, 'specs/001-x/50-implementation.md', usageArtifact());
+  run(d, 'claude', 'post-tool', { ...write('specs/001-x/50-implementation.md'), transcript_path: f, session_id: 's8' });
+  state = JSON.parse(readFileSync(join(d, '.light-kit/usage.json'), 'utf8'));
+  assert.equal(state.requests['001-x'].steps['50-implementation'].calls, 1);
+  assert.equal(state.requests['001-x'].steps['50-implementation'].callsUnknown, undefined);
 });
 
 test('token-usage: the conclusion gains a row per recorded step and the total', () => {
