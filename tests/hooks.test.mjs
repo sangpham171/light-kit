@@ -790,9 +790,9 @@ test('token-usage: reports the step delta, time and accumulated request totals',
   assert.equal(readFileSync(join(d, 'specs/001-x/50-implementation.md'), 'utf8'),
     usageArtifact('100 input · 300 cache read · 40 cache write · 20 output · 460 total', '0s'));
   let state = JSON.parse(readFileSync(join(d, '.light-kit/usage.json'), 'utf8'));
-  assert.deepEqual(state.sessions.s1, { input: 100, output: 20, cacheRead: 300, cacheWrite: 40, timeMs: 0 });
+  assert.deepEqual(state.sessions.s1, { input: 100, output: 20, cacheRead: 300, cacheWrite: 40, calls: 1, timeMs: 0 });
   assert.deepEqual(state.requests['001-x'].steps['50-implementation'],
-    { input: 100, output: 20, cacheRead: 300, cacheWrite: 40, timeMs: 0, timed: true });
+    { input: 100, output: 20, cacheRead: 300, cacheWrite: 40, calls: 1, timeMs: 0, timed: true });
 
   writeFileSync(f, usageEntry(50, 10, '2026-01-01T00:00:30Z'), { flag: 'a' });
   writeFile(d, 'specs/001-x/50-implementation.md',
@@ -801,9 +801,9 @@ test('token-usage: reports the step delta, time and accumulated request totals',
   assert.equal(readFileSync(join(d, 'specs/001-x/50-implementation.md'), 'utf8'),
     usageArtifact('150 input · 300 cache read · 40 cache write · 30 output · 520 total', '30s')); // hook totals replace an old fill
   state = JSON.parse(readFileSync(join(d, '.light-kit/usage.json'), 'utf8'));
-  assert.deepEqual(state.sessions.s1, { input: 150, output: 30, cacheRead: 300, cacheWrite: 40, timeMs: 30_000 }); // the baseline still advances
+  assert.deepEqual(state.sessions.s1, { input: 150, output: 30, cacheRead: 300, cacheWrite: 40, calls: 2, timeMs: 30_000 }); // the baseline still advances
   assert.deepEqual(state.requests['001-x'].steps['50-implementation'],
-    { input: 150, output: 30, cacheRead: 300, cacheWrite: 40, timeMs: 30_000, timed: true });
+    { input: 150, output: 30, cacheRead: 300, cacheWrite: 40, calls: 2, timeMs: 30_000, timed: true });
 });
 
 test('token-usage: groups thousands in the written row', () => {
@@ -884,9 +884,9 @@ test('token-usage: Copilot in VS Code reads the chat session log', () => {
   assert.equal(readFileSync(join(d, 'specs/001-x/50-implementation.md'), 'utf8'),
     usageArtifact('42,000 input · 0 cache read · 0 cache write · 2,000 output · 44,000 total', '7s'));
   const state = JSON.parse(readFileSync(join(d, '.light-kit/usage.json'), 'utf8'));
-  assert.deepEqual(state.sessions['copilot:sid'], { input: 42_000, output: 2000, cacheRead: 0, cacheWrite: 0, timeMs: 7200 });
+  assert.deepEqual(state.sessions['copilot:sid'], { input: 42_000, output: 2000, cacheRead: 0, cacheWrite: 0, calls: 1, timeMs: 7200 });
   assert.deepEqual(state.requests['001-x'].steps['50-implementation'],
-    { input: 42_000, output: 2000, cacheRead: 0, cacheWrite: 0, timeMs: 7200, timed: true });
+    { input: 42_000, output: 2000, cacheRead: 0, cacheWrite: 0, calls: 1, timeMs: 7200, timed: true });
 });
 
 test('token-usage: Copilot in VS Code reads a named-profile chat session log', () => {
@@ -930,9 +930,9 @@ test('token-usage: Copilot agent host sessions read the event log', () => {
     usageArtifact('12,000 input · 40,000 cache read · 1,000 cache write · 800 output · 53,800 total', '12s'));
   const state = JSON.parse(readFileSync(join(d, '.light-kit/usage.json'), 'utf8'));
   assert.deepEqual(state.sessions['copilot:host-sid'],
-    { input: 12_000, output: 800, cacheRead: 40_000, cacheWrite: 1000, timeMs: 12_000 });
+    { input: 12_000, output: 800, cacheRead: 40_000, cacheWrite: 1000, calls: 1, timeMs: 12_000 });
   assert.deepEqual(state.requests['001-x'].steps['50-implementation'],
-    { input: 12_000, output: 800, cacheRead: 40_000, cacheWrite: 1000, timeMs: 12_000, timed: true });
+    { input: 12_000, output: 800, cacheRead: 40_000, cacheWrite: 1000, calls: 1, timeMs: 12_000, timed: true });
 });
 
 test('token-usage: Copilot without a session record stays silent', () => {
@@ -964,7 +964,7 @@ test('token-usage: user level reports in a project without .light-kit and keeps 
   const files = readdirSync(dir);
   assert.equal(files.length, 1);
   assert.deepEqual(JSON.parse(readFileSync(join(dir, files[0]), 'utf8')).requests['001-x'].steps['50-implementation'],
-    { input: 150, output: 30, cacheRead: 0, cacheWrite: 0, timeMs: 0, timed: false });
+    { input: 150, output: 30, cacheRead: 0, cacheWrite: 0, calls: 2, timeMs: 0, timed: false });
 });
 
 test('user level: a project outside the home folder still anchors at its repository root', () => {
@@ -1005,9 +1005,27 @@ test('token-usage: a state file from another counting version restarts instead o
     usageArtifact('10 input · 0 cache read · 0 cache write · 1 output · 11 total', '2s')); // the repeated block counts once
   const state = JSON.parse(readFileSync(join(d, '.light-kit/usage.json'), 'utf8'));
   assert.equal(state.version, 3);
-  assert.deepEqual(state.sessions.s1, { input: 10, output: 1, cacheRead: 0, cacheWrite: 0, timeMs: 2000 });
+  assert.deepEqual(state.sessions.s1, { input: 10, output: 1, cacheRead: 0, cacheWrite: 0, calls: 1, timeMs: 2000 });
   assert.deepEqual(state.requests['001-x'].steps['50-implementation'],
-    { input: 10, output: 1, cacheRead: 0, cacheWrite: 0, timeMs: 2000, timed: true });
+    { input: 10, output: 1, cacheRead: 0, cacheWrite: 0, calls: 1, timeMs: 2000, timed: true });
+});
+
+test('token-usage: counts model calls per step; a baseline saved before calls were counted adds none', () => {
+  const d = project(); withSpec(d);
+  const f = join(d, 'session.jsonl');
+  writeFileSync(f, usageEntry(10, 1, '2026-01-01T00:00:00Z', 'a') + usageEntry(10, 1, '2026-01-01T00:00:01Z', 'b') + usageEntry(10, 1, '2026-01-01T00:00:02Z', 'c'));
+  writeFile(d, '.light-kit/usage.json', JSON.stringify({ version: 3, sessions: { s9: { input: 20, output: 2, cacheRead: 0, cacheWrite: 0, timeMs: 1000 } }, requests: {} }));
+  writeFile(d, 'specs/001-x/50-implementation.md', usageArtifact());
+  const call = () => ({ ...write('specs/001-x/50-implementation.md'), transcript_path: f, session_id: 's9' });
+  run(d, 'claude', 'post-tool', call());
+  let state = JSON.parse(readFileSync(join(d, '.light-kit/usage.json'), 'utf8'));
+  assert.equal(state.requests['001-x'].steps['50-implementation'].calls, 0); // the old baseline's 2 earlier calls are not this step's
+  assert.equal(state.sessions.s9.calls, 3);
+  writeFileSync(f, usageEntry(10, 1, '2026-01-01T00:00:03Z', 'd') + usageEntry(10, 1, '2026-01-01T00:00:04Z', 'e'), { flag: 'a' });
+  run(d, 'claude', 'post-tool', call());
+  state = JSON.parse(readFileSync(join(d, '.light-kit/usage.json'), 'utf8'));
+  assert.equal(state.requests['001-x'].steps['50-implementation'].calls, 2);
+  assert.match(readFileSync(join(d, 'specs/001-x/50-implementation.md'), 'utf8'), /usage:\n  tokens: [^\n]+\n  time: [^\n]+\n---/); // header format unchanged
 });
 
 test('token-usage: the conclusion gains a row per recorded step and the total', () => {

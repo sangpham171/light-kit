@@ -231,6 +231,7 @@ export function deltaUsage(current, previous = {}) {
     output: Math.max(0, current.output - num(previous.output)),
     cacheRead: Math.max(0, num(current.cacheRead) - num(previous.cacheRead)),
     cacheWrite: Math.max(0, num(current.cacheWrite) - num(previous.cacheWrite)),
+    calls: Math.max(0, num(current.calls) - num(previous.calls)),
     timeMs: Math.max(0, num(current.timeMs) - num(previous.timeMs)),
     timeKnown: Boolean(current.timeKnown),
   };
