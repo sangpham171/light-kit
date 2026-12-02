@@ -1,0 +1,142 @@
+// Report a project's recorded token usage, read-only.
+// node .light-kit/hooks/usage-report.mjs [--root <dir>] [--weights <input>,<cache read>,<cache write>,<output>]
+//
+// Reads each request's `usage:` rows (the conclusion's list, else every artifact's own block), its
+// workflow from `status.md`, and the model calls per step that the `token-usage` hook keeps in
+// `.light-kit/usage.json`. Prints Markdown on stdout and writes nothing. The weighted cost is in
+// input-token equivalents: by default input 1, cache read 0.1, cache write 1.25, output 5 (Anthropic
+// list-price ratios); a client with other prices passes its own with --weights.
+// Exit 0 on a report, 2 when the command itself fails.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { formatCount } from './lib/usage.mjs';
+
+const fail = (message) => { console.error(`usage-report: ${message}`); process.exit(2); };
+const args = process.argv.slice(2);
+const value = (name) => { const i = args.indexOf(name); return i === -1 ? '' : args[i + 1] ?? ''; };
+const known = new Set(['--root', '--weights']);
+const unknown = args.filter((a) => a.startsWith('--') && !known.has(a));
+if (unknown.length) fail(`unknown option ${unknown.join(' ')}`);
+
+const DEFAULT_WEIGHTS = { input: 1, cacheRead: 0.1, cacheWrite: 1.25, output: 5 };
+const parseWeights = (text) => {
+  if (!text) return DEFAULT_WEIGHTS;
+  const parts = text.split(',').map(Number);
+  if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n) || n < 0)) fail('--weights takes four numbers: input,cache read,cache write,output');
+  const [input, cacheRead, cacheWrite, output] = parts;
+  return { input, cacheRead, cacheWrite, output };
+};
+const W = parseWeights(value('--weights'));
+
+const nearestProject = (start) => {
+  for (let dir = resolve(start); ; dir = dirname(dir)) {
+    if (existsSync(join(dir, 'specs')) || existsSync(join(dir, '.light-kit'))) return dir;
+    if (dirname(dir) === dir) return '';
+  }
+};
+const root = value('--root') ? resolve(value('--root')) : nearestProject(process.cwd());
+if (!root || !existsSync(join(root, 'specs'))) { console.log('usage-report: no specs/ folder found; nothing to report.'); process.exit(0); }
+
+const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const read = (file) => { try { return readFileSync(file, 'utf8'); } catch { return ''; } };
+const ZERO = () => ({ input: 0, cacheRead: 0, cacheWrite: 0, output: 0 });
+const add = (a, b) => ({ input: a.input + b.input, cacheRead: a.cacheRead + b.cacheRead, cacheWrite: a.cacheWrite + b.cacheWrite, output: a.output + b.output });
+const tokens = (u) => u.input + u.cacheRead + u.cacheWrite + u.output;
+const weighted = (u) => u.input * W.input + u.cacheRead * W.cacheRead + u.cacheWrite * W.cacheWrite + u.output * W.output;
+const median = (list) => { const s = [...list].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
+const pct = (part, whole) => (whole ? `${Math.round((100 * part) / whole)} %` : '—');
+const k = (n) => formatCount(n);
+
+const TOKENS = /tokens:\s*([\d,]+) input · ([\d,]+) cache read · ([\d,]+) cache write · ([\d,]+) output/;
+const toUsage = (m) => ({ input: num(m[1].replace(/,/g, '')), cacheRead: num(m[2].replace(/,/g, '')), cacheWrite: num(m[3].replace(/,/g, '')), output: num(m[4].replace(/,/g, '')) });
+const headerOf = (text) => text.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '';
+
+// Steps of one request: the conclusion's `- step:` rows when it has them, else each artifact's own block.
+function stepsOf(dir, files) {
+  const steps = {};
+  const conclusion = files.find((f) => /^60-.*\.md$/.test(f));
+  if (conclusion) {
+    for (const block of headerOf(read(join(dir, conclusion))).split(/\n(?=\s*- step:)/)) {
+      const id = block.match(/^\s*- step:\s*(\S+)/)?.[1];
+      const m = block.match(TOKENS);
+      if (id && id !== 'total' && m) steps[id] = toUsage(m);
+    }
+    if (Object.keys(steps).length) return steps;
+  }
+  for (const f of files.filter((name) => /^\d\d-.*\.md$/.test(name))) {
+    const m = headerOf(read(join(dir, f))).match(TOKENS);
+    if (m) steps[f.replace(/\.md$/, '')] = toUsage(m);
+  }
+  return steps;
+}
+
+// Model calls per step, as the token-usage hook recorded them; a step without a number has none recorded.
+const state = (() => { try { return JSON.parse(read(join(root, '.light-kit/usage.json'))); } catch { return {}; } })();
+const stateSteps = (slug) => {
+  const steps = state?.requests?.[slug]?.steps;
+  return steps && typeof steps === 'object' && !Array.isArray(steps) ? steps : {};
+};
+function callsOf(slug) {
+  const steps = Object.values(stateSteps(slug)).filter((s) => s && typeof s === 'object');
+  if (!steps.length || steps.some((s) => !Number.isFinite(s.calls))) return null; // recorded only from the version that counts calls
+  const calls = steps.reduce((a, s) => a + s.calls, 0);
+  if (!calls) return null;
+  const context = steps.reduce((a, s) => a + num(s.input) + num(s.cacheRead) + num(s.cacheWrite), 0);
+  return { calls, perCall: context / calls };
+}
+
+const requests = [];
+let folders = 0;
+for (const entry of readdirSync(join(root, 'specs'), { withFileTypes: true })) {
+  if (!entry.isDirectory()) continue;
+  folders += 1;
+  const dir = join(root, 'specs', entry.name);
+  const files = readdirSync(dir);
+  const steps = stepsOf(dir, files);
+  const total = Object.values(steps).reduce(add, ZERO());
+  if (!tokens(total)) continue;
+  const workflow = read(join(dir, 'status.md')).match(/^workflow:\s*([\w-]+)/m)?.[1] ?? 'unknown';
+  requests.push({ slug: entry.name, workflow, steps, total, calls: callsOf(entry.name) });
+}
+
+const out = [];
+out.push(`# Token usage report`, '');
+out.push(`Requests with recorded usage: ${requests.length} of ${folders}. Weighted cost is in input-token equivalents: input ${W.input} · cache read ${W.cacheRead} · cache write ${W.cacheWrite} · output ${W.output}.`, '');
+if (!requests.length) { console.log(out.join('\n')); process.exit(0); }
+
+const all = requests.reduce((a, r) => add(a, r.total), ZERO());
+const allW = weighted(all);
+out.push('## Totals', '', '| Tokens | Weighted | Input | Cache read | Cache write | Output |', '|---|---|---|---|---|---|');
+out.push(`| ${k(tokens(all))} | ${k(allW)} | ${k(all.input)} | ${k(all.cacheRead)} | ${k(all.cacheWrite)} | ${k(all.output)} |`, '');
+out.push('## Share of weighted cost by component', '', '| Input | Cache read | Cache write | Output |', '|---|---|---|---|');
+out.push(`| ${pct(all.input * W.input, allW)} | ${pct(all.cacheRead * W.cacheRead, allW)} | ${pct(all.cacheWrite * W.cacheWrite, allW)} | ${pct(all.output * W.output, allW)} |`, '');
+
+const byStep = {};
+for (const r of requests) for (const [id, u] of Object.entries(r.steps)) {
+  const key = id.slice(0, 2);
+  byStep[key] = { name: byStep[key]?.name ?? id, usage: add(byStep[key]?.usage ?? ZERO(), u) };
+}
+out.push('## By step', '', '| Step | Tokens | Share of weighted cost |', '|---|---|---|');
+for (const key of Object.keys(byStep).sort()) out.push(`| ${byStep[key].name} | ${k(tokens(byStep[key].usage))} | ${pct(weighted(byStep[key].usage), allW)} |`);
+out.push('');
+
+const byWorkflow = {};
+for (const r of requests) (byWorkflow[r.workflow] ??= []).push(r);
+out.push('## By workflow (medians per request)', '', '| Workflow | Requests | Tokens | Weighted |', '|---|---|---|---|');
+for (const [name, list] of Object.entries(byWorkflow).sort()) out.push(`| ${name} | ${list.length} | ${k(median(list.map((r) => tokens(r.total))))} | ${k(median(list.map((r) => weighted(r.total))))} |`);
+out.push('');
+
+const withCalls = requests.filter((r) => r.calls);
+out.push('## Context per model call', '');
+if (withCalls.length) {
+  out.push(`Requests with recorded calls: ${withCalls.length}. Median calls per request: ${k(median(withCalls.map((r) => r.calls.calls)))}; median context per call: ${k(median(withCalls.map((r) => r.calls.perCall)))} tokens.`);
+} else {
+  out.push('No request has recorded model calls yet.');
+}
+out.push('Calls are counted by the `token-usage` hook from the kit version that records them; earlier requests show — (their history is not rebuilt).', '');
+
+out.push('## Top requests by weighted cost', '', '| Request | Workflow | Tokens | Weighted | Calls | Context per call |', '|---|---|---|---|---|---|');
+for (const r of [...requests].sort((a, b) => weighted(b.total) - weighted(a.total)).slice(0, 10)) {
+  out.push(`| ${r.slug} | ${r.workflow} | ${k(tokens(r.total))} | ${k(weighted(r.total))} | ${r.calls ? k(r.calls.calls) : '—'} | ${r.calls ? k(r.calls.perCall) : '—'} |`);
+}
+console.log(out.join('\n'));
