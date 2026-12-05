@@ -96,7 +96,7 @@
   "requests": {
     "(no request)": {
       "first": "2026-11-22T14:56:26.370Z",
-      "last": "2026-12-05T20:38:22.997Z",
+      "last": "2026-12-05T20:38:47.482Z",
       "agents": {
         "light-reviewer": 2,
         "light-tester": 4,
@@ -111,7 +111,7 @@
         "light-brainstorm": 5,
         "light-model-routing": 1,
         "light-conversation-capture": 1,
-        "light-commit": 2,
+        "light-commit": 3,
         "light-init": 1
       }
     },
