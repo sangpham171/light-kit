@@ -18,7 +18,7 @@ runs:
     level: hard
 usage:
   tokens: 26 input · 1,842,250 cache read · 29,347 cache write · 7,545 output · 1,879,168 total
-  time: 20m 33s
+  time: 21m 5s
 ---
 
 # Implementation log
@@ -157,6 +157,9 @@ Round 1 of 1. Decisions marked (orchestrator) were decided by the orchestrator.
 
 | Finding | Change | Test | Commit |
 |---|---|---|---|
-| F-4.1 (security nit, orchestrator: skip unsafe keys) | `mergeModels` and `agentSettings` skip `__proto__`, `constructor` and `prototype` keys (`UNSAFE_KEYS`, tools/build.mjs) | F-4.1 in tests/models.test.mjs: a parsed `__proto__` key set the merged object's prototype (red), now ignored | COMMIT1 |
-| F-1.6 (nit, orchestrator) | `agentSettings(config, client, known)` returns `unknown` names and keeps them out of `agents`; install takes its warnings and count from it instead of re-reading the map | F-1.6 (red: no `unknown`); G1.1 expectation gains `unknown: []` | COMMIT1 |
-| F-4.2 (security nit, orchestrator) | install warnings and `rejected (not written)` lines print agent names with `JSON.stringify` | F-4.2: CLI run with a name holding ESC (code 27); red: raw ESC printed | COMMIT1 |
+| F-4.1 (security nit, orchestrator: skip unsafe keys) | `mergeModels` and `agentSettings` skip `__proto__`, `constructor` and `prototype` keys (`UNSAFE_KEYS`, tools/build.mjs) | F-4.1 in tests/models.test.mjs: a parsed `__proto__` key set the merged object's prototype (red), now ignored | ebf32e6 |
+| F-1.6 (nit, orchestrator) | `agentSettings(config, client, known)` returns `unknown` names and keeps them out of `agents`; install takes its warnings and count from it instead of re-reading the map | F-1.6 (red: no `unknown`); G1.1 expectation gains `unknown: []` | ebf32e6 |
+| F-4.2 (security nit, orchestrator) | install warnings and `rejected (not written)` lines print agent names with `JSON.stringify` | F-4.2: CLI run with a name holding ESC (code 27); red: raw ESC printed | ebf32e6 |
+| F-1.2 (should-fix, orchestrator) | Skill §4 and docs/model-routing.md: the agent's model is read from the `model:` line of its installed `.claude/agents/<agent>.md` (project, then user home); none or unreadable → pass the tier's `minModel` (S6, same sentence in both, R-012) | S6 added to `SENTENCES`: G4.1/G4.6 checks both files (red, then green) | COMMIT2 |
+| F-1.4 (nit, orchestrator) | Same places: models compare by the family name their id contains (haiku < sonnet < opus); unknown family → pass the tier's `minModel` (S7) | S7 added to `SENTENCES` (red, then green) | COMMIT2 |
+| F-1.3 (nit, orchestrator) | kit/agents/light-orchestrator.md step 3 cites S2 verbatim after the routing sentence | G4.4 asserts S2 right after "a model only when it is stronger (`light-model-routing` skill)." (red, then green) | COMMIT2 |
