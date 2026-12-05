@@ -98,10 +98,9 @@ export function install(target, clients, { dryRun = false, force = 'none', hooks
   if (errors.length) throw new Error(`kit lint failed:\n${errors.join('\n')}`);
   const { config: models, warnings } = readModels(target, kit, { level, home });
   const names = new Set(kit.agents.map((a) => a.meta.name));
-  const set = clients.includes('claude') ? agentSettings(models, 'claude') : { agents: {}, rejected: [] };
-  for (const n of Object.keys(clients.includes('claude') ? models?.claude?.agents ?? {} : {}))
-    if (!names.has(n)) warnings.push(`models.json: claude.agents names "${n}", which is not a light-kit agent; ignored`);
-  const report = { written: [], unchanged: [], skipped: [], removed: [], warnings, models: { agents: Object.keys(set.agents).filter((n) => names.has(n)).length, rejected: set.rejected } };
+  const set = clients.includes('claude') ? agentSettings(models, 'claude', names) : { agents: {}, rejected: [], unknown: [] };
+  for (const n of set.unknown) warnings.push(`models.json: claude.agents names ${JSON.stringify(n)}, which is not a light-kit agent; ignored`);
+  const report = { written: [], unchanged: [], skipped: [], removed: [], warnings, models: { agents: Object.keys(set.agents).length, rejected: set.rejected } };
   const config = JSON.stringify({ clients: [...new Set([...previousClients, ...clients])], level, ...(level === 'workspace' && { projects: projects.map((p) => p.path) }), kit: 'light-kit' }, null, 2) + '\n';
   // At user level the config sits inside ~/.light-kit so the home folder itself stays clean (the hooks also read it).
   const configPath = level === 'user' ? '.light-kit/kit.config.json' : 'kit.config.json';
@@ -185,7 +184,7 @@ if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
   if (r.removed.length > 8) console.log(`  … and ${r.removed.length - 8} more`);
   for (const s of r.skipped) console.log(`  skipped (exists, not managed by light-kit): ${s}`);
   for (const w of r.warnings) console.log(`warning: ${w}`);
-  for (const x of r.models.rejected) console.log(`  rejected (not written): ${x.agent} ${x.key} ${JSON.stringify(x.value)} in models.json`);
+  for (const x of r.models.rejected) console.log(`  rejected (not written): ${JSON.stringify(x.agent)} ${x.key} ${JSON.stringify(x.value)} in models.json`);
   if (r.models.agents) console.log(`models: ${r.models.agents} agent${r.models.agents === 1 ? '' : 's'} got a model or effort from models.json. Changes take effect after a reinstall, in a new session.`);
   if (level === 'user') for (const c of clients) if (USER_NOTES[c]) console.log(`note: ${USER_NOTES[c]}`);
   if (!args.includes('--no-hooks')) {
