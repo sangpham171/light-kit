@@ -16,3 +16,6 @@ stored. Safe to delete.
 | 2026-12-05T21:50:01Z | claude | Write | write | specs/066-runs-model-effort/status.md |
 | 2026-12-05T21:50:01Z | claude | Write | write | specs/066-runs-model-effort/00-request.md |
 | 2026-12-05T21:50:16Z | claude | Write | write | specs/066-runs-model-effort/10-understanding.md |
+| 2026-12-05T21:50:17Z | claude | Bash | shell | cd '/Users/light/Documents/code/light-kit' && git add specs/066-runs-model-effort brainstorms/2026-12-05-runs-model-thinking.md && git commit -q -m "docs(spec): open request 066-runs-model-effort" |
+| 2026-12-05T21:50:17Z | claude | Bash | shell | cd '/Users/light/Documents/code/light-kit' && git log --oneline -1 |
+| 2026-12-05T21:50:26Z | claude | Agent | other | - |

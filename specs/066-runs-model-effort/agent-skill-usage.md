@@ -5,7 +5,7 @@ How often each agent (`A:`) and skill (`S:`) ran for 066-runs-model-effort. Writ
 Safe to delete.
 A command skill counts when it is run; a workflow step that does the same work counts under its agent.
 
-| Request | A: light-orchestrator |
-|---|---:|
-| 066-runs-model-effort | 2 |
-| **Total** | 2 |
+| Request | A: light-orchestrator | A: light-tech-lead |
+|---|---:|---:|
+| 066-runs-model-effort | 2 | 1 |
+| **Total** | 2 | 1 |

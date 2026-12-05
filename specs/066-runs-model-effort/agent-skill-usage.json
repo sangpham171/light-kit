@@ -3,9 +3,10 @@
   "requests": {
     "066-runs-model-effort": {
       "first": "2026-12-05T21:50:01.713Z",
-      "last": "2026-12-05T21:50:16.546Z",
+      "last": "2026-12-05T21:50:26.925Z",
       "agents": {
-        "light-orchestrator": 2
+        "light-orchestrator": 2,
+        "light-tech-lead": 1
       },
       "skills": {}
     }
