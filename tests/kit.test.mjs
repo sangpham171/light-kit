@@ -36,6 +36,7 @@ const TDD_MODES = "By the task's `level`: easy — write the code and its tests,
 const TDD_USEFUL = "A useful test names the goal it proves, checks an observable result through the public interface, and was seen failing; one test per goal, a table of cases for input variations, no coverage target.";
 const TDD_KISS = "Write only the code the failing tests require: no option, layer or setting that no goal needs; refactor only while the tests pass.";
 const TDD_FROZEN = "Once a test has been seen failing, change it only when its goal changes, and log the change; after 3 attempts that leave a test failing, escalate the model tier or report to the orchestrator, never weaken the test.";
+const TDD_INDEPENDENT = "A hard task marked `tdd: independent` in the plan gets its tests from light-tester, written from the task's goals alone before any code: the orchestrator calls light-tester for that task before the developer starts it.";
 const TDD_RED_HEADER = '| Task | Test | Goal | Failure reason |';
 const TDD_GOAL_HEADER = '| Task | Goal | Test or check | Result |';
 const TDD_REVIEW_FIX = "With `TDD` on, a finding about behaviour is fixed test-first: first a test that fails because of the finding, then the fix.";
@@ -53,6 +54,7 @@ test('test-first sentences are written verbatim in every file that carries them'
     [TDD_USEFUL, [SKILL]],
     [TDD_KISS, [SKILL]],
     [TDD_FROZEN, [SKILL]],
+    [TDD_INDEPENDENT, [SKILL, '.claude/agents/light-orchestrator.md', '.claude/skills/light-implement/SKILL.md', '.claude/agents/light-tester.md', '.claude/agents/light-tech-lead.md']],
     [TDD_RED_HEADER, [SKILL, '.light-kit/templates/50-implementation.md']],
     [TDD_GOAL_HEADER, [SKILL, '.light-kit/templates/50-implementation.md']],
     [TDD_REVIEW_FIX, [SKILL, '.claude/skills/light-review-cycle/SKILL.md']],

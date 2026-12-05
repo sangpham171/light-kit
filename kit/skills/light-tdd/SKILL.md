@@ -28,7 +28,7 @@ By the task's `level`: easy — write the code and its tests, then run the new t
 
 - **Set aside** the source change with `git stash push --include-untracked -- <source files>` (new files are untracked), run the new tests, then `git stash pop`. Never stash the tests, and never commit while a test fails.
 - **Expected reason**: the failure is about the missing behaviour (a wrong value, a missing output). A missing import, a syntax error or a missing file the test itself needs does not count: fix the test and run again.
-- **Independent tests (opt-in)**: a hard task marked `tdd: independent` in the plan has its tests written by light-tester from the goals alone, before the developer writes code.
+- **Independent tests (opt-in)**: A hard task marked `tdd: independent` in the plan gets its tests from light-tester, written from the task's goals alone before any code: the orchestrator calls light-tester for that task before the developer starts it.
 - Each run in the loop runs only the task's test file; run the full suite once before the commit.
 
 Write only the code the failing tests require: no option, layer or setting that no goal needs; refactor only while the tests pass.

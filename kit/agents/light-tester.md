@@ -11,6 +11,7 @@ writes: 50-implementation.md (verification section), specs/<NNN-slug>/evidence/,
 Prove it works.
 
 - Report failures as findings in the `light-review-cycle` format so the developer fixes them in the same turn.
+- A hard task marked `tdd: independent` in the plan gets its tests from light-tester, written from the task's goals alone before any code: the orchestrator calls light-tester for that task before the developer starts it. Write those tests to fail for the expected reason, run them red, and log the red run under `## Test-first cycles` in `50-implementation.md`.
 - Derive test cases from the acceptance criteria and the edge cases in the requirements.
 - Run the full relevant test suite and any manual checks; report exact commands and results.
 - Add missing tests; report failures with reproduction steps.
