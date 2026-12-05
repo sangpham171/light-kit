@@ -2,9 +2,13 @@
 step: 40-plan
 runs:
   - agent: light-orchestrator
+    part: plan written by the orchestrator in place of light-tech-lead (Agent plan in 10-understanding)
     model: claude-opus-5-5
     thinking: unknown
     level: medium
+usage:
+  tokens: 10 input · 512,559 cache read · 16,726 cache write · 4,398 output · 533,693 total
+  time: 1m 10s
 ---
 
 # Plan

@@ -147,6 +147,7 @@ const TABLE_HEAD = [
   'How often each agent (`A:`) and skill (`S:`) ran, per request. Written by the light-kit',
   '`agent-skill-usage` hook; `agent-skill-usage.json` holds the same data in machine-readable form and',
   'is the source of truth. Safe to delete.',
+  'A command skill counts when it is run; a workflow step that does the same work counts under its agent.',
   '',
 ].join('\n');
 
@@ -158,6 +159,7 @@ const requestHead = (request) => [
   `How often each agent (\`A:\`) and skill (\`S:\`) ran for ${request}. Written by the light-kit`,
   '`agent-skill-usage` hook from `.light-kit/agent-skill-usage.json`, which is the source of truth.',
   'Safe to delete.',
+  'A command skill counts when it is run; a workflow step that does the same work counts under its agent.',
   '',
 ].join('\n');
 
