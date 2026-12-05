@@ -2,12 +2,18 @@
 step: implement
 runs:
   - agent: light-developer
+    part: implementation
     model: unknown
     thinking: unknown
     level: medium
+  - agent: light-developer
+    part: fix round 1
+    model: claude-opus-5-5
+    thinking: unknown
+    level: medium
 usage:
-  tokens: 6 input · 317,431 cache read · 6,543 cache write · 1,308 output · 325,288 total
-  time: 3m 19s
+  tokens: 16 input · 890,067 cache read · 17,796 cache write · 3,622 output · 911,501 total
+  time: 13m 45s
 ---
 
 # Implementation log
@@ -65,6 +71,7 @@ usage:
 - TD-2 kit/hooks/lib/usage-stats.mjs `reconcileAgents` — an agent name from a `runs:` header is used as a plain-object key without the `__proto__`/`constructor`/`prototype` guard (R-020); assigning a number there is a no-op, so no corruption seen — status: noticed (pre-existing, outside this request's goals)
 - TD-3 .light-kit/rules.md — IDs R-020 and R-021 are each used twice for different rules — status: noticed (pre-existing; for the orchestrator, light-rules)
 - TD-4 Fork counting is verified only against the meta format observed in Claude Code 2.1.337 (spike); a format change makes the hook count nothing, silently — status: deferred (accepted risk in 40-plan Risks; no fix possible ahead of the change)
+- TD-5 kit/agents/light-brainstormer.md, kit/skills/light-brainstorm/SKILL.md — in a git worktree `.git` is a file, so the no-shell `.git/HEAD` fallback cannot read the commit and a fork writes `Code at: unknown` (F-1.7) — status: accepted (`unknown` is the allowed value; reading `gitdir:` would add another path to follow, outside this request)
 
 ## Decisions and deviations
 - T1: no deviation — the Skill-tool fork carries no `toolUseId`, so T5 keeps "no `toolUseId` = fork". A Skill-tool fork additionally has `spawnDepth`.
@@ -77,6 +84,38 @@ usage:
 - T5 test (g): first version read the stats file after a codex stop (ENOENT, wrong failure reason); changed to assert the file is absent, then confirmed red with the client guard removed.
 - T5 test (f): added the assertion `forks == ['f1']` after the Write, because the header alone already gave 1 before the change (R-009).
 
-## Verification (commands run and results)
+## Verification
+
+Developer runs:
 - npm test before each code commit: T2 369 pass / 0 fail (370 tests); T4 375/0 (376); T5 383/0 (384); T6 383/0 (384); final after TD-1: 384 pass / 0 fail / 1 skipped (385).
 - Spike usage side effect: `.light-kit/agent-skill-usage.*` and the request copy restored from the pre-spike backup.
+
+Tester run at HEAD 9599722, scratch install in /private/tmp/claude-501/s/893289244480/scratchpad/inst2.
+
+| Req | Command | Result | Verdict |
+|---|---|---|---|
+| all | `npm test` | 385 tests, 384 pass, 0 fail, 1 skipped | pass |
+| 1 | `npm run install-kit -- <scratch>/inst2` (claude, copilot, cursor, codex: 242 files); `head` of each client's light-brainstorm skill | .claude skill has `context: fork`, `agent: light-brainstormer`, `background: false`; .github and .agents skills have only name and description; cursor rule has none | pass |
+| 1 | `grep -rlE '^(context: fork\|agent:\|background:)'` over every installed client skill and rule | only .claude/skills/light-brainstorm/SKILL.md matches | pass |
+| 2 | `grep tools .claude/agents/light-brainstormer.md` on the install; pinned by the T2 test | `tools: Read, Grep, Glob, Write, Edit` (no Skill, no Agent) | pass |
+| 3 | Fixture session (transcript_path plus subagents/ with a fork meta, and two metas carrying `toolUseId`); stop payload through the installed `run.mjs --client claude --event stop`, twice | exit 0 both times; `agents` = `{light-brainstormer: 1}`; the `toolUseId` metas (light-developer, light-tester) not counted | pass |
+| 3 | Added a second fork meta, stopped again | `light-brainstormer: 2`, forks list `[f1, f2]`; no recount of f1 | pass |
+| 3 | Same payload with `--client codex` | count unchanged (2) | pass |
+| 4 | `grep subagents docs/safety-hooks.md kit/hooks/README.md`; FORK_CHANNEL test in tests/kit.test.mjs (covered by `npm test`) | sentence present in both docs | pass |
+
+## Fix round 1
+| Finding | Fix | Commit | Test |
+|---|---|---|---|
+| F-1.1 should-fix | One canonical sentence (R-012) in the skill and twice in the agent (step 3, Rules): in a fork (no orchestrator) the run adds the `00-request.md` reference line itself, the only specs edit allowed | cb4e3da | tests/kit.test.mjs FORK_REFERENCE in both installed files; seen red first |
+| F-1.2 should-fix | Stats keep `forksSince`; the first scan with a valid transcript records it (even with no fork yet) and a meta whose mtime is older is not counted; readStats keeps only a parseable time, so record-usage and backfill round-trip it; docs sentence updated in the hook header, docs/safety-hooks.md, kit/hooks/README.md and FORK_CHANNEL | a05d4e0 | first scan skips a pre-existing fork; old-mtime meta (utimesSync) not counted; readStats/record-usage/backfill keep `forksSince`; all seen red first |
+| F-1.3, F-1.4 nit | Fork ids of every root's stats (`roots(ctx)`) are checked before the transcript is read | af588a1 | id in a sub-project's stats is not counted again; seen red first. F-1.4 has no observable effect beyond F-1.3 (same result), covered by that test |
+| F-1.5 nit | `lstatSync` regular-file check before reading a meta or a transcript; meta over 64 KB skipped | 91c3fa8 | oversize and symlinked meta skipped; symlinked transcript not read; each seen red first |
+| F-1.6 nit | Lint moved above the purpose comment | 9e5d3d1 | npm test |
+| F-1.7 nit | Recorded as TD-5, no code change | this log | n/a |
+
+Decisions:
+- F-1.2: a scan also needs the transcript file to exist, so a stop with a made-up `.jsonl` path writes no baseline (keeps the "invalid paths count nothing" test true).
+- F-1.2: fork tests now run one stop (`begin`) before creating the fork, since a fork older than the baseline is history by design. Cost: a fork in the first turn after install is not counted (R-006: history begins at install).
+- Merged the two Verification sections into one; the tester's table is unchanged.
+
+Verification: npm test before each commit; final 391 tests, 390 pass, 0 fail, 1 skipped.
