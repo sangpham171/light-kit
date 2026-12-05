@@ -37,6 +37,31 @@ export function parseDoc(text) {
 
 const q = (s) => JSON.stringify(String(s)); // safe YAML scalar
 
+// ---------- per-agent model and effort (models.json `<client>.agents`) ----------
+// Values reach agent frontmatter, so only a plain model id and a known effort pass; anything else is reported, not written.
+const MODEL_ID = /^[A-Za-z0-9._:\[\]-]+$/;
+const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+const VALID = { model: (v) => typeof v === 'string' && MODEL_ID.test(v), effort: (v) => EFFORTS.includes(v) };
+
+// What a client's agents get from the config: { agents: { <name>: { model?, effort? } }, rejected: [{ agent, key, value }] }.
+// Routing-only keys (`fixed`) are never returned, so they never reach a file.
+export function agentSettings(config, client) {
+  const map = config?.[client]?.agents;
+  const out = { agents: {}, rejected: [] };
+  if (!map || typeof map !== 'object') return out;
+  for (const [agent, entry] of Object.entries(map)) {
+    if (!entry || typeof entry !== 'object') continue;
+    const kept = {};
+    for (const key of ['model', 'effort']) {
+      if (entry[key] === undefined) continue;
+      if (VALID[key](entry[key])) kept[key] = entry[key];
+      else out.rejected.push({ agent, key, value: entry[key] });
+    }
+    if (Object.keys(kept).length) out.agents[agent] = kept;
+  }
+  return out;
+}
+
 
 function load(dir) {
   const p = join(KIT_DIR, dir);
@@ -122,10 +147,12 @@ export function instructionBlock(kit, client, shared = SHARED_DIR) {
 const agentList = (kit) => kit.agents.map((a) => `- **${a.meta.name}** — ${a.meta.description}`).join('\n');
 
 const CLIENTS = {
-  claude(kit) {
+  claude(kit, settings = {}) {
     const out = [];
-    for (const a of kit.agents)
-      out.push({ path: `.claude/agents/${a.meta.name}.md`, content: withMarker(fm({ name: a.meta.name, description: q(a.meta.description), tools: mapTools('claude', a.meta.tools).join(', ') }), a.body) });
+    for (const a of kit.agents) {
+      const { model, effort } = settings[a.meta.name] ?? {};
+      out.push({ path: `.claude/agents/${a.meta.name}.md`, content: withMarker(fm({ name: a.meta.name, description: q(a.meta.description), tools: mapTools('claude', a.meta.tools).join(', '), model: model && q(model), effort: effort && q(effort) }), a.body) });
+    }
     for (const s of kit.skills)
       out.push({ path: `.claude/skills/${s.meta.name}/SKILL.md`, content: withMarker(fm({ name: s.meta.name, description: q(s.meta.description) }), s.body) });
     out.push({ path: 'CLAUDE.md', block: instructionBlock(kit, 'claude') });
@@ -297,7 +324,7 @@ function auditManifest(kit, files, clients, level) {
   };
 }
 
-export function build(kitIn, clients, { hooks = true, level = 'project', projects = [], home = homedir() } = {}) {
+export function build(kitIn, clients, { hooks = true, level = 'project', projects = [], home = homedir(), models } = {}) {
   const user = level === 'user';
   const kit = user ? adaptKit(kitIn) : kitIn;
   const unknown = clients.filter((c) => !CLIENTS[c]);
@@ -333,7 +360,7 @@ export function build(kitIn, clients, { hooks = true, level = 'project', project
   if (user) { if (clients.includes('codex')) files.push({ path: USER_PATHS.codex('AGENTS.md')[0], ...agentsBlock }); } // only Codex reads a global AGENTS.md
   else if (clients.some((c) => c !== 'claude')) files.push({ path: 'AGENTS.md', ...agentsBlock });
   for (const c of clients) {
-    const own = CLIENTS[c](kit).map((f) => (f.block ? { ...f, block: instructionBlock(kit, c, shared) } : f));
+    const own = CLIENTS[c](kit, agentSettings(models, c).agents).map((f) => (f.block ? { ...f, block: instructionBlock(kit, c, shared) } : f));
     // Each generated file has one user-level path (empty = no user-level equivalent).
     files.push(...(user ? own.flatMap((f) => USER_PATHS[c](f.path, home).map((path) => ({ ...f, path }))) : own));
   }
