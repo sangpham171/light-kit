@@ -15,7 +15,7 @@ runs:
 |---|---|---|---|
 | T1 prompt channel | 93b8443 | 7 tests failed (G1–G7), then pass | `node --test tests/agent-skill-usage.test.mjs` 38/38 |
 | T2 shell read channel | c006d5e | 3 failed (G8, G9/G11, G12; G10 guard passed before — it fails if `kit/skills/` were matched) | 42/42 |
-| T3 wording and table note | see log | 2 failed (G13, G14), then pass | `npm test` 315/315 |
+| T3 wording and table note | 2b8ab32 | 2 failed (G13, G14), then pass | `npm test` 315/315 |
 
 ## Decisions
 - Prompt dedupe: no id (prompts carry no tool-call id). Shell reads: id `<tool_use_id>#<skill>` so a re-delivered call counts no skill twice.
