@@ -49,3 +49,25 @@ stored. Safe to delete.
 | 2026-12-05T21:51:42Z | claude | Read | read | kit/templates/20-discovery.md |
 | 2026-12-05T21:52:36Z | claude | Write | write | specs/066-runs-model-effort/20-discovery.md |
 | 2026-12-05T21:52:36Z | claude | Read | read | specs/066-runs-model-effort/20-discovery.md |
+| 2026-12-05T21:53:00Z | claude | Bash | shell | cd '/Users/light/Documents/code/light-kit' && git add specs/066-runs-model-effort && git commit -q -m "docs(spec): discovery for request 066-runs-model-effort" |
+| 2026-12-05T21:53:00Z | claude | Agent | other | - |
+| 2026-12-05T21:53:03Z | claude | Read | read | specs/066-runs-model-effort/00-request.md |
+| 2026-12-05T21:53:03Z | claude | Read | read | specs/066-runs-model-effort/10-understanding.md |
+| 2026-12-05T21:53:03Z | claude | Read | read | specs/066-runs-model-effort/20-discovery.md |
+| 2026-12-05T21:53:04Z | claude | Read | read | /Users/light/.light-kit/templates/40-plan.md |
+| 2026-12-05T21:53:09Z | claude | Read | read | .light-kit/rules.md |
+| 2026-12-05T21:53:09Z | claude | Read | read | kit/hooks/checks/token-usage.mjs |
+| 2026-12-05T21:53:09Z | claude | Read | read | kit/hooks/lib/runs.mjs |
+| 2026-12-05T21:53:09Z | claude | Read | read | kit/hooks/checks/index.mjs |
+| 2026-12-05T21:53:09Z | claude | Read | read | kit/hooks/lib/config.mjs |
+| 2026-12-05T21:53:09Z | claude | Read | read | kit/hooks/hooks.config.json |
+| 2026-12-05T21:53:10Z | claude | Read | read | package.json |
+| 2026-12-05T21:53:10Z | claude | Read | read | kit/hooks/checks/agent-skill-usage.mjs |
+| 2026-12-05T21:53:10Z | claude | Read | read | kit/hooks/lib/normalize.mjs |
+| 2026-12-05T21:53:10Z | claude | Read | read | kit/hooks/lib/model.mjs |
+| 2026-12-05T21:53:10Z | claude | Read | read | .light-kit/project-profile.md |
+| 2026-12-05T21:53:41Z | claude | Read | read | kit/hooks/checks/artifact-header.mjs |
+| 2026-12-05T21:53:41Z | claude | Read | read | kit/agents/light-orchestrator.md |
+| 2026-12-05T21:53:41Z | claude | Read | read | kit/instructions/core.md |
+| 2026-12-05T21:54:54Z | claude | Write | write | specs/066-runs-model-effort/40-plan.md |
+| 2026-12-05T21:54:54Z | claude | Read | read | specs/066-runs-model-effort/40-plan.md |
