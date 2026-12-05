@@ -12,8 +12,8 @@ runs:
     thinking: unknown
     level: medium
 usage:
-  tokens: 16 input · 890,067 cache read · 17,796 cache write · 3,622 output · 911,501 total
-  time: 13m 45s
+  tokens: 32 input · 1,933,005 cache read · 34,998 cache write · 6,907 output · 1,974,942 total
+  time: 15m 26s
 ---
 
 # Implementation log
@@ -102,6 +102,18 @@ Tester run at HEAD 9599722, scratch install in /private/tmp/claude-501/s/8932892
 | 3 | Added a second fork meta, stopped again | `light-brainstormer: 2`, forks list `[f1, f2]`; no recount of f1 | pass |
 | 3 | Same payload with `--client codex` | count unchanged (2) | pass |
 | 4 | `grep subagents docs/safety-hooks.md kit/hooks/README.md`; FORK_CHANNEL test in tests/kit.test.mjs (covered by `npm test`) | sentence present in both docs | pass |
+
+
+Tester re-verification after fix round 1, HEAD e5f510c, scratch install /private/tmp/claude-501/s/893289244480/scratchpad/inst3 (fresh `npm run install-kit`).
+Staleness check: `git log 9599722..HEAD -- <files>` lists commits for every earlier line (Req 1: kit, tools; Req 2: kit; Req 3: kit/hooks, tools; Req 4: docs/safety-hooks.md, kit/hooks/README.md), so each was captured again at e5f510c.
+
+| Req | Command | Result | Verdict |
+|---|---|---|---|
+| all | `npm test` at e5f510c | 391 tests, 390 pass, 0 fail, 1 skipped | pass |
+| 1, 2 | fresh install; `grep -cF` of the F-1.1 sentence in installed claude files | skill: 1, light-brainstormer agent: 2 (step 3 and Rules) | pass |
+| 3 (F-1.2) | installed `run.mjs --client claude --event stop` on a fixture session: first stop, then an old-mtime (2020) fork meta plus a new one, stop twice | first stop: exit 0, `forksSince` set, no agents; then `forks: [new1]`, `light-brainstormer: 1`; second stop no recount | pass |
+| 3 (F-1.3) | `api/.light-kit/agent-skill-usage.json` with `forks: [x9]`; fork metas x9 and y9; stop | x9 skipped, y9 counted: `forks: [new1, y9]`, `light-brainstormer: 2` | pass |
+| 4 | docs sentence | pinned by FORK_CHANNEL in `npm test` (docs changed in a05d4e0) | pass |
 
 ## Fix round 1
 | Finding | Fix | Commit | Test |

@@ -3,12 +3,18 @@
   "requests": {
     "065-skill-fork-agent": {
       "first": "2026-12-05T21:02:43.107Z",
-      "last": "2026-12-05T21:07:06.909Z",
+      "last": "2026-12-05T21:26:57.326Z",
       "agents": {
         "light-orchestrator": 2,
-        "light-tech-lead": 2
+        "light-tech-lead": 2,
+        "light-developer": 2,
+        "light-reviewer": 1,
+        "light-tester": 2
       },
-      "skills": {}
+      "skills": {
+        "light-tdd": 1,
+        "light-review-cycle": 1
+      }
     }
   }
 }
