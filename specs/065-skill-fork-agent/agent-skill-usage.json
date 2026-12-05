@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requests": {
+    "065-skill-fork-agent": {
+      "first": "2026-12-05T21:02:43.107Z",
+      "last": "2026-12-05T21:03:12.959Z",
+      "agents": {
+        "light-orchestrator": 2
+      },
+      "skills": {}
+    }
+  }
+}
