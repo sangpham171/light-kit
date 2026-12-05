@@ -18,9 +18,11 @@ const withSpec = (dir, name = '001-x', step = 'implement') => {
   writeFileSync(join(dir, 'specs', name, '10-understanding.md'), '# u');
   writeFileSync(join(dir, 'specs', name, 'status.md'), `---\nworkflow: direct\nstep: ${step}\nstate: in-progress\n---\n`);
 };
-const run = (dir, payload, client = 'claude', event = 'post-tool') => spawnSync('node', [join(dir, '.light-kit/hooks/run.mjs'), '--client', client, '--event', event], {
-  cwd: dir, input: JSON.stringify({ cwd: dir, ...payload }), encoding: 'utf8',
+const run = (dir, payload, client = 'claude', event = 'post-tool', env = undefined) => spawnSync('node', [join(dir, '.light-kit/hooks/run.mjs'), '--client', client, '--event', event], {
+  cwd: dir, input: JSON.stringify({ cwd: dir, ...payload }), encoding: 'utf8', ...(env ? { env: { ...process.env, ...env } } : {}),
 });
+// A home with no skills, so a skill installed for the real user cannot make a project-level test pass.
+const emptyHome = () => { const h = mkdtempSync(join(tmpdir(), 'light-kit-home-')); return { HOME: h, USERPROFILE: h }; };
 // The kit is installed in `installDir`; the action (and the request) lives in `cwd`.
 const runIn = (installDir, cwd, payload) => spawnSync('node', [join(installDir, '.light-kit/hooks/run.mjs'), '--client', 'claude', '--event', 'post-tool'], {
   cwd, input: JSON.stringify({ cwd, ...payload }), encoding: 'utf8',
@@ -411,7 +413,7 @@ test('the project that contains the working folder wins a shared slug', () => {
 
 
 // Request 062: a user-typed command runs a skill without any tool call.
-const prompt = (dir, text) => run(dir, { prompt: text, session_id: 's1' }, 'claude', 'prompt');
+const prompt = (dir, text, env = emptyHome()) => run(dir, { prompt: text, session_id: 's1' }, 'claude', 'prompt', env);
 const skillsOf = (dir, request = '001-x') => (existsSync(join(dir, '.light-kit/agent-skill-usage.json')) ? statsOf(dir).requests[request]?.skills : undefined);
 
 test('a prompt that runs a /light-<skill> command counts that skill', () => {
@@ -468,12 +470,12 @@ test('a command run before any request is counted under (no request)', () => {
 
 
 // Request 062: a skill file read through the shell is a skill use like a Read of it.
-const shell = (dir, command, id) => run(dir, { tool_name: 'Bash', tool_input: { command }, tool_use_id: id });
+const shell = (dir, command, id, env = emptyHome()) => run(dir, { tool_name: 'Bash', tool_input: { command }, tool_use_id: id }, 'claude', 'post-tool', env);
 
 test('a shell command that reads an installed skill file counts the skill', () => {
   const d = project(); withSpec(d);
   shell(d, `sed -n 1,80p ${join(d, '.claude/skills/light-triage/SKILL.md')} 2>/dev/null || find . -name SKILL.md`, 'b1');
-  shell(d, 'cd /tmp && cat ~/.claude/skills/light-rules/SKILL.md | head -40', 'b2');
+  shell(d, 'cd /tmp && cat ~/.claude/skills/light-rules/SKILL.md | head -40', 'b2', { HOME: d, USERPROFILE: d });
   assert.deepEqual(skillsOf(d), { 'light-triage': 1, 'light-rules': 1 });
 });
 
@@ -524,4 +526,49 @@ test('every carrier lists the same skill-use channels', () => {
   for (const f of ['CLAUDE.md', 'AGENTS.md', '.github/copilot-instructions.md', '.cursor/rules/light-kit-core.mdc', '.light-kit/hooks/README.md']) {
     assert.ok(readFileSync(join(d, f), 'utf8').includes(S1), f);
   }
+});
+
+
+// Review round 1 of 062.
+test('a skill installed only for the user counts, a skill installed nowhere does not', () => {
+  const d = project(); withSpec(d);
+  const home = emptyHome();
+  const file = join(home.HOME, '.claude/skills/light-user-only-062/SKILL.md');
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, '# skill\n');
+  prompt(d, '/light-user-only-062', emptyHome());
+  assert.equal(skillsOf(d), undefined);
+  prompt(d, '/light-user-only-062', home);
+  shell(d, 'cat ~/.claude/skills/light-user-only-062/SKILL.md', 'u1', home);
+  shell(d, 'cat .claude/skills/light-nope-062/SKILL.md', 'u2', home);
+  assert.deepEqual(skillsOf(d), { 'light-user-only-062': 2 });
+});
+
+test('a prompt the secret check only warns about is still counted', () => {
+  const d = project({ hooks: { 'redact-prompt-secrets': 'warn' } }); withSpec(d);
+  const res = prompt(d, '/light-plan with key\n-----BEGIN RSA ' + 'PRIVATE KEY-----\nabc');
+  assert.equal(res.status, 0);
+  assert.deepEqual(skillsOf(d), { 'light-plan': 1 });
+});
+
+test('punctuation glued to the command name is not that command', () => {
+  const d = project(); withSpec(d);
+  prompt(d, '/light-plan.');
+  prompt(d, '/light-plan, then');
+  assert.equal(skillsOf(d), undefined);
+});
+
+test('a command tag pasted inside a longer prompt is not a run', () => {
+  const d = project(); withSpec(d);
+  prompt(d, 'look at this log: <command-name>/light-plan</command-name>');
+  assert.equal(skillsOf(d), undefined);
+});
+
+test('a search, a backup copy and an in-place edit of a skill file are not reads', () => {
+  const d = project(); withSpec(d);
+  shell(d, 'grep -n phrase .claude/skills/light-plan/SKILL.md', 'g1');
+  shell(d, 'rg phrase .claude/skills/light-plan/SKILL.md', 'g2');
+  shell(d, 'cat .claude/skills/light-plan/SKILL.md.orig', 'g3');
+  shell(d, 'sed --in-place=.bak s/a/b/ .claude/skills/light-plan/SKILL.md', 'g4');
+  assert.equal(skillsOf(d), undefined);
 });

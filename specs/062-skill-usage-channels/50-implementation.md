@@ -7,8 +7,8 @@ runs:
     thinking: unknown
     level: medium
 usage:
-  tokens: 26 input · 1,614,674 cache read · 22,006 cache write · 14,113 output · 1,650,819 total
-  time: 3m 32s
+  tokens: 44 input · 2,932,664 cache read · 41,467 cache write · 23,213 output · 2,997,388 total
+  time: 8m 45s
 ---
 
 # Implementation
@@ -31,3 +31,45 @@ usage:
 - Live prompt payload per client not captured (Claude tag form and raw form both handled; Copilot, Cursor, Codex unverified).
 - Option B (skills applied from memory) still uncounted — map Option B, later request.
 - R-001: earlier debt "Cursor and Codex matchers do not list agent or skill tools" (README) still open; the prompt channel works for them if they send `prompt`.
+
+## Verification
+
+Tester run at HEAD (base 1d69a1a). Commands: `node --test tests/agent-skill-usage.test.mjs` pass 44/44; `npm test` pass 315/315. Probes: installed hook (claude client) on temp projects, script `/private/tmp/claude-501/s/237296057930/scratchpad/probe.mjs`; mutations on a copy of the repo.
+
+| Item | Result |
+|---|---|
+| AC1 prompt cases | pass (probe: `/light-plan 1`, command-name tag, mid-sentence, unknown name) |
+| AC2 shell cases | pass (installed path counts; `kit/skills/` does not) |
+| AC3 assertions can fail | partial: 6 of 7 mutations caught; F-T.1 survives |
+| G1-G14 | pass; G6 prompt with secret exits 2 and counts nothing |
+
+### Edge cases that behave as intended
+Prompt counted: leading spaces, tab, leading newline, CRLF after name, `/light-plan\xa0x`, `<command-name>light-plan</command-name>` (no slash). Not counted: `/LIGHT-PLAN`, `/light-Plan`, `//light-plan`, `"/light-plan"`, `run\n/light-plan`, `/light-plan-x` (unknown). Shell counted: quoted path with spaces, `./` prefix, `--`, `&`, newline-separated segments (two skills), `cat x > .claude/skills/light-triage/SKILL.md` (reads light-plan only), `sed -n -e`. Not counted: `sed -i`/`-ni`, `>>` target, `tee`, `cp`, `ls`, `diff` of an installed vs kit file.
+
+### Findings
+- **F-T.1 (medium, R-009)**: no test fails if the `(?=\s|$)` boundary in `TYPED_COMMAND` is removed (mutation survived, 44/44). Add a fixture: `/light-plan.` or `/light-plan,` must count nothing. Behavior itself is correct today.
+- **F-T.2 (low)**: shell channel does not check that the skill is installed (the prompt channel does). `cat .claude/skills/light-nope/SKILL.md` counts `light-nope: 1` and adds a bogus column. Same for a path that does not exist.
+- **F-T.3 (low)**: `\b` after `SKILL.md` also matches `SKILL.md.bak`, and the regex is case-insensitive (`.CLAUDE/skills/LIGHT-PLAN/skill.md` counts as light-plan). A backup copy read counts as a use.
+- **F-T.4 (low, surprising)**: `grep -rn foo .claude/skills/light-plan/SKILL.md` counts a use (grep/rg are readers), a search is not applying the skill. Undecided in 10-understanding ("grep?"); record the decision.
+- **F-T.5 (low, undercount, accepted limit)**: not counted: `bash -c "cat …"`, `sh -c '…'`, `xargs cat`, `(cat …)`, `$(cat …)`, `time`/`env FOO=1`/`nice` prefixes, `git show HEAD:.claude/skills/…`, `grep -r foo .claude/skills` (directory). Document as known limits in hooks README or accept.
+- **F-T.6 (low)**: `/light-plan.` and `/light-plan,` / `/light-plan:` (punctuation right after the name) count nothing; a user typing a trailing period loses the count. Clients send commands with a space, so likely fine; note only.
+- **F-T.7 (info)**: no dedupe for prompts: a re-delivered prompt event counts twice (accepted in plan). Live payload per client remains unverified (open item already logged).
+
+## Fix round 1
+| Finding | Fix | Test (seen failing on the pre-fix code) |
+|---|---|---|
+| F-1.1 warn-mode prompt not counted | `blocksPrompt()` exported by `redact-prompt-secrets`, used by the usage check (one predicate, no drift) | "a prompt the secret check only warns about is still counted" |
+| F-1.2 tests read the real HOME | `prompt()`/`shell()` run with an empty temp HOME | "a skill installed only for the user counts…" |
+| F-1.3, F-T.3 `SKILL.md.orig`, case-insensitive | end anchor `(?![\w.~-])`, no `i` flag | "a search, a backup copy and an in-place edit…" |
+| F-1.4 `--in-place=.bak` | `startsWith('--in-place')` | same |
+| F-1.5, F-T.4 grep/rg | dropped from readers: a search does not apply the skill | same |
+| F-1.6 doubled "and" | sentences reworked around S1 (S1 verbatim) | carrier test |
+| F-1.7 record-usage header stale | comment lists only uses no record covers | — (comment) |
+| Spec fit: tag anywhere | tag counts only when it opens the prompt | "a command tag pasted inside a longer prompt…" |
+| Spec fit: README Cursor/Codex | narrowed to agent/skill tool calls | — (doc) |
+| F-T.1 boundary unpinned | fixture `/light-plan.`, `/light-plan,` | fails when `(?=\s|$)` is removed (mutation run) |
+| F-T.2 shell skill not installed | shell reads filtered by the same `installed()` lookup | "…installed nowhere does not" |
+| F-T.5 `bash -c`, `xargs`, subshell | accepted limit, documented in hooks README and `record-usage.mjs` | — |
+| F-T.6, F-T.7 | accepted (clients send a space; one hook call per prompt) | — |
+
+Check: `node --test tests/agent-skill-usage.test.mjs` 49/49; `npm test` 320/320.

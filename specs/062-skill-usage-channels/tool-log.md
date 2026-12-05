@@ -102,3 +102,63 @@ stored. Safe to delete.
 | 2026-12-05T10:45:06Z | claude | Edit | write | specs/062-skill-usage-channels/50-implementation.md |
 | 2026-12-05T10:45:06Z | claude | Bash | shell | git add 'specs/062-skill-usage-channels' && git commit -q -m "docs(spec): log implementation of 062-skill-usage-channels" |
 | 2026-12-05T10:45:17Z | claude | Edit | write | specs/062-skill-usage-channels/50-implementation.md |
+| 2026-12-05T10:45:17Z | claude | Bash | shell | git add 'specs/062-skill-usage-channels' && git commit -q -m "docs(spec): record implementation usage of 062-skill-usage-channels" |
+| 2026-12-05T10:45:17Z | claude | Bash | shell | sed -i '' 's/^step: discover$/step: verify-and-review/; s/^review_round: 0$/review_round: 1/' 'specs/062-skill-usage-channels'/status.md |
+| 2026-12-05T10:45:18Z | claude | Agent | other | - |
+| 2026-12-05T10:45:18Z | claude | Agent | other | - |
+| 2026-12-05T10:45:20Z | claude | Bash | shell | cat '/Users/light/Documents/code/light-kit/specs/062-skill-usage-channels/'50-implementation.md |
+| 2026-12-05T10:45:20Z | claude | Bash | shell | cat '/Users/light/Documents/code/light-kit/specs/062-skill-usage-channels/'40-plan.md |
+| 2026-12-05T10:45:20Z | claude | Bash | shell | cat '/Users/light/Documents/code/light-kit/specs/062-skill-usage-channels/'10-understanding.md |
+| 2026-12-05T10:45:20Z | claude | Bash | shell | git diff 1d69a1a..HEAD --stat -- kit docs tests |
+| 2026-12-05T10:45:20Z | claude | Read | read | specs/062-skill-usage-channels/10-understanding.md |
+| 2026-12-05T10:45:21Z | claude | Read | read | specs/062-skill-usage-channels/40-plan.md |
+| 2026-12-05T10:45:21Z | claude | Read | read | specs/062-skill-usage-channels/50-implementation.md |
+| 2026-12-05T10:45:23Z | claude | Bash | shell | cat '/Users/light/Documents/code/light-kit'/kit/hooks/checks/agent-skill-usage.mjs |
+| 2026-12-05T10:45:23Z | claude | Read | read | kit/hooks/checks/agent-skill-usage.mjs |
+| 2026-12-05T10:45:53Z | claude | Read | read | kit/hooks/checks/redact-prompt-secrets.mjs |
+| 2026-12-05T10:45:57Z | claude | Read | read | kit/hooks/run.mjs |
+| 2026-12-05T10:45:57Z | claude | Read | read | tests/agent-skill-usage.test.mjs |
+| 2026-12-05T10:46:01Z | claude | Bash | shell | cd '/Users/light/Documents/code/light-kit' && node --test tests/agent-skill-usage.test.mjs 2>&1 \| tail -12; npm test 2>&1 \| tail -12; sed -n 1,60p tests/agent-skill-usage.test.mjs |
+| 2026-12-05T10:46:26Z | claude | Read | read | kit/hooks/README.md |
+| 2026-12-05T10:46:26Z | claude | Read | read | kit/instructions/core.md |
+| 2026-12-05T10:46:26Z | claude | Read | read | docs/safety-hooks.md |
+| 2026-12-05T10:46:36Z | claude | Write | write | /private/tmp/claude-501/s/237296057930/scratchpad/probe.mjs |
+| 2026-12-05T10:46:37Z | claude | Read | read | tools/build.mjs |
+| 2026-12-05T10:46:37Z | claude | Read | read | kit/hooks/record-usage.mjs |
+| 2026-12-05T10:46:37Z | claude | Read | read | kit/hooks/lib/usage-stats.mjs |
+| 2026-12-05T10:46:42Z | claude | Bash | shell | node '/private/tmp/claude-501/s/237296057930/scratchpad'/probe.mjs 2>&1 |
+| 2026-12-05T10:47:00Z | claude | Bash | shell | mkdir '/private/tmp/claude-501/s/237296057930/scratchpad/mut1796467620189' && cd '/Users/light/Documents/code/light-kit' && tar --exclude=.git --exclude=node_modules --exclude=specs -cf - . \| tar -xf |
+| 2026-12-05T10:47:08Z | claude | Bash | shell | cd '/private/tmp/claude-501/s/237296057930/scratchpad/mut1796467620189' && node --test tests/agent-skill-usage.test.mjs 2>&1 \| grep -E '^# (pass\|fail)' |
+| 2026-12-05T10:47:16Z | claude | Bash | shell | cd '/private/tmp/claude-501/s/237296057930/scratchpad/mut1796467620189' && node --test tests/agent-skill-usage.test.mjs 2>&1 \| grep -E '^# (pass\|fail)' |
+| 2026-12-05T10:47:24Z | claude | Bash | shell | cd '/private/tmp/claude-501/s/237296057930/scratchpad/mut1796467620189' && node --test tests/agent-skill-usage.test.mjs 2>&1 \| grep -E '^# (pass\|fail)' |
+| 2026-12-05T10:47:31Z | claude | Bash | shell | cd '/private/tmp/claude-501/s/237296057930/scratchpad/mut1796467620189' && node --test tests/agent-skill-usage.test.mjs 2>&1 \| grep -E '^# (pass\|fail)' |
+| 2026-12-05T10:47:39Z | claude | Bash | shell | cd '/private/tmp/claude-501/s/237296057930/scratchpad/mut1796467620189' && node --test tests/agent-skill-usage.test.mjs 2>&1 \| grep -E '^# (pass\|fail)' |
+| 2026-12-05T10:47:47Z | claude | Bash | shell | cd '/private/tmp/claude-501/s/237296057930/scratchpad/mut1796467620189' && node --test tests/agent-skill-usage.test.mjs 2>&1 \| grep -E '^# (pass\|fail)' |
+| 2026-12-05T10:47:55Z | claude | Bash | shell | cd '/private/tmp/claude-501/s/237296057930/scratchpad/mut1796467620189' && node --test tests/agent-skill-usage.test.mjs 2>&1 \| grep -E '^# (pass\|fail)' |
+| 2026-12-05T10:48:07Z | claude | Read | read | specs/062-skill-usage-channels/50-implementation.md |
+| 2026-12-05T10:48:07Z | claude | Write | write | specs/062-skill-usage-channels/50-implementation.md |
+| 2026-12-05T10:48:32Z | claude | Read | read | kit/hooks/checks/redact-prompt-secrets.mjs |
+| 2026-12-05T10:48:32Z | claude | Bash | shell | grep -n "redact-prompt-secrets" kit/hooks/lib/config.mjs; grep -n "export function run\\|const run = \\|^const run" tests/agent-skill-usage.test.mjs |
+| 2026-12-05T10:48:58Z | claude | Write | write | kit/hooks/checks/redact-prompt-secrets.mjs |
+| 2026-12-05T10:48:58Z | claude | Read | read | kit/hooks/checks/agent-skill-usage.mjs |
+| 2026-12-05T10:48:58Z | claude | Write | write | kit/hooks/checks/agent-skill-usage.mjs |
+| 2026-12-05T10:48:58Z | claude | Read | read | tests/agent-skill-usage.test.mjs |
+| 2026-12-05T10:48:59Z | claude | Write | write | tests/agent-skill-usage.test.mjs |
+| 2026-12-05T10:49:07Z | claude | Bash | shell | node --test tests/agent-skill-usage.test.mjs 2>&1 \| grep -E "^# (pass\|fail)\|^not ok" |
+| 2026-12-05T10:49:11Z | claude | Write | write | kit/hooks/checks/agent-skill-usage.mjs |
+| 2026-12-05T10:49:19Z | claude | Bash | shell | node --test tests/agent-skill-usage.test.mjs 2>&1 \| grep -E "^# (pass\|fail)\|^not ok" |
+| 2026-12-05T10:49:20Z | claude | Write | write | kit/hooks/checks/agent-skill-usage.mjs |
+| 2026-12-05T10:49:23Z | claude | Write | write | kit/hooks/checks/agent-skill-usage.mjs |
+| 2026-12-05T10:49:31Z | claude | Bash | shell | node --test tests/agent-skill-usage.test.mjs 2>&1 \| grep -E "^# (pass\|fail)\|^not ok" |
+| 2026-12-05T10:49:31Z | claude | Write | write | kit/hooks/checks/agent-skill-usage.mjs |
+| 2026-12-05T10:49:34Z | claude | Bash | shell | sed -n 1,10p kit/hooks/record-usage.mjs |
+| 2026-12-05T10:49:42Z | claude | Edit | write | kit/hooks/record-usage.mjs |
+| 2026-12-05T10:49:42Z | claude | Read | read | docs/safety-hooks.md |
+| 2026-12-05T10:49:43Z | claude | Edit | write | docs/safety-hooks.md |
+| 2026-12-05T10:49:43Z | claude | Edit | write | docs/safety-hooks.md |
+| 2026-12-05T10:49:43Z | claude | Read | read | kit/hooks/README.md |
+| 2026-12-05T10:49:43Z | claude | Edit | write | kit/hooks/README.md |
+| 2026-12-05T10:49:43Z | claude | Edit | write | kit/hooks/README.md |
+| 2026-12-05T10:50:14Z | claude | Bash | shell | npm test 2>&1 \| grep -E "^# (tests\|pass\|fail)\|^not ok" |
+| 2026-12-05T10:50:29Z | claude | Read | read | specs/062-skill-usage-channels/50-implementation.md |
+| 2026-12-05T10:50:29Z | claude | Write | write | specs/062-skill-usage-channels/50-implementation.md |
