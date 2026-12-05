@@ -24,3 +24,5 @@ stored. Safe to delete.
 | 2026-12-05T20:38:51Z | claude | Bash | shell | git status --short |
 | 2026-12-05T20:38:51Z | claude | Bash | shell | git add brainstorms/2026-12-05-agent-model-frontmatter.md && git commit -m 'docs(brainstorm): explore agent model frontmatter' |
 | 2026-12-05T20:38:51Z | claude | Bash | shell | git status --short; git log --oneline -3 |
+| 2026-12-05T20:38:54Z | claude | Bash | shell | git add .light-kit/agent-skill-usage.json .light-kit/agent-skill-usage.md specs/tool-log.md && git commit -m 'chore(kit): record agent, skill and tool-call usage' |
+| 2026-12-05T20:38:54Z | claude | Bash | shell | git status --short; git log --oneline -4 |
