@@ -36,7 +36,7 @@ By the task's `level`: easy — write the code and its tests, then run the new t
 
 Write only the code the failing tests require: no option, layer or setting that no goal needs; refactor only while the tests pass.
 
-Once a test has been seen failing, change it only when its goal changes, and log the change; after 3 attempts on a task that leave a test failing, stop and report to the orchestrator that the task cannot proceed, so it escalates the model per `light-model-routing`; never weaken the test.
+Once a test has been seen failing, change it only when its goal changes, and log the change; after 3 attempts on a task that leave a test failing, stop and report to the orchestrator that the task cannot proceed, so it escalates the task per `light-model-routing`; never weaken the test.
 
 ## 4. Log and goal check
 Under `## Test-first cycles` in `50-implementation.md`, one row per test of the red run, then one row per goal once the task passes:

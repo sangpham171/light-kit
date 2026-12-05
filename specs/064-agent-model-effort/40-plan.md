@@ -75,7 +75,7 @@ Files: S1–S4 in kit/skills/light-model-routing/SKILL.md and docs/model-routing
   - verify: `node --test tests/models.test.mjs tests/init.test.mjs tests/agent-model.test.mjs`, then `npm test`
   - commit: `feat(models): ship per-agent model and effort defaults in the seed`
 
-- [ ] 4. Routing prose: agent keeps its model, tier sets effort, new ladder — level: medium
+- [x] 4. Routing prose: agent keeps its model, tier sets effort, new ladder — level: medium
   - files: kit/skills/light-model-routing/SKILL.md (3, 9, §1, §4, §5); kit/agents/light-orchestrator.md (13, 15); kit/skills/light-tdd/SKILL.md (39); kit/skills/light-init/SKILL.md (14, 25); docs/model-routing.md; docs/usage.md (77); tests/models.test.mjs (55-81); tests/kit.test.mjs (38 TDD_FROZEN)
   - goals (each its own assertion, R-017):
     - G4.1 routing skill contains S1–S5 verbatim; no longer contains "agents and workflow steps carry no tier", "one tier higher", "Empty tier: do not pass a model" (Req 5).
