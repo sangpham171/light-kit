@@ -42,5 +42,12 @@
   "audit": {
     "file": ".light-kit/audit.log",
     "remind": true
+  },
+  "ruleChecks": {
+    "timeoutSec": 20,
+    "maxStopBlocks": 3
+  },
+  "tokenUsage": {
+    "freshSessionContext": 100000
   }
 }
