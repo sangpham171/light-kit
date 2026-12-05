@@ -13,7 +13,7 @@ runs:
     level: hard
 usage:
   tokens: 10 input · 665,806 cache read · 13,209 cache write · 2,048 output · 681,073 total
-  time: 9m 8s
+  time: 11m 36s
 ---
 
 # Implementation log
@@ -23,6 +23,7 @@ usage:
 - 1 — feat(build): write per-agent model and effort into Claude agents
 - 2 — feat(install): generate agent model and effort from the nearest models.json
 - 3 — feat(models): ship per-agent model and effort defaults in the seed
+- 4 — docs(routing): keep each agent's model and route effort per tier
 ## Test-first cycles
 <!-- With TDD on (see the `light-tdd` skill): one row per test of the red run, then one row per goal once the task passes. -->
 Red run, task 1 (tdd: independent, tests written by light-tester from G1.1–G1.6 before any code), on 8d95d24 + uncommitted tests: `node --test tests/models.test.mjs tests/agent-model.test.mjs` → 6 fail, 6 pass (5 pre-existing + G1.2 characterisation), 1 skip (live).
@@ -50,6 +51,14 @@ Red run, task 1 (tdd: independent, tests written by light-tester from G1.1–G1.
 | 3 | models.test "G3.3 the seed parses, names only kit agents…" | G3.3 | "seed has no agents map" |
 | 3 | models.test "G3.4 an existing models.json is never overwritten…" | G3.4 | characterisation: passes at HEAD+2; fails when the models.json entry in tools/build.mjs is switched from `seed: true` to `overwrite: true`, then reverted |
 | 3 | init.test "G3.5 an update never adds the agents map…" | G3.5 | merged `claude` gained `agents` from the template |
+| 4 | models.test "G4.1/G4.6 <file> carries S1…S5 verbatim" (10 tests) | G4.1, G4.6 | "Sn missing in <file>" for each sentence and both files |
+| 4 | models.test "G4.1 the routing skill drops the per-task model wording" | G4.1 | still contains "agents and workflow steps carry no tier" |
+| 4 | models.test "G4.2 the routing skill passes effort per call…" | G4.2 | no "pass the tier's `effort` as the effort parameter…" |
+| 4 | models.test "G4.3 the routing skill description names effort…" | G4.3 | description lacks "effort" |
+| 4 | models.test "G4.4 the orchestrator passes the rated effort…" | G4.4 | new sentence absent |
+| 4 | models.test "G4.6 docs/model-routing.md lists the seed table…" | G4.6 | no row for light-brainstormer |
+| 4 | models.test "G4.7 usage and light-init describe the seeded agent defaults…" | G4.7 | usage.md still says "route easy steps to `sonnet`" |
+| 4 | kit.test "test-first sentences are written verbatim…" (TDD_FROZEN updated) | G4.5 | light-tdd SKILL.md still says "escalates the model" |
 
 | Task | Goal | Test or check | Result |
 |---|---|---|---|
@@ -71,12 +80,23 @@ Red run, task 1 (tdd: independent, tests written by light-tester from G1.1–G1.
 | 3 | G3.3 | models.test "G3.3 …" | pass |
 | 3 | G3.4 | models.test "G3.4 …" | pass |
 | 3 | G3.5 | init.test "G3.5 …" | pass |
+| 4 | G4.1 | models.test S1–S5 in the skill + "drops the per-task model wording" | pass |
+| 4 | G4.2 | models.test "G4.2 …" | pass |
+| 4 | G4.3 | models.test "G4.3 …" | pass |
+| 4 | G4.4 | models.test "G4.4 …" | pass |
+| 4 | G4.5 | kit.test TDD_FROZEN | pass |
+| 4 | G4.6 | models.test S1–S5 in docs + "G4.6 …" (table rows generated from the seed) | pass |
+| 4 | G4.7 | models.test "G4.7 …" | pass |
+| 4 | G4.8 | kit.test agent-selection assertions (unchanged) | pass |
+| 4 | R-012 | `node .light-kit/rule-checks/R-012.mjs` | pass (exit 0) |
 
 ## Technical debt
 ## Decisions and deviations
 - Task 1: tester's tests used unchanged (none was wrong). All six goals went green in one code change (agentSettings + claude frontmatter are one small unit) rather than one goal at a time; every goal was red before it.
 - Task 2: `mergeModels` sits in tools/build.mjs (pure); the layer reading is `readModels` in tools/install.mjs. `report.models.agents` counts only agents the kit has, and only when `claude` is installed.
 - Task 2: the red tests were written beside the task-1 block in tests/models.test.mjs (medium-depth red run, then goal by goal as the plan says; all went green on one change).
+- Task 4: the old per-task-model assertions in models.test (carry no tier, one tier higher, Empty tier, model parameter of the subagent call, same agent … different model) were removed with their text; G4.1/G4.4 assert their absence.
+- Task 4: also added, beyond the listed goals: the skill and docs say "That a per-call effort overrides an agent file's `effort` is the documented order, not yet verified." (plan risk, pending task 5); docs/usage.md carries S5; docs/model-routing.md describes validation and the merge exception. These are unasserted prose (R-017 gap, see Technical debt).
 - Task 3: G3.4's suggested break (`seed: false`) cannot make it fail — an unmarked existing file is skipped, not overwritten — so the break used was `overwrite: true`.
 - Task 3: G3.3 test changed before its red run counted (`seed.claude.agents ?? {}`), so it fails on the "no agents map" assertion instead of a TypeError.
 - Task 3: once the seed has agents, the seed is the project layer on a fresh target and wins over the user file per key (plan decision). G2.2, G2.3 and G2.7 fixtures moved from light-reviewer/light-tester to light-orchestrator (not in the seed), G2.7's count to 12 and its "none" case to a target whose own file has string tiers only. Goals unchanged; the assertions are as strict as before.
@@ -86,6 +106,7 @@ Red run, task 1 (tdd: independent, tests written by light-tester from G1.1–G1.
 - Tests assume `build(kit, clients, { models })` takes the whole models.json object and reads `claude.agents` through `agentSettings(models, 'claude')` — the plan's interface; the developer may adjust the fixture shape only if the plan says otherwise.
 - `agentSettings` is imported dynamically so its missing export fails the task-1 tests on behaviour instead of failing the whole file at link time.
 ## Verification (commands run and results)
+- Task 4: `node --test tests/models.test.mjs tests/kit.test.mjs` → 74 pass; `node .light-kit/rule-checks/R-012.mjs` → exit 0; `npm test` → 355 pass, 0 fail, 1 skip.
 - Task 3: `node --test tests/models.test.mjs tests/init.test.mjs tests/agent-model.test.mjs` → 37 pass, 1 skip; `npm test` → 339 pass, 0 fail, 1 skip.
 - Task 2: `node --test tests/models.test.mjs` → 19 pass; `npm test` → 335 pass, 0 fail, 1 skip.
 - Task 1: `node --test tests/models.test.mjs tests/agent-model.test.mjs` → 12 pass, 1 skip (live); `npm test` → 327 pass, 0 fail, 1 skip.

@@ -54,32 +54,83 @@ test('workflow steps carry no fixed level: difficulty is rated per request', () 
   assert.match(understanding, /step: easy\|medium\|hard — reason/);
 });
 
+// Canonical routing sentences (R-012), request 064: written verbatim wherever they appear.
+const S1 = 'Each agent keeps the model set for it in `models.json`; a tier sets the effort, and a model is passed only when the tier\'s `minModel` or an escalation is stronger than the agent\'s model (haiku < sonnet < opus). Never pass a weaker model.';
+const S2 = 'An agent marked `fixed` never has its effort lowered by a tier.';
+const S3 = 'Escalate one step at a time: effort first (low, medium, high, xhigh), then the model; use `max` only on the last retry. Never go down on a retry.';
+const S4 = 'A tier written as a plain string is that tier\'s model, as before: pass it when the agent has no model of its own, otherwise only when it is stronger.';
+const SENTENCES = { S1, S2, S3, S4, S5: 'Changes take effect after a reinstall, in a new session.' };
+const doc = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+
 test('the routing skill, plan template, tech-lead and orchestrator describe per-task routing', () => {
   const d = tmp();
-  install(d, ['claude']);
+  install(d, ['claude'], { home: tmp() });
   const skill = read(d, '.claude/skills/light-model-routing/SKILL.md');
   assert.match(skill, /\.light-kit\/models\.json/);
-  assert.match(skill, /agents and workflow steps carry no tier/);
   assert.match(skill, /Rate dynamically, from the request/);
   assert.match(skill, /rate \*\*every step of the chosen workflow for this request\*\*/);
   assert.match(skill, /`## Routing` section in `10-understanding\.md`/);
   assert.match(skill, /A driving score of 2 points to hard, 1 to medium, all 0 to easy/);
   assert.match(skill, /Re-rate when facts change/);
   assert.match(skill, /You may lower a step rating you made yourself/);
-  assert.match(skill, /model parameter of the subagent call/);
   assert.match(skill, /never lower one the tech-lead set/);
-  assert.match(skill, /one tier higher/);
-  assert.match(skill, /Never go down on a retry/);
-    assert.match(skill, /main session/);
-  assert.match(skill, /say so once/);
-  assert.match(skill, /Empty tier: do not pass a model/);
+  assert.match(skill, /main session/);
   assert.match(read(d, '.light-kit/templates/40-plan.md'), /level: easy\|medium\|hard/);
   assert.match(read(d, '.claude/agents/light-tech-lead.md'), /`level`/);
   const orch = read(d, '.claude/agents/light-orchestrator.md');
-  assert.match(orch, /same agent can run on a different model for each task/);
   assert.match(orch, /rate every step of the chosen workflow for this request/);
   assert.match(orch, /`light-model-routing` skill/);
   assert.match(read(d, '.claude/skills/light-init/SKILL.md'), /models\.json/);
+});
+
+for (const [id, sentence] of Object.entries(SENTENCES))
+  for (const p of ['kit/skills/light-model-routing/SKILL.md', 'docs/model-routing.md'])
+    test(`G4.1/G4.6 ${p} carries ${id} verbatim`, () => assert.ok(doc(p).includes(sentence), `${id} missing in ${p}`));
+
+test('G4.1 the routing skill drops the per-task model wording', () => {
+  const skill = doc('kit/skills/light-model-routing/SKILL.md');
+  for (const gone of ['agents and workflow steps carry no tier', 'one tier higher', 'Empty tier: do not pass a model'])
+    assert.ok(!skill.includes(gone), gone);
+});
+
+test('G4.2 the routing skill passes effort per call and says once when the client cannot', () => {
+  const skill = doc('kit/skills/light-model-routing/SKILL.md');
+  assert.match(skill, /pass the tier's `effort` as the effort parameter of the subagent call/);
+  assert.match(skill, /If the client has no per-call effort or model choice, or rejects a value, continue on the agent's own settings, say so once in your first progress update/);
+});
+
+test('G4.3 the routing skill description names effort and the agent\'s own model', () => {
+  const description = doc('kit/skills/light-model-routing/SKILL.md').match(/^description: (.*)$/m)[1];
+  assert.match(description, /effort/);
+  assert.match(description, /agent's own model/);
+});
+
+test('G4.4 the orchestrator passes the rated effort and a model only when stronger', () => {
+  const orch = doc('kit/agents/light-orchestrator.md');
+  assert.ok(orch.includes("pass the effort of that step's or task's rating and a model only when it is stronger (`light-model-routing` skill)"));
+  assert.ok(!orch.includes('same agent can run on a different model for each task'));
+  assert.ok(orch.includes('invoke the **light-brainstormer** agent at the effort rated for the understand step'));
+  assert.ok(!orch.includes('on the model rated for the understand step'));
+});
+
+test('G4.6 docs/model-routing.md lists the seed table, the precedence and the session advice', () => {
+  const text = doc('docs/model-routing.md');
+  const seed = JSON.parse(doc('kit/templates/models.json'));
+  for (const [name, a] of Object.entries(seed.claude.agents))
+    assert.ok(text.includes(`| ${name} | ${a.model} | ${a.effort} | ${a.fixed ? 'yes' : ''} |`), name);
+  assert.ok(text.includes('call parameter > agent file > session'));
+  assert.ok(text.includes("Run the main session on Opus: the kit cannot set the orchestrator's model."));
+  assert.ok(!text.includes('Agents have no fixed tier'));
+});
+
+test('G4.7 usage and light-init describe the seeded agent defaults and the merge exception', () => {
+  const usage = doc('docs/usage.md');
+  assert.ok(!usage.includes('route easy steps to `sonnet`'));
+  assert.match(usage, /seeds each agent's model and effort \(`claude\.agents`\)/);
+  const init = doc('kit/skills/light-init/SKILL.md');
+  assert.ok(!init.includes('and is empty, meaning the client\'s default'));
+  assert.match(init, /seeds each agent's model and effort \(`claude\.agents`\)/);
+  assert.match(init, /every `##` section, setting and key the current kit adds, except the `agents` map of `models\.json`/);
 });
 
 // ---------- Task 1 (064): build writes validated, quoted model/effort into Claude agents ----------
