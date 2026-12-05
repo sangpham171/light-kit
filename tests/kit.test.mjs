@@ -898,13 +898,14 @@ test('the forked light-brainstormer cannot start skills or agents on Claude', ()
 const FORK_COMMIT = "Without a given commit and without a shell, read `.git/HEAD` instead: a hash there is the commit; `ref: refs/heads/<branch>` names it, in `.git/refs/heads/<branch>` or on that ref's line in `.git/packed-refs`. Write that hash, or `unknown` when none of these can be read.";
 const FORK_QUESTIONS = "In a fork (the skill run inside the light-brainstormer agent, which returns once), do not stop to ask: adopt each question's proposed default, write the map, and list the questions with their defaults in your reply.";
 const FORK_SKILL_TEXT = "When the `light-brainstorm` skill text is already your task, do not read its `SKILL.md` again.";
+const FORK_REFERENCE = "In a fork (no orchestrator), add the `00-request.md` reference line yourself as the skill says: it is the only specs edit allowed.";
 
 test('light-brainstormer can run the skill as a fork: commit without a shell, no mid-run questions, no second read', () => {
   const dir = tmp();
   install(dir, ['claude']);
   for (const p of ['.claude/skills/light-brainstorm/SKILL.md', '.claude/agents/light-brainstormer.md']) {
     const text = readFileSync(join(dir, p), 'utf8');
-    for (const s of [FORK_COMMIT, FORK_QUESTIONS, FORK_SKILL_TEXT]) assert.ok(text.includes(s), `${p}: ${s}`);
+    for (const s of [FORK_COMMIT, FORK_QUESTIONS, FORK_SKILL_TEXT, FORK_REFERENCE]) assert.ok(text.includes(s), `${p}: ${s}`);
   }
 });
 
