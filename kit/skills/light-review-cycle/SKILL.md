@@ -29,6 +29,7 @@ An evidence failure is a result that starts with `fail`, a required evidence kin
 
 ## Fixes (developer)
 - Every **blocker** and **should-fix** must be fixed. **Nits**: fix them when trivial; otherwise decline with a reason.
+- With `TDD` on, a finding about behaviour is fixed test-first: first a test that fails because of the finding, then the fix.
 - One commit per finding or per coherent group (see the `light-commit` skill), then set `status: fixed (<short hash>)`. Rerun the affected verification.
 - A finding may be `declined (<reason>)` only when it is wrong or contradicts the spec, and `deferred (<reason>)` only when fixing it exceeds this request. Both need the reviewer's agreement in the next round, or the user's if there is no next round.
 - Run the `light-tech-debt` check again if fixes added code.

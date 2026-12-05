@@ -8,7 +8,7 @@ purpose: compensation
 
 1. **Spec fit** — every requirement and acceptance criterion in `10-understanding.md` / `40-plan.md` is met; nothing extra was added.
 2. **Correctness** — edge cases, error paths, concurrency and data handling.
-3. **Tests** — new behaviour is covered; tests fail without the change; the suite passes.
+3. **Tests** — new behaviour is covered; tests fail without the change; the suite passes. With `TDD` on: every goal has a red line and a passing goal check, no code exists that no goal requires, and no test changed after its red run without a logged goal change.
 4. **Conventions** — matches the project profile and surrounding code.
 5. **Security** — input validation, authn/authz, secrets, dependency risk.
 6. **Maintainability** — naming, duplication, unnecessary complexity, docs updated.

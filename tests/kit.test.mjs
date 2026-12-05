@@ -55,8 +55,8 @@ test('test-first sentences are written verbatim in every file that carries them'
     [TDD_FROZEN, [SKILL]],
     [TDD_RED_HEADER, [SKILL, '.light-kit/templates/50-implementation.md']],
     [TDD_GOAL_HEADER, [SKILL, '.light-kit/templates/50-implementation.md']],
-    [TDD_REVIEW_FIX, [SKILL]],
-    [TDD_REVIEW_CHECK, [SKILL]],
+    [TDD_REVIEW_FIX, [SKILL, '.claude/skills/light-review-cycle/SKILL.md']],
+    [TDD_REVIEW_CHECK, [SKILL, '.claude/skills/light-review-checklist/SKILL.md']],
   ];
   const missing = carriers.flatMap(([sentence, paths]) => paths.filter((path) => !read(path).includes(sentence)).map((path) => `${path}: ${sentence.slice(0, 40)}`));
   assert.deepEqual(missing, []);

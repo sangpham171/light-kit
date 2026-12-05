@@ -7,8 +7,8 @@ runs:
     thinking: unknown
     level: medium
 usage:
-  tokens: 16 input · 882,581 cache read · 11,654 cache write · 4,973 output · 899,224 total
-  time: 1m 55s
+  tokens: 20 input · 1,115,490 cache read · 13,550 cache write · 6,194 output · 1,135,254 total
+  time: 2m 39s
 ---
 
 # Implementation log
@@ -16,7 +16,8 @@ usage:
 ## Progress
 - Task 1 — 93688c6 feat(tdd): add light-tdd skill
 - Task 2 — 64893c4 feat(tdd): add task goals to the plan and cycle tables to the log
-- Task 3 — (this commit) feat(tdd): add the TDD switch to the project profile
+- Task 3 — 64bd8f0 feat(tdd): add the TDD switch to the project profile
+- Task 4 — (this commit) feat(tdd): review the test-first trail
 
 ## Test-first cycles
 | Task | Test | Goal | Failure reason |
@@ -25,6 +26,7 @@ usage:
 | 1 | same test, developer and implement carriers | developer and implement name the skill | `.claude/agents/light-developer.md` lacks the use sentence |
 | 2 | kit.test: test-first sentences (all carriers listed) | tech lead and plan template carry the goals sentence; log template carries both table headers | 4 carriers missing, listed by the test (source change set aside) |
 | 3 | init.test: TDD switch added and chosen value kept | an upgrade adds `TDD: on` to a profile without it | profile has no `TDD:` line (template change set aside) |
+| 4 | kit.test: test-first sentences | checklist and review cycle carry the TDD sentences | 2 carriers missing, listed by the test |
 
 | Task | Goal | Test or check | Result |
 |---|---|---|---|
@@ -38,6 +40,9 @@ usage:
 | 3 | `TDD: on` merged into a profile lacking it | init.test "TDD switch …" | pass |
 | 3 | user `TDD: off` kept, one line | same test | pass |
 | 3 | suite | `npm test` 301 pass | pass |
+| 4 | checklist checks red lines, goal checks, no unrequired code, frozen tests | kit.test "test-first sentences …" | pass |
+| 4 | behaviour findings fixed test-first | same test | pass |
+| 4 | suite | `npm test` 301 pass | pass |
 
 ## Technical debt
 ## Decisions and deviations
