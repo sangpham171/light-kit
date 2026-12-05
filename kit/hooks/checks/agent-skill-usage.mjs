@@ -27,6 +27,9 @@ const SPEC_REF = /specs\/([A-Za-z0-9][\w.-]*)/g;
 const TYPED_COMMAND = /^\s*\/(light-[a-z0-9-]+)(?=\s|$)/;
 const EXPANDED_COMMAND = /<command-name>\/?(light-[a-z0-9-]+)<\/command-name>/;
 const SKILL_DIRS = ['.claude', '.github', '.copilot', '.agents'];
+// A shell read of an installed skill file: the path anywhere in a segment run by a reading command.
+const SHELL_SKILL_FILE = /\.(?:claude|github|copilot|agents)\/skills\/(light-[a-z0-9-]+)\/SKILL\.md\b/gi;
+const READERS = new Set(['cat', 'sed', 'head', 'tail', 'less', 'more', 'bat', 'nl', 'awk', 'grep', 'rg', 'view']);
 
 // Same working-request rule as `tool-log`: a statusless folder is a leftover, not a request.
 const workingRequest = (ctx) => currentRequest(
@@ -123,6 +126,22 @@ const promptCommand = (ctx, cfg) => {
   return installed ? { kind: 'skill', name } : null;
 };
 
+// The skills a shell command reads, each once. A segment counts when its command word is a reader
+// (not `sed -i`); a redirect target is written, not read, so it is removed first.
+const shellReads = (ctx) => {
+  if (ctx.tool.kind !== 'shell' || !ctx.command) return [];
+  const names = new Set();
+  for (const segment of ctx.command.split(/&&|\|\||[;|\n]/)) {
+    const words = segment.replace(/\d?>>?\s*\S+/g, ' ').trim().split(/\s+/);
+    while (words.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(words[0]) || words[0] === 'sudo')) words.shift();
+    const command = (words[0] ?? '').split('/').pop();
+    if (!READERS.has(command)) continue;
+    if (command === 'sed' && words.some((w) => /^-[a-zA-Z]*i/.test(w) || w === '--in-place')) continue;
+    for (const match of words.join(' ').matchAll(SHELL_SKILL_FILE)) names.add(match[1].toLowerCase());
+  }
+  return [...names].map((name) => ({ kind: 'skill', name }));
+};
+
 const artifactFiles = (home, name) => {
   try { return readdirSync(join(home, 'specs', name)).filter((f) => /^\d\d-[^/]+\.md$/.test(f)); } catch { return []; }
 };
@@ -200,8 +219,12 @@ export default {
     }
 
     const call = callOf(ctx.tool.name, ctx.input) ?? skillRead(ctx);
-    const request = call ? namedRequest(ctx, ctx.input) ?? workingRequest(ctx) : null;
-    if (call) count(ctx, call, request, at, ctx.payload?.tool_use_id ?? ctx.payload?.toolUseId ?? '');
+    const reads = call ? [] : shellReads(ctx);
+    const request = call || reads.length ? namedRequest(ctx, ctx.input) ?? workingRequest(ctx) : null;
+    const id = ctx.payload?.tool_use_id ?? ctx.payload?.toolUseId ?? '';
+    if (call) count(ctx, call, request, at, id);
+    // One shell call can read several skills: each gets its own id, so a re-delivery counts none twice.
+    for (const read of reads) count(ctx, read, request, at, id && `${id}#${read.name}`);
 
     // Reconcile the request the call served and the request whose artifact was just written: a
     // subagent's header arrives with the `Agent` call, the session's own role with the artifact.
