@@ -18,7 +18,7 @@ runs:
     level: hard
 usage:
   tokens: 26 input · 1,842,250 cache read · 29,347 cache write · 7,545 output · 1,879,168 total
-  time: 21m 5s
+  time: 21m 45s
 ---
 
 # Implementation log
@@ -102,7 +102,7 @@ Red run, task 1 (tdd: independent, tests written by light-tester from G1.1–G1.
 - TD-2 tools/install.mjs — an `agents` key naming no kit agent (a typo) was ignored silently — no goal covered it — status: resolved (a53b498; named in `report.warnings` and the CLI, not counted, test TD-2)
 - TD-3 tests/models.test.mjs "agents carry no model and no level…" — installed without `home`, so it read the real `~/.light-kit/models.json` — test predates the user layer — status: resolved (a53b498; temp home)
 - TD-4 skill + docs/model-routing.md — the "documented order, not yet verified" sentence was unasserted prose (R-017) — added beyond the goals — status: resolved (a53b498; test TD-4, shown failing with the sentence removed from the docs)
-- TD-5 other test files (init, kit, install, uninstall…) still call `install()` without `home`, so they read the real `~/.light-kit/models.json` — broad mechanical change across files this request does not own — status: deferred (no test is affected today: `npm test` passes 358/0/1 with HOME set to a folder whose models.json gives every agent a model and `max` effort; follow-up: pass `home` in every test `install()` call, or make the suite set a temp HOME)
+- TD-5 other test files (init, kit, install, uninstall…) still call `install()` without `home`, so they read the real `~/.light-kit/models.json` — broad mechanical change across files this request does not own — status: deferred (no test is affected today: `npm test` passes 358/0/1 with HOME set to a folder whose models.json gives every agent a model and `max` effort; follow-up (F-1.5, orchestrator): a shared test helper that always passes a temp home)
 - TD-6 per-call `effort` over an agent file's `effort` — unverified; the skill and docs say so — status: deferred (task 5 live spike needs the user's go-ahead)
 ## Decisions and deviations
 - Task 1: tester's tests used unchanged (none was wrong). All six goals went green in one code change (agentSettings + claude frontmatter are one small unit) rather than one goal at a time; every goal was red before it.
@@ -160,6 +160,8 @@ Round 1 of 1. Decisions marked (orchestrator) were decided by the orchestrator.
 | F-4.1 (security nit, orchestrator: skip unsafe keys) | `mergeModels` and `agentSettings` skip `__proto__`, `constructor` and `prototype` keys (`UNSAFE_KEYS`, tools/build.mjs) | F-4.1 in tests/models.test.mjs: a parsed `__proto__` key set the merged object's prototype (red), now ignored | ebf32e6 |
 | F-1.6 (nit, orchestrator) | `agentSettings(config, client, known)` returns `unknown` names and keeps them out of `agents`; install takes its warnings and count from it instead of re-reading the map | F-1.6 (red: no `unknown`); G1.1 expectation gains `unknown: []` | ebf32e6 |
 | F-4.2 (security nit, orchestrator) | install warnings and `rejected (not written)` lines print agent names with `JSON.stringify` | F-4.2: CLI run with a name holding ESC (code 27); red: raw ESC printed | ebf32e6 |
-| F-1.2 (should-fix, orchestrator) | Skill §4 and docs/model-routing.md: the agent's model is read from the `model:` line of its installed `.claude/agents/<agent>.md` (project, then user home); none or unreadable → pass the tier's `minModel` (S6, same sentence in both, R-012) | S6 added to `SENTENCES`: G4.1/G4.6 checks both files (red, then green) | COMMIT2 |
-| F-1.4 (nit, orchestrator) | Same places: models compare by the family name their id contains (haiku < sonnet < opus); unknown family → pass the tier's `minModel` (S7) | S7 added to `SENTENCES` (red, then green) | COMMIT2 |
-| F-1.3 (nit, orchestrator) | kit/agents/light-orchestrator.md step 3 cites S2 verbatim after the routing sentence | G4.4 asserts S2 right after "a model only when it is stronger (`light-model-routing` skill)." (red, then green) | COMMIT2 |
+| F-1.2 (should-fix, orchestrator) | Skill §4 and docs/model-routing.md: the agent's model is read from the `model:` line of its installed `.claude/agents/<agent>.md` (project, then user home); none or unreadable → pass the tier's `minModel` (S6, same sentence in both, R-012) | S6 added to `SENTENCES`: G4.1/G4.6 checks both files (red, then green) | 6ffe15f |
+| F-1.4 (nit, orchestrator) | Same places: models compare by the family name their id contains (haiku < sonnet < opus); unknown family → pass the tier's `minModel` (S7) | S7 added to `SENTENCES` (red, then green) | 6ffe15f |
+| F-1.3 (nit, orchestrator) | kit/agents/light-orchestrator.md step 3 cites S2 verbatim after the routing sentence | G4.4 asserts S2 right after "a model only when it is stronger (`light-model-routing` skill)." (red, then green) | 6ffe15f |
+| F-1.5 (orchestrator) | No code; TD-5 stays deferred, follow-up named: a shared test helper that always passes a temp home | — | COMMIT3 |
+| F-1.1 / V-1 (should-fix, orchestrator: seed < user < project; project seed without `claude.agents`) | **Not fixed — blocked, returned to the orchestrator.** With the seed written without `agents`, a project's own file looks the same after a fresh install as an older one: (a) seed defaults only when the project has no file → a reinstall drops every seeded model (AC1 lost on the second install); (b) seed defaults always as the lowest layer → an existing string-tier or empty-`agents` project gets the defaults without opting in, contradicting AC3/AC4 (G2.4, G3.4, the `agents: {}` case) and the "existing users opt in by copying" constraint. Either way an acceptance criterion changes, which needs the user. Fixture revert of G2.2/G2.3/G2.7 not done for the same reason. | — | — |
