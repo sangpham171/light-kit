@@ -7,5 +7,5 @@ A command skill counts when it is run; a workflow step that does the same work c
 
 | Request | A: light-orchestrator | A: light-tech-lead |
 |---|---:|---:|
-| 066-runs-model-effort | 2 | 1 |
-| **Total** | 2 | 1 |
+| 066-runs-model-effort | 2 | 2 |
+| **Total** | 2 | 2 |
