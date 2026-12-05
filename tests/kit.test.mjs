@@ -31,7 +31,7 @@ const EVIDENCE_DONE = 'A request is never set to `state: done` while an evidence
 
 // Canonical test-first sentences (R-012), request 060.
 const TDD_USE = "Build each plan task test-first with the `light-tdd` skill when `TDD` under `## Testing policy` in `.light-kit/project-profile.md` is `on` or missing; with `off`, write or update tests alongside the code.";
-const TDD_GOALS = "For each task give its `goals:` (observable behaviours, each traced to an acceptance criterion), or `tdd: n/a — <kind>` (docs, config, prose-instruction or spike) when no test can check its behaviour.";
+const TDD_GOALS = "For each task give its `goals:` (observable behaviours, each traced to an acceptance criterion), and add `tdd: n/a — <kind>` (docs, config, prose-instruction or spike) when no test can check its behaviour.";
 const TDD_MODES = "By the task's `level`: easy — write the code and its tests, then run the new tests once with the source change set aside, and each must fail; medium — write all the task's tests and run them once, each must fail for the expected reason, then write the code and rerun until they pass; hard — as medium, then make the tests pass one goal at a time.";
 const TDD_USEFUL = "A useful test names the goal it proves, checks an observable result through the public interface, and was seen failing; one test per goal, a table of cases for input variations, no coverage target.";
 const TDD_KISS = "Write only the code the failing tests require: no option, layer or setting that no goal needs; refactor only while the tests pass.";
@@ -39,7 +39,7 @@ const TDD_FROZEN = "Once a test has been seen failing, change it only when its g
 const TDD_RED_HEADER = '| Task | Test | Goal | Failure reason |';
 const TDD_GOAL_HEADER = '| Task | Goal | Test or check | Result |';
 const TDD_REVIEW_FIX = "With `TDD` on, a finding about behaviour is fixed test-first: first a test that fails because of the finding, then the fix.";
-const TDD_REVIEW_CHECK = "With `TDD` on: every goal has a red line and a passing goal check, no code exists that no goal requires, and no test changed after its red run without a logged goal change.";
+const TDD_REVIEW_CHECK = "With `TDD` on: every goal of a task not marked `tdd: n/a` has a red line, every goal has a passing goal check, no code exists that no goal requires, and no test changed after its red run without a logged goal change.";
 
 test('test-first sentences are written verbatim in every file that carries them', () => {
   const dir = mkdtempSync(join(tmpdir(), 'lk-tdd-'));
