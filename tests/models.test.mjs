@@ -59,7 +59,10 @@ const S1 = 'Each agent keeps the model set for it in `models.json`; a tier sets 
 const S2 = 'An agent marked `fixed` never has its effort lowered by a tier.';
 const S3 = 'Escalate one step at a time: effort first (low, medium, high, xhigh), then the model; use `max` only on the last retry. Never go down on a retry.';
 const S4 = 'A tier written as a plain string is that tier\'s model, as before: pass it when the agent has no model of its own, otherwise only when it is stronger.';
-const SENTENCES = { S1, S2, S3, S4, S5: 'Changes take effect after a reinstall, in a new session.' };
+// Review round 1 (064): F-1.2 where the agent's model is read, F-1.4 how two models compare.
+const S6 = 'To compare, read the agent\'s model from the `model:` line of its installed agent file (`.claude/agents/<agent>.md` in the project, then in the user\'s home); when it has none or the file cannot be read, pass the tier\'s `minModel`.';
+const S7 = 'Compare models by the family name their id contains (haiku < sonnet < opus); when a family is unknown, pass the tier\'s `minModel`.';
+const SENTENCES = { S1, S2, S3, S4, S5: 'Changes take effect after a reinstall, in a new session.', S6, S7 };
 const doc = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 test('the routing skill, plan template, tech-lead and orchestrator describe per-task routing', () => {
@@ -108,6 +111,7 @@ test('G4.3 the routing skill description names effort and the agent\'s own model
 test('G4.4 the orchestrator passes the rated effort and a model only when stronger', () => {
   const orch = doc('kit/agents/light-orchestrator.md');
   assert.ok(orch.includes("pass the effort of that step's or task's rating and a model only when it is stronger (`light-model-routing` skill)"));
+  assert.ok(orch.includes("a model only when it is stronger (`light-model-routing` skill). " + S2), 'F-1.3: the fixed exception (S2) beside the routing line');
   assert.ok(!orch.includes('same agent can run on a different model for each task'));
   assert.ok(orch.includes('invoke the **light-brainstormer** agent at the effort rated for the understand step'));
   assert.ok(!orch.includes('on the model rated for the understand step'));

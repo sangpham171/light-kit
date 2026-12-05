@@ -4,6 +4,8 @@ Spend effort where the work is hard and save it where it is not, without lowerin
 
 Each agent keeps the model set for it in `models.json`; a tier sets the effort, and a model is passed only when the tier's `minModel` or an escalation is stronger than the agent's model (haiku < sonnet < opus). Never pass a weaker model.
 
+To compare, read the agent's model from the `model:` line of its installed agent file (`.claude/agents/<agent>.md` in the project, then in the user's home); when it has none or the file cannot be read, pass the tier's `minModel`. Compare models by the family name their id contains (haiku < sonnet < opus); when a family is unknown, pass the tier's `minModel`.
+
 An agent marked `fixed` never has its effort lowered by a tier.
 
 Escalate one step at a time: effort first (low, medium, high, xhigh), then the model; use `max` only on the last retry. Never go down on a retry.
