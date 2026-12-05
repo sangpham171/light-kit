@@ -7,6 +7,7 @@
 ## Conventions (structure, naming, style, commit and branch rules)
 ## Constraints (compliance, performance, hosting, team rules)
 ## Testing policy
+TDD: on               <!-- on = build each plan task test-first with the light-tdd skill; off = write or update tests alongside the code. Missing means on -->
 ## Rules
 Promotion threshold: 3   <!-- violations that promote a `pending` rule to `confirmed`; integer >= 1. Default 3. -->
 ## Output style

@@ -20,6 +20,7 @@
 - Preserve the shared safety hooks and generated-client behavior.
 
 ## Testing policy
+TDD: on
 - Run the focused Node test file for a local change, then `npm test` when practical.
 
 ## Version bumps (this repository only)
