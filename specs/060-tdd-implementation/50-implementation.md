@@ -7,8 +7,8 @@ runs:
     thinking: unknown
     level: medium
 usage:
-  tokens: 34 input · 1,972,304 cache read · 27,889 cache write · 14,455 output · 2,014,682 total
-  time: 5m 58s
+  tokens: 48 input · 2,944,313 cache read · 39,771 cache write · 19,838 output · 3,003,970 total
+  time: 8m 4s
 ---
 
 # Implementation log
@@ -49,7 +49,8 @@ usage:
 | 5 | suite | `npm test` 301 pass | pass |
 
 ## Technical debt
-None. No code was added outside the skill text, templates, docs and tests; the carrier test grew by one constant per sentence, matching the 056/059 pattern.
+- TD-1 process — the brainstorm's recommended trial run (token cost and speed of the modes on a real request) was not done before this request — the user chose to go straight to a request — status: deferred (measure on the next requests with code tasks via `usage-report.mjs`)
+- No other debt: only skill text, templates, docs and tests changed; the carrier test grew by one constant per sentence (056/059 pattern).
 ## Decisions and deviations
 - Task 1 absorbed the developer and `light-implement` sentence from task 3: the audit test fails on a skill no component references, so the skill and its first user must land together (plan updated).
 - Set-aside command fixed while running it: `git stash push -- <path>` refuses an untracked (new) file; the skill now says `--include-untracked`. Rule trigger, recorded at the rules step.
@@ -64,17 +65,17 @@ None. No code was added outside the skill text, templates, docs and tests; the c
 ## Review rounds
 ### Round 1 of 1
 Reviewer (light-reviewer) and tester (light-tester), merged.
-- F-1.1 [should-fix] kit/skills/light-tdd/SKILL.md:31 — `tdd: independent` cannot be triggered: not offered by the tech lead or plan template, no step calls light-tester first, the tester has no such duty (R-013) — suggested fix: wire it through tech lead, plan template, orchestrator, implement and tester — status: open
-- F-1.2 [should-fix] kit/skills/light-tdd/SKILL.md:36 — the developer cannot "escalate the model tier" (only the caller picks the model); per-task or per-test cap unclear — suggested fix: stop and report to the orchestrator, which escalates per `light-model-routing` — status: open
-- F-1.3 [should-fix] kit/skills/light-tdd/SKILL.md:30 — a task adding a new file cannot reach a valid red run (missing import does not count; easy mode checks no reason) — suggested fix: stub the new file's interface first; expected reason at every level — status: open
-- F-1.4 [should-fix] kit/skills/light-review-checklist/SKILL.md:11 — "every goal has a red line" contradicts the `n/a` path — suggested fix: red line only for tasks not marked `tdd: n/a` — status: open
-- F-1.5 [nit] kit/skills/light-tdd/SKILL.md:9,14 — the skill speaks to the tech lead and tells the reader to use itself — suggested fix: "The plan gives each task…", "Applies when…" — status: open
-- F-1.6 [nit] kit/skills/light-tdd/SKILL.md:29 — set-aside fails when tests share the code's file — suggested fix: use the medium cycle there — status: open
-- F-1.7 [nit] kit/skills/light-tdd/SKILL.md:32 — "the task's test file" assumes one file — suggested fix: the profile's focused test command — status: open
-- F-1.8 [nit] kit/agents/light-tech-lead.md:15 — brainstorm default "split a task with too many goals" missing — suggested fix: add it — status: open
+- F-1.1 [should-fix] kit/skills/light-tdd/SKILL.md:31 — `tdd: independent` cannot be triggered: not offered by the tech lead or plan template, no step calls light-tester first, the tester has no such duty (R-013) — suggested fix: wire it through tech lead, plan template, orchestrator, implement and tester — status: fixed (8f3ca32)
+- F-1.2 [should-fix] kit/skills/light-tdd/SKILL.md:36 — the developer cannot "escalate the model tier" (only the caller picks the model); per-task or per-test cap unclear — suggested fix: stop and report to the orchestrator, which escalates per `light-model-routing` — status: fixed (e35a2ab)
+- F-1.3 [should-fix] kit/skills/light-tdd/SKILL.md:30 — a task adding a new file cannot reach a valid red run (missing import does not count; easy mode checks no reason) — suggested fix: stub the new file's interface first; expected reason at every level — status: fixed (e35a2ab)
+- F-1.4 [should-fix] kit/skills/light-review-checklist/SKILL.md:11 — "every goal has a red line" contradicts the `n/a` path — suggested fix: red line only for tasks not marked `tdd: n/a` — status: fixed (d5a1e28)
+- F-1.5 [nit] kit/skills/light-tdd/SKILL.md:9,14 — the skill speaks to the tech lead and tells the reader to use itself — suggested fix: "The plan gives each task…", "Applies when…" — status: fixed (e35a2ab)
+- F-1.6 [nit] kit/skills/light-tdd/SKILL.md:29 — set-aside fails when tests share the code's file — suggested fix: use the medium cycle there — status: fixed (e35a2ab)
+- F-1.7 [nit] kit/skills/light-tdd/SKILL.md:32 — "the task's test file" assumes one file — suggested fix: the profile's focused test command — status: fixed (e35a2ab)
+- F-1.8 [nit] kit/agents/light-tech-lead.md:15 — brainstorm default "split a task with too many goals" missing — suggested fix: add it — status: fixed (e35a2ab)
 - F-1.9 [nit] 50-implementation.md Technical debt — "None." while the trial run recommended by the brainstorm (cost and speed) was skipped — suggested fix: record it as deferred — status: open
-- F-1.10 [should-fix] (tester) same defect as F-1.3, seen as ERR_MODULE_NOT_FOUND in a throwaway repo — status: duplicate of F-1.3
-- F-1.11 [should-fix] (tester) same as F-1.1 — status: duplicate of F-1.1
-- F-1.12 [should-fix] (tester) an `n/a` task has no goals to check — suggested fix: `n/a` tasks still list `goals:` — status: open
-- F-1.13 [nit] (tester) kit/skills/light-tdd/SKILL.md:47 — redaction points to a file the developer is not told to read (R-013) — suggested fix: state the rule inline — status: open
+- F-1.10 [should-fix] (tester) same defect as F-1.3, seen as ERR_MODULE_NOT_FOUND in a throwaway repo — status: duplicate of F-1.3, fixed (e35a2ab)
+- F-1.11 [should-fix] (tester) same as F-1.1 — status: duplicate of F-1.1, fixed (8f3ca32)
+- F-1.12 [should-fix] (tester) an `n/a` task has no goals to check — suggested fix: `n/a` tasks still list `goals:` — status: fixed (d5a1e28)
+- F-1.13 [nit] (tester) kit/skills/light-tdd/SKILL.md:47 — redaction points to a file the developer is not told to read (R-013) — suggested fix: state the rule inline — status: fixed (e35a2ab)
 Verdict: changes requested
