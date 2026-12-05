@@ -10,16 +10,14 @@ import { loadKit, lint, build, CLIENT_NAMES } from '../tools/build.mjs';
 const tmp = () => mkdtempSync(join(tmpdir(), 'light-kit-models-'));
 const read = (d, p) => readFileSync(join(d, p), 'utf8');
 
-test('an empty models.json is seeded once and the user\'s table is never overwritten', () => {
-  const d = tmp();
-  install(d, CLIENT_NAMES);
-  const cfg = JSON.parse(read(d, '.light-kit/models.json'));
-  assert.deepEqual([cfg.easy, cfg.medium, cfg.hard], ['', '', '']);
-  assert.deepEqual(Object.keys(cfg.claude), ['easy', 'medium', 'hard']);
-  assert.deepEqual([cfg.claude.easy, cfg.claude.medium, cfg.claude.hard], ['sonnet', '', '']); // easy steps on a cheaper model; medium and hard keep the session's
-  writeFileSync(join(d, '.light-kit/models.json'), JSON.stringify({ easy: 'small', medium: 'mid', hard: 'big' }));
-  install(d, CLIENT_NAMES);
-  assert.deepEqual(JSON.parse(read(d, '.light-kit/models.json')), { easy: 'small', medium: 'mid', hard: 'big' });
+test('G3.4 an existing models.json is never overwritten and its string tiers still give no agent a model', () => {
+  const d = tmp(), h = tmp();
+  install(d, CLIENT_NAMES, { home: h });
+  const table = { easy: 'small', medium: 'mid', hard: 'big', claude: { easy: 'sonnet', medium: '', hard: 'c-big' } };
+  writeFileSync(join(d, '.light-kit/models.json'), JSON.stringify(table));
+  install(d, CLIENT_NAMES, { home: h });
+  assert.deepEqual(JSON.parse(read(d, '.light-kit/models.json')), table);
+  for (const a of loadKit().agents) assert.deepEqual(fmKeys(read(d, `.claude/agents/${a.meta.name}.md`)), ['name', 'description', 'tools'], a.meta.name);
   assert.ok(existsSync(join(d, '.light-kit/templates/models.json')));
 });
 
@@ -35,11 +33,14 @@ test('agents carry no model and no level, whatever the table says: routing happe
   assert.equal(install(d, CLIENT_NAMES).written.length, 0);
 });
 
-test('user level: the table lives in ~/.light-kit', () => {
+test('G3.2 user level: a fresh install seeds ~/.light-kit/models.json and the agents get its defaults', () => {
   const h = tmp();
-  install(h, ['claude'], { level: 'user' });
+  install(h, ['claude'], { level: 'user', hooks: false, home: h });
   assert.ok(existsSync(join(h, '.light-kit/models.json')));
-  assert.doesNotMatch(read(h, '.claude/agents/light-reviewer.md'), /^model:/m);
+  const fm = (n) => Object.fromEntries(fmEntries(read(h, `.claude/agents/${n}.md`)));
+  assert.deepEqual([fm('light-reviewer').model, fm('light-reviewer').effort], ['"opus"', '"high"']);
+  assert.deepEqual([fm('light-tester').model, fm('light-tester').effort], ['"sonnet"', '"medium"']);
+  assert.deepEqual(fmKeys(read(h, '.claude/agents/light-orchestrator.md')), ['name', 'description', 'tools']);
 });
 
 test('workflow steps carry no fixed level: difficulty is rated per request', () => {
@@ -239,23 +240,23 @@ test('G2.1 the project file wins per key over the user file; an absent or empty 
 test('G2.2 install reads the user file from the home it is given', () => {
   const unique = `home-only-${Date.now()}`; // a value the real home cannot hold
   const d = tmp(), h = tmp();
-  writeJson(h, '.light-kit/models.json', agentsCfg({ 'light-reviewer': { model: unique } }));
+  writeJson(h, '.light-kit/models.json', agentsCfg({ 'light-orchestrator': { model: unique } }));
   install(d, ['claude'], { hooks: false, home: h });
-  assert.equal(fmOf(d, 'light-reviewer').model, JSON.stringify(unique));
+  assert.equal(fmOf(d, 'light-orchestrator').model, JSON.stringify(unique));
   const d2 = tmp();
   install(d2, ['claude'], { hooks: false, home: tmp() });
-  assert.doesNotMatch(read(d2, '.claude/agents/light-reviewer.md'), new RegExp(unique));
+  assert.doesNotMatch(read(d2, '.claude/agents/light-orchestrator.md'), new RegExp(unique));
 });
 
 test('G2.3 the user level is read only from <home>/.light-kit/models.json', () => {
   const d = tmp(), h = tmp();
   for (const rel of ['models.json', '.claude/models.json', '.light-kit/templates/models.json'])
-    writeJson(h, rel, agentsCfg({ 'light-reviewer': { model: 'elsewhere' } }));
+    writeJson(h, rel, agentsCfg({ 'light-orchestrator': { model: 'elsewhere' } }));
   install(d, ['claude'], { hooks: false, home: h });
-  assert.equal(fmOf(d, 'light-reviewer').model, undefined);
-  writeJson(h, '.light-kit/models.json', agentsCfg({ 'light-reviewer': { model: 'right-place' } })); // control
+  assert.equal(fmOf(d, 'light-orchestrator').model, undefined);
+  writeJson(h, '.light-kit/models.json', agentsCfg({ 'light-orchestrator': { model: 'right-place' } })); // control
   install(d, ['claude'], { hooks: false, home: h });
-  assert.equal(fmOf(d, 'light-reviewer').model, '"right-place"');
+  assert.equal(fmOf(d, 'light-orchestrator').model, '"right-place"');
 });
 
 test('G2.3 at user level the table in the target home is the only layer', () => {
@@ -316,17 +317,46 @@ test('G2.6 a rejected value is listed in the report and printed by the CLI', () 
 
 test('G2.7 the CLI prints the agent count and the reinstall note only when an agent got a value', () => {
   const h = tmp();
-  writeJson(h, '.light-kit/models.json', agentsCfg({ 'light-reviewer': { model: 'opus', effort: 'high' }, 'light-tester': { model: 'sonnet' } }));
-  const fresh = tmp(); // fresh target: no .light-kit yet, the value comes from the user file
+  writeJson(h, '.light-kit/models.json', agentsCfg({ 'light-orchestrator': { model: 'opus', effort: 'high' } }));
+  const fresh = tmp(); // fresh target: no .light-kit yet; the seed's agents plus the one from the user file
   const out = cli(fresh, h);
   assert.ok(out.includes(S5), out);
-  assert.match(out, /models: 2 agents/);
+  assert.match(out, /models: 12 agents/);
   const existing = tmp(); // target with its own file
   writeJson(existing, '.light-kit/models.json', agentsCfg({ 'light-architect': { effort: 'medium' } }));
   const out2 = cli(existing, tmp());
   assert.ok(out2.includes(S5), out2);
   assert.match(out2, /models: 1 agent\b/);
-  const none = cli(tmp(), tmp());
+  const old = tmp(); // target whose own file has string tiers only
+  writeJson(old, '.light-kit/models.json', { easy: 'small', claude: { easy: 'sonnet' } });
+  const none = cli(old, tmp());
   assert.ok(!none.includes(S5), none);
   assert.doesNotMatch(none, /models: \d/);
+});
+
+// ---------- Task 3 (064): the seed ships the Round 4 defaults ----------
+const seedText = () => readFileSync(new URL('../kit/templates/models.json', import.meta.url), 'utf8');
+
+test('G3.1 a fresh project install gives the seeded agents their model and effort, and the rest none', () => {
+  const d = tmp();
+  const r = install(d, ['claude'], { hooks: false, home: tmp() });
+  assert.deepEqual([fmOf(d, 'light-reviewer').model, fmOf(d, 'light-reviewer').effort], ['"opus"', '"high"']);
+  assert.deepEqual([fmOf(d, 'light-tester').model, fmOf(d, 'light-tester').effort], ['"sonnet"', '"medium"']);
+  assert.deepEqual(fmKeys(read(d, '.claude/agents/light-orchestrator.md')), ['name', 'description', 'tools']);
+  assert.ok(r.models.agents > 0);
+});
+
+test('G3.3 the seed parses, names only kit agents and passes validation', async () => {
+  const seed = JSON.parse(seedText());
+  const agents = seed.claude.agents ?? {};
+  const names = new Set(loadKit().agents.map((a) => a.meta.name));
+  assert.ok(Object.keys(agents).length > 0, 'seed has no agents map');
+  for (const n of Object.keys(agents)) assert.ok(names.has(n), `unknown agent in seed: ${n}`);
+  const { agentSettings } = await buildMod();
+  const out = agentSettings(seed, 'claude');
+  assert.deepEqual(out.rejected, []);
+  assert.equal(Object.keys(out.agents).length, Object.keys(agents).length);
+  assert.deepEqual([seed.easy, seed.medium, seed.hard], ['', '', '']);
+  assert.deepEqual([seed.claude.easy, seed.claude.medium, seed.claude.hard], [{ effort: 'low' }, { effort: 'medium' }, { effort: 'high', minModel: 'opus' }]);
+  for (const c of ['codex', 'copilot', 'cursor']) assert.deepEqual(seed[c], { easy: '', medium: '', hard: '' }, c);
 });

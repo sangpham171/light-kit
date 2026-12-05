@@ -62,7 +62,7 @@ Files: S1–S4 in kit/skills/light-model-routing/SKILL.md and docs/model-routing
   - verify: `node --test tests/models.test.mjs`, then `npm test`
   - commit: `feat(install): generate agent model and effort from the nearest models.json`
 
-- [ ] 3. Seed ships the Round 4 defaults; init merge leaves `agents` opt-in — level: medium
+- [x] 3. Seed ships the Round 4 defaults; init merge leaves `agents` opt-in — level: medium
   - files: kit/templates/models.json; kit/init/merge.mjs; tests/models.test.mjs (12-23, 37-42); tests/init.test.mjs (107-116); tests/agent-model.test.mjs (20-24 → fresh install, no config written)
   - change: seed = today's top level + `claude: { easy: { effort: "low" }, medium: { effort: "medium" }, hard: { effort: "high", minModel: "opus" }, agents: { …Round 4 table, tester effort medium… } }`; codex/copilot/cursor unchanged. merge.mjs: `models.json` entry skips the `agents` key at any depth.
   - goals:

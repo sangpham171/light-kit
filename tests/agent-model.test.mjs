@@ -21,6 +21,12 @@ test('G1.6 the generated Claude Code light-tester carries model: "sonnet" when t
   assert.ok(lines.includes('model: "sonnet"'), lines.join('\n'));
 });
 
+test('G3.1 a fresh install writes no config of its own yet gives light-tester model: "sonnet" from the seed', () => {
+  const d = tmp();
+  install(d, ['claude'], { hooks: false, home: tmp() });
+  assert.match(frontmatter(readFileSync(join(d, `.claude/agents/${AGENT}.md`), 'utf8')), /^model: "sonnet"$/m);
+});
+
 // Live: spends a few thousand tokens and needs the `claude` CLI logged in. Agent files are read at
 // session start, so the check runs in a fresh `claude -p` session inside a fresh install.
 test('live: light-tester called with no model runs on a Sonnet model', {

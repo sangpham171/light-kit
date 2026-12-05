@@ -122,6 +122,22 @@ test('an update adds missing keys and modes to the JSON documents, keeping value
   assert.ok(report.files.flatMap((f) => f.addedKeys).some((k) => k.startsWith('hooks.')));
 });
 
+test('G3.5 an update never adds the agents map to models.json, and keeps one the user has', async () => {
+  const dir = tmp();
+  install(dir, ['claude']);
+  const tpl = { easy: '', medium: '', hard: '', claude: { easy: { effort: 'low' }, agents: { 'light-reviewer': { model: 'opus' } } } };
+  const templates = templatesWith(dir, 'models.json', JSON.stringify(tpl));
+  write(dir, '.light-kit/models.json', '{"easy":"my-model"}\n');
+  await mergeProject(dir, { templates });
+  const added = JSON.parse(read(dir, '.light-kit/models.json'));
+  assert.equal(added.easy, 'my-model');
+  assert.deepEqual(added.claude, { easy: { effort: 'low' } }); // missing keys added (control), agents not
+  const own = { claude: { agents: { 'light-tester': { model: 'haiku' } } } };
+  write(dir, '.light-kit/models.json', JSON.stringify(own));
+  await mergeProject(dir, { templates });
+  assert.deepEqual(JSON.parse(read(dir, '.light-kit/models.json')).claude.agents, own.claude.agents);
+});
+
 test('a second update writes nothing', async () => {
   const dir = tmp();
   install(dir, ['claude']);
