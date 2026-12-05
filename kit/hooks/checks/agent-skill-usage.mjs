@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { activeRequests, currentRequest, listProjectDirs, listRequests } from '../lib/specs.mjs';
 import { runsOf } from '../lib/runs.mjs';
-import { findSecrets } from '../lib/secrets.mjs';
+import { blocksPrompt } from './redact-prompt-secrets.mjs';
 import { JSON_FILE, MD_FILE, NO_REQUEST, callOf, readStats, reconcileAgents, recordCall, renderTable, saveRequestStats, saveStats, saveText } from '../lib/usage-stats.mjs';
 
 // How often each agent and skill ran, per request. One count per agent or skill call, against the
@@ -26,11 +26,12 @@ const SPEC_REF = /specs\/([A-Za-z0-9][\w.-]*)/g;
 // A command the user typed: `/light-<skill>` opening the prompt, or the tag a client writes when it
 // expands the command. A mention inside a sentence is not a run.
 const TYPED_COMMAND = /^\s*\/(light-[a-z0-9-]+)(?=\s|$)/;
-const EXPANDED_COMMAND = /<command-name>\/?(light-[a-z0-9-]+)<\/command-name>/;
+const EXPANDED_COMMAND = /^\s*(?:<command-message>[^<]*<\/command-message>\s*)?<command-name>\/?(light-[a-z0-9-]+)<\/command-name>/;
 const SKILL_DIRS = ['.claude', '.github', '.copilot', '.agents'];
 // A shell read of an installed skill file: the path anywhere in a segment run by a reading command.
-const SHELL_SKILL_FILE = /\.(?:claude|github|copilot|agents)\/skills\/(light-[a-z0-9-]+)\/SKILL\.md\b/gi;
-const READERS = new Set(['cat', 'sed', 'head', 'tail', 'less', 'more', 'bat', 'nl', 'awk', 'grep', 'rg', 'view']);
+const SHELL_SKILL_FILE = /\.(?:claude|github|copilot|agents)\/skills\/(light-[a-z0-9-]+)\/SKILL\.md(?![\w.~-])/g;
+// Commands that show a file's text. A search (`grep`, `rg`) finds a phrase; it does not apply the skill.
+const READERS = new Set(['cat', 'sed', 'head', 'tail', 'less', 'more', 'bat', 'nl', 'awk', 'view']);
 
 // Same working-request rule as `tool-log`: a statusless folder is a leftover, not a request.
 const workingRequest = (ctx) => currentRequest(
@@ -117,14 +118,14 @@ const skillRead = (ctx) => {
 
 // The skill a prompt runs, when the name is an installed skill (project or user level) and the
 // prompt reaches the agent: a prompt the secret check blocks never runs its command.
+const installed = (ctx, name) => [...new Set([ctx.root, ctx.scope, ctx.kitHome, homedir()].filter(Boolean))]
+  .some((home) => SKILL_DIRS.some((dir) => existsSync(join(home, dir, 'skills', name, 'SKILL.md'))));
+
 const promptCommand = (ctx, cfg) => {
   const prompt = typeof ctx.prompt === 'string' ? ctx.prompt : '';
   const name = (prompt.match(TYPED_COMMAND) ?? prompt.match(EXPANDED_COMMAND))?.[1];
-  if (!name) return null;
-  if (cfg?.modes?.['redact-prompt-secrets'] !== 'off' && findSecrets(prompt, cfg?.extraSecretPatterns ?? []).length) return null;
-  const homes = [...new Set([ctx.root, ctx.scope, ctx.kitHome, homedir()].filter(Boolean))];
-  const installed = homes.some((home) => SKILL_DIRS.some((dir) => existsSync(join(home, dir, 'skills', name, 'SKILL.md'))));
-  return installed ? { kind: 'skill', name } : null;
+  if (!name || blocksPrompt(ctx, cfg)) return null;
+  return installed(ctx, name) ? { kind: 'skill', name } : null;
 };
 
 // The skills a shell command reads, each once. A segment counts when its command word is a reader
@@ -137,10 +138,10 @@ const shellReads = (ctx) => {
     while (words.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(words[0]) || words[0] === 'sudo')) words.shift();
     const command = (words[0] ?? '').split('/').pop();
     if (!READERS.has(command)) continue;
-    if (command === 'sed' && words.some((w) => /^-[a-zA-Z]*i/.test(w) || w === '--in-place')) continue;
-    for (const match of words.join(' ').matchAll(SHELL_SKILL_FILE)) names.add(match[1].toLowerCase());
+    if (command === 'sed' && words.some((w) => /^-[a-zA-Z]*i/.test(w) || w.startsWith('--in-place'))) continue;
+    for (const match of words.join(' ').matchAll(SHELL_SKILL_FILE)) names.add(match[1]);
   }
-  return [...names].map((name) => ({ kind: 'skill', name }));
+  return [...names].filter((name) => installed(ctx, name)).map((name) => ({ kind: 'skill', name }));
 };
 
 const artifactFiles = (home, name) => {
