@@ -1,0 +1,29 @@
+$ HOME=<tmp>/hu1 (~/.light-kit/models.json: tester haiku/low, orchestrator opus) node tools/install.mjs <tmp>/u1 --clients claude --no-hooks   # fresh project
+level: project
+clients: claude (from --clients)
+written: 69, unchanged: 0, skipped: 0
+models: 12 agents got a model or effort from models.json. Changes take effect after a reinstall, in a new session.
+next: open your AI client and run the `light-init` skill.
+exit=0
+--- light-tester (user file said haiku/low; seed wins)
+---
+name: light-tester
+description: "Designs and runs verification: test cases from acceptance criteria, regression checks and exploratory testing."
+tools: Read, Grep, Glob, Write, Edit, Bash
+model: "sonnet"
+effort: "medium"
+
+$ HOME=<tmp>/hu2 (tester haiku/low) node tools/install.mjs <tmp>/u2 ...   # project has string-tier models.json, no agents
+level: project
+clients: claude (from --clients)
+written: 68, unchanged: 1, skipped: 0
+models: 1 agent got a model or effort from models.json. Changes take effect after a reinstall, in a new session.
+next: open your AI client and run the `light-init` skill.
+exit=0
+--- light-tester (user layer applies)
+---
+name: light-tester
+description: "Designs and runs verification: test cases from acceptance criteria, regression checks and exploratory testing."
+tools: Read, Grep, Glob, Write, Edit, Bash
+model: "haiku"
+effort: "low"

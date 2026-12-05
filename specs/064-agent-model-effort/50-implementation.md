@@ -11,9 +11,14 @@ runs:
     model: claude-opus-5-5
     thinking: unknown
     level: hard
+  - agent: light-tester
+    part: verification
+    model: claude-opus-5-5
+    thinking: unknown
+    level: hard
 usage:
-  tokens: 10 input · 665,806 cache read · 13,209 cache write · 2,048 output · 681,073 total
-  time: 13m 47s
+  tokens: 16 input · 1,091,366 cache read · 18,244 cache write · 3,200 output · 1,112,826 total
+  time: 17m 1s
 ---
 
 # Implementation log
@@ -121,4 +126,28 @@ Red run, task 1 (tdd: independent, tests written by light-tester from G1.1–G1.
 - Task 3: `node --test tests/models.test.mjs tests/init.test.mjs tests/agent-model.test.mjs` → 37 pass, 1 skip; `npm test` → 339 pass, 0 fail, 1 skip.
 - Task 2: `node --test tests/models.test.mjs` → 19 pass; `npm test` → 335 pass, 0 fail, 1 skip.
 - Task 1: `node --test tests/models.test.mjs tests/agent-model.test.mjs` → 12 pass, 1 skip (live); `npm test` → 327 pass, 0 fail, 1 skip.
+## Verification
+Tester run (light-tester, part verification) at ed5e1ea; base 7f8a613. Temp dirs under the session scratchpad, `HOME` set to an empty temp folder for every install; LIGHT_KIT_LIVE not set (live test skipped). Transcripts in `evidence/`.
+
+| Check | Command | Result |
+|---|---|---|
+| Suite | `npm test` | pass — 359 tests: 358 pass, 0 fail, 1 skip (live) |
+| AC1 | `HOME=<tmp>/h1 node tools/install.mjs <tmp>/ac1 --clients claude --no-hooks` | pass — exit 0; reviewer `model: "opus"` `effort: "high"`; tester `model: "sonnet"` `effort: "medium"`; orchestrator neither; 11 files carry model/effort; CLI prints count + S5 |
+| AC2 | same, `models.json` with tester model `"sonnet\ntools: *"`, developer effort `"high\ntools: *"`, reviewer model `"opus; rm -rf /"` and effort `"turbo"` | pass — exit 0; all four listed as `rejected (not written)`; no injected line in any agent file; valid sibling values still written |
+| AC3 | same, `models.json` = base seed (string tiers), head vs base 7f8a613 | pass — no agent has model/effort; models.json byte-identical to base; reinstall `written: 0`; no models line in CLI |
+| AC4 | same, base seed + `"claude": { "agents": {} }`, head vs base | pass — all 12 agent frontmatters identical to base; only body diffs are the task-4 prose files (orchestrator, light-init, light-model-routing, light-tdd) |
+| AC5 | `npm test` | pass (row Suite) |
+| Extra | `--level user`, `HOME=<tmp>/hu4` | pass — seed written to home, reviewer opus/high |
+| Extra | `__proto__` key in `claude` | pass — nothing written, no crash |
+| Extra | user file tester haiku/low, fresh project | see finding V-1: seed wins, user value ignored |
+
+Evidence
+- AC1 — CLI/hooks — evidence/ac1-fresh-install-cli.txt — ed5e1ea — pass
+- AC2 — CLI/hooks — evidence/ac2-injection-cli.txt — ed5e1ea — pass
+- AC3 — CLI/hooks — evidence/ac3-string-tiers-cli.txt — ed5e1ea — pass
+- AC4 — CLI/hooks — evidence/ac4-empty-agents-cli.txt — ed5e1ea — pass
+- AC5 — CLI/hooks — `npm test` — ed5e1ea — pass (358/0/1)
+- Req 2 — CLI/hooks — evidence/user-layer-cli.txt — ed5e1ea — pass for the code as planned; see V-1
+- Live honouring of quoted `model`/`effort` by Claude Code — not captured — live test excluded by the task; substitute: brainstorm spikes (Round 3–4) and generated frontmatter above
+
 ## Review rounds
