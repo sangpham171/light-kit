@@ -34,5 +34,6 @@ is the source of truth. Safe to delete.
 | 057-evidence-failure-loop | 0 | 2 | 4 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 058-usage-calls-and-report | 0 | 0 | 6 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 059-smaller-context-per-call | 0 | 0 | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 060-tdd-implementation | 0 | 0 | 4 | 1 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | (no request) | 1 | 0 | 0 | 2 | 0 | 0 | 1 | 0 | 1 | 4 | 1 | 0 | 1 | 0 | 1 |
-| **All requests** | 1 | 26 | 96 | 28 | 25 | 13 | 8 | 1 | 1 | 4 | 2 | 1 | 1 | 1 | 1 |
+| **All requests** | 1 | 26 | 100 | 29 | 25 | 14 | 11 | 1 | 1 | 4 | 2 | 1 | 1 | 1 | 1 |

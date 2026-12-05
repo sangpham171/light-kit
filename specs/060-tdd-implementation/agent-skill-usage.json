@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "requests": {
+    "060-tdd-implementation": {
+      "first": "2026-12-05T09:30:40.593Z",
+      "last": "2026-12-05T09:48:42.117Z",
+      "agents": {
+        "light-orchestrator": 4,
+        "light-reviewer": 1,
+        "light-tester": 3,
+        "light-tech-writer": 1
+      },
+      "skills": {}
+    }
+  }
+}

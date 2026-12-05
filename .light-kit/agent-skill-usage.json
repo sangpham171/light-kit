@@ -58,7 +58,12 @@
     "repl_e0d170b8-83a0-4963-828a-507eae2e367a",
     "repl_28e8d969-edb6-4f3e-bd65-c3a14f060a98",
     "repl_cbe3141e-2ad4-4e5e-9eee-67ed8bdf7e7a",
-    "repl_3dd4307e-e8ea-46e2-b6cc-2d131a4e4843"
+    "repl_3dd4307e-e8ea-46e2-b6cc-2d131a4e4843",
+    "repl_f2bec072-8c28-4559-aa87-defbe013a4a1",
+    "repl_b9aa821c-ada7-4cbc-8323-9c5f20943f1a",
+    "repl_f801958c-b227-49fc-9bcf-28871bc366d8",
+    "repl_f543d13d-acf9-46ac-91c3-cc1f33f5bf78",
+    "repl_219f20a9-bb47-45eb-9f20-0e245741b2f5"
   ],
   "requests": {
     "(no request)": {
@@ -383,6 +388,17 @@
       "agents": {
         "light-orchestrator": 5,
         "light-reviewer": 1
+      },
+      "skills": {}
+    },
+    "060-tdd-implementation": {
+      "first": "2026-12-05T09:30:40.593Z",
+      "last": "2026-12-05T09:48:42.117Z",
+      "agents": {
+        "light-orchestrator": 4,
+        "light-reviewer": 1,
+        "light-tester": 3,
+        "light-tech-writer": 1
       },
       "skills": {}
     }
