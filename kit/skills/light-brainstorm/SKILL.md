@@ -80,7 +80,7 @@ The map holds:
 - **Open questions** — only those that change the decision, each with a proposed default.
 - **Next step** — the step you recommend (a spike, a question to the user, or a request) and why.
 
-If a request folder is active, add one bullet under `### References` in its `00-request.md` (add the section if it is missing), only if the line is not already there: `- Brainstorm: brainstorms/...`, with the path from the repository root or the workspace root for a cross-project idea. Do not copy the map into `specs/`. Otherwise give the path and offer to open a request with `light-request`. Keep the reply to the path and the few decisions that need the user.
+If a request folder is active, add one bullet under `### References` in its `00-request.md` (add the section if it is missing), only if the line is not already there: `- Brainstorm: brainstorms/...`, with the path from the repository root or the workspace root for a cross-project idea. Do not copy the map into `specs/`. In a fork (no orchestrator), add the `00-request.md` reference line yourself as the skill says: it is the only specs edit allowed. Otherwise give the path and offer to open a request with `light-request`. Keep the reply to the path and the few decisions that need the user.
 
 ## Rules
 - When the `light-brainstorm` skill text is already your task, do not read its `SKILL.md` again.
