@@ -51,3 +51,12 @@ stored. Safe to delete.
 | 2026-12-05T21:00:48Z | claude | Bash | shell | cat '/Users/light/.claude/projects/-Users-light-Documents-code-light-kit'/'1973838a-d9df-4c23-a758-fddaa1e52864'/subagents/agent-ab6ff7050876638ae.meta.json; echo; grep -o '.\{150\}"model":"claude-opu |
 | 2026-12-05T21:00:56Z | claude | Bash | shell | rm -r /Users/light/.claude/skills/lk-fork-test; diff '/private/tmp/claude-501/s/893289244480/scratchpad'/usage.md.bak .light-kit/agent-skill-usage.md && echo md-same; grep -c lk-fork-test .light-kit/a |
 | 2026-12-05T21:00:56Z | claude | Edit | write | brainstorms/2026-12-05-skill-slash-subagent.md |
+| 2026-12-05T21:02:16Z | claude | Skill | other | - |
+| 2026-12-05T21:02:19Z | claude | Bash | shell | cat ~/.claude/agents/light-orchestrator.md |
+| 2026-12-05T21:02:19Z | claude | Bash | shell | cat .light-kit/project-profile.md |
+| 2026-12-05T21:02:19Z | claude | Bash | shell | ls ~/.light-kit/workflows; cat specs/064-agent-model-effort/status.md; git status --short; git log --oneline -3 main |
+| 2026-12-05T21:02:20Z | claude | Bash | shell | node .light-kit/hooks/rules-index.mjs 2>/dev/null \|\| node ~/.light-kit/hooks/rules-index.mjs |
+| 2026-12-05T21:02:24Z | claude | Bash | shell | cat ~/.light-kit/workflows/standard.md |
+| 2026-12-05T21:02:24Z | claude | Bash | shell | sed -n 1,80p ~/.claude/skills/light-model-routing/SKILL.md |
+| 2026-12-05T21:02:24Z | claude | Bash | shell | ls specs/064-agent-model-effort; sed -n 1,40p specs/064-agent-model-effort/10-understanding.md |
+| 2026-12-05T21:02:24Z | claude | Bash | shell | wc -l kit/hooks/checks/agent-skill-usage.mjs tests/agent-skill-usage.test.mjs tests/kit.test.mjs tests/models.test.mjs; grep -n "^export\\|^function\\|^const\\|meta.json\\|subagents\\|transcript" kit/ |
