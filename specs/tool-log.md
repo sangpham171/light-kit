@@ -12,3 +12,15 @@ stored. Safe to delete.
 | 2026-12-05T10:18:26Z | claude | Bash | shell | git status --short |
 | 2026-12-05T10:18:29Z | claude | Bash | shell | git add .light-kit/agent-skill-usage.json .light-kit/agent-skill-usage.md .light-kit/usage.json specs/060-tdd-implementation/tool-log.md specs/061-brainstorm-reuse/agent-skill-usage.json specs/061-bra |
 | 2026-12-05T10:18:29Z | claude | Bash | shell | git log --oneline 01e682a..HEAD |
+| 2026-12-05T10:23:52Z | claude | Read | read | .light-kit/agent-skill-usage.json |
+| 2026-12-05T10:23:55Z | claude | Bash | shell | ls .light-kit/hooks/ ; ls brainstorms/ ; git rev-parse HEAD; grep -n -A5 "## Brainstorm" .light-kit/project-profile.md; node .light-kit/hooks/rules-index.mjs \| head -50 |
+| 2026-12-05T10:24:01Z | claude | Read | read | .light-kit/agent-skill-usage.json |
+| 2026-12-05T10:24:01Z | claude | Bash | shell | ls ~/.light-kit/hooks/; grep -rln "agent-skill-usage" ~/.light-kit/hooks/ hooks/ src/ 2>/dev/null \| head; ls |
+| 2026-12-05T10:24:04Z | claude | Bash | shell | grep -rln "agent-skill-usage" kit tools tests \| head -30; wc -l kit/hooks/checks/agent-skill-usage.mjs kit/hooks/lib/usage-stats.mjs kit/hooks/record-usage.mjs 2>/dev/null |
+| 2026-12-05T10:24:04Z | claude | Read | read | kit/hooks/checks/agent-skill-usage.mjs |
+| 2026-12-05T10:24:04Z | claude | Read | read | kit/hooks/lib/usage-stats.mjs |
+| 2026-12-05T10:24:20Z | claude | Bash | shell | ls kit kit/skills kit/agents 2>/dev/null \| head -80; echo ---; grep -n -i "light-plan\\|light-review\b\\|light-implement\\|light-review " kit/skills/light-request/SKILL.md kit/agents/light-orchestrat |
+| 2026-12-05T10:24:27Z | claude | Bash | shell | cat kit/workflows/standard.md; echo ---REQ; grep -n -i "skill\\|workflow\\|step" kit/skills/light-request/SKILL.md \| head -40; echo ---ORCH; sed -n 1,40p kit/agents/light-orchestrator.md; echo ---TL; |
+| 2026-12-05T10:24:41Z | claude | Bash | shell | grep -c "light-brainstorm" .light-kit/agent-skill-usage.json; grep -n "prompt" kit/hooks/run.mjs \| head -20; grep -rn "ctx.prompt\\|payload.prompt\\|\.prompt\b" kit/hooks/lib/*.mjs kit/hooks/checks/* |
+| 2026-12-05T10:24:45Z | claude | Bash | shell | cat ~/.light-kit/templates/brainstorm.md \| head -60; grep -n "view\\|read_file" kit/hooks/lib/normalize.mjs \| head |
+| 2026-12-05T10:25:27Z | claude | Write | write | brainstorms/2026-12-05-skill-usage-undercount.md |
