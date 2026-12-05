@@ -408,3 +408,60 @@ test('the project that contains the working folder wins a shared slug', () => {
   assert.deepEqual(statsOf(d).requests['001-x'].agents, { 'light-reviewer': 1 });
   assert.equal(existsSync(join(proj, '.light-kit/agent-skill-usage.json')), false);
 });
+
+
+// Request 062: a user-typed command runs a skill without any tool call.
+const prompt = (dir, text) => run(dir, { prompt: text, session_id: 's1' }, 'claude', 'prompt');
+const skillsOf = (dir, request = '001-x') => (existsSync(join(dir, '.light-kit/agent-skill-usage.json')) ? statsOf(dir).requests[request]?.skills : undefined);
+
+test('a prompt that runs a /light-<skill> command counts that skill', () => {
+  const d = project(); withSpec(d);
+  const res = prompt(d, '/light-plan 001-x');
+  assert.equal(res.stdout, '');
+  assert.deepEqual(skillsOf(d), { 'light-plan': 1 });
+});
+
+test('a client that sends the expanded command tag counts the skill', () => {
+  const d = project(); withSpec(d);
+  prompt(d, '<command-message>light-review</command-message>\n<command-name>/light-review</command-name>\n<command-args></command-args>');
+  assert.deepEqual(skillsOf(d), { 'light-review': 1 });
+});
+
+test('a command mentioned inside a sentence is not a run', () => {
+  const d = project(); withSpec(d);
+  prompt(d, 'please explain what /light-plan does');
+  assert.equal(skillsOf(d), undefined);
+  prompt(d, '/light-plan');
+  assert.deepEqual(skillsOf(d), { 'light-plan': 1 });
+});
+
+test('a command that names no installed skill counts nothing', () => {
+  const d = project(); withSpec(d);
+  prompt(d, '/light-not-a-skill-062 now');
+  assert.equal(skillsOf(d), undefined);
+  prompt(d, '/light-status');
+  assert.deepEqual(skillsOf(d), { 'light-status': 1 });
+});
+
+test('a command that names an active request is counted under it', () => {
+  const d = project(); withSpec(d, '001-x'); withSpec(d, '002-y');
+  prompt(d, '/light-implement specs/002-y');
+  assert.deepEqual(skillsOf(d, '002-y'), { 'light-implement': 1 });
+  assert.equal(skillsOf(d, '001-x'), undefined);
+});
+
+test('a prompt the secret check blocks is not counted', () => {
+  const d = project(); withSpec(d);
+  const res = prompt(d, '/light-plan with key\n-----BEGIN RSA ' + 'PRIVATE KEY-----\nabc');
+  assert.notEqual(res.status, 0);
+  assert.equal(skillsOf(d), undefined);
+  const off = project({ hooks: { 'redact-prompt-secrets': 'off' } }); withSpec(off);
+  prompt(off, '/light-plan with key\n-----BEGIN RSA ' + 'PRIVATE KEY-----\nabc');
+  assert.deepEqual(skillsOf(off), { 'light-plan': 1 });
+});
+
+test('a command run before any request is counted under (no request)', () => {
+  const d = project();
+  prompt(d, '/light-request add a page');
+  assert.deepEqual(statsOf(d).requests['(no request)'].skills, { 'light-request': 1 });
+});

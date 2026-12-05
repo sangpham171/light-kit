@@ -1,7 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { activeRequests, currentRequest, listProjectDirs, listRequests } from '../lib/specs.mjs';
 import { runsOf } from '../lib/runs.mjs';
+import { findSecrets } from '../lib/secrets.mjs';
 import { JSON_FILE, MD_FILE, NO_REQUEST, callOf, readStats, reconcileAgents, recordCall, renderTable, saveRequestStats, saveStats, saveText } from '../lib/usage-stats.mjs';
 
 // How often each agent and skill ran, per request. One count per agent or skill call, against the
@@ -20,6 +22,11 @@ import { JSON_FILE, MD_FILE, NO_REQUEST, callOf, readStats, reconcileAgents, rec
 const ARTIFACT = /(^|\/)specs\/([^/]+)\/(\d\d-[^/]+\.md)$/;
 const SKILL_FILE = /(^|\/)\.(?:claude|github|copilot|agents)\/skills\/(light-[a-z0-9-]+)\/SKILL\.md$/i;
 const SPEC_REF = /specs\/([A-Za-z0-9][\w.-]*)/g;
+// A command the user typed: `/light-<skill>` opening the prompt, or the tag a client writes when it
+// expands the command. A mention inside a sentence is not a run.
+const TYPED_COMMAND = /^\s*\/(light-[a-z0-9-]+)(?=\s|$)/;
+const EXPANDED_COMMAND = /<command-name>\/?(light-[a-z0-9-]+)<\/command-name>/;
+const SKILL_DIRS = ['.claude', '.github', '.copilot', '.agents'];
 
 // Same working-request rule as `tool-log`: a statusless folder is a leftover, not a request.
 const workingRequest = (ctx) => currentRequest(
@@ -104,6 +111,18 @@ const skillRead = (ctx) => {
   return null;
 };
 
+// The skill a prompt runs, when the name is an installed skill (project or user level) and the
+// prompt reaches the agent: a prompt the secret check blocks never runs its command.
+const promptCommand = (ctx, cfg) => {
+  const prompt = typeof ctx.prompt === 'string' ? ctx.prompt : '';
+  const name = (prompt.match(TYPED_COMMAND) ?? prompt.match(EXPANDED_COMMAND))?.[1];
+  if (!name) return null;
+  if (cfg?.modes?.['redact-prompt-secrets'] !== 'off' && findSecrets(prompt, cfg?.extraSecretPatterns ?? []).length) return null;
+  const homes = [...new Set([ctx.root, ctx.scope, ctx.kitHome, homedir()].filter(Boolean))];
+  const installed = homes.some((home) => SKILL_DIRS.some((dir) => existsSync(join(home, dir, 'skills', name, 'SKILL.md'))));
+  return installed ? { kind: 'skill', name } : null;
+};
+
 const artifactFiles = (home, name) => {
   try { return readdirSync(join(home, 'specs', name)).filter((f) => /^\d\d-[^/]+\.md$/.test(f)); } catch { return []; }
 };
@@ -117,6 +136,15 @@ const writeStats = (dir, stats) => {
   mkdirSync(dir, { recursive: true });
   saveStats(join(dir, JSON_FILE), stats);
   saveText(join(dir, MD_FILE), renderTable(stats));
+};
+
+const count = (ctx, call, request, at, id) => {
+  const dir = statsDir(ctx, request);
+  if (!dir) return;
+  const stats = readStats(join(dir, JSON_FILE));
+  if (!recordCall(stats, { ...call, request: request?.name ?? NO_REQUEST, at, id })) return;
+  try { writeStats(dir, stats); } catch { /* best-effort: never reach the client */ }
+  if (request) saveRequestStats(join(request.home, 'specs', request.name), stats, request.name);
 };
 
 const reconcile = (ctx, request, at) => {
@@ -160,24 +188,20 @@ const reconcileAll = (ctx, at) => {
 
 export default {
   id: 'agent-skill-usage',
-  events: ['post-tool', 'stop'],
-  run(ctx) {
+  events: ['prompt', 'post-tool', 'stop'],
+  run(ctx, cfg) {
     const at = new Date().toISOString();
     if (ctx.event === 'stop') { reconcileAll(ctx, at); return null; }
+    if (ctx.event === 'prompt') {
+      const call = promptCommand(ctx, cfg);
+      // A prompt carries no tool-call id; the client fires the hook once per prompt.
+      if (call) count(ctx, call, namedRequest(ctx, { prompt: ctx.prompt }) ?? workingRequest(ctx), at, '');
+      return null;
+    }
 
     const call = callOf(ctx.tool.name, ctx.input) ?? skillRead(ctx);
     const request = call ? namedRequest(ctx, ctx.input) ?? workingRequest(ctx) : null;
-    if (call) {
-      const dir = statsDir(ctx, request);
-      if (dir) {
-        const stats = readStats(join(dir, JSON_FILE));
-        const id = ctx.payload?.tool_use_id ?? ctx.payload?.toolUseId ?? '';
-        if (recordCall(stats, { ...call, request: request?.name ?? NO_REQUEST, at, id })) {
-          try { writeStats(dir, stats); } catch { /* best-effort: never reach the client */ }
-          if (request) saveRequestStats(join(request.home, 'specs', request.name), stats, request.name);
-        }
-      }
-    }
+    if (call) count(ctx, call, request, at, ctx.payload?.tool_use_id ?? ctx.payload?.toolUseId ?? '');
 
     // Reconcile the request the call served and the request whose artifact was just written: a
     // subagent's header arrives with the `Agent` call, the session's own role with the artifact.
