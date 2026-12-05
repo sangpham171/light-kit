@@ -1,0 +1,73 @@
+$ HOME=<tmp>/hu1 node tools/install.mjs <tmp>/u1 --clients claude --no-hooks   # HEAD b1458ee; fresh project; ~/.light-kit/models.json = {"claude":{"agents":{"light-tester":{"model":"haiku","effort":"low"}}}}
+level: project
+clients: claude (from --clients)
+written: 69, unchanged: 0, skipped: 0
+models: 1 agent got a model or effort from models.json. Changes take effect after a reinstall, in a new session.
+next: open your AI client and run the `light-init` skill.
+exit=0
+--- light-tester frontmatter
+---
+name: light-tester
+description: "Designs and runs verification: test cases from acceptance criteria, regression checks and exploratory testing."
+tools: Read, Grep, Glob, Write, Edit, Bash
+model: "haiku"
+effort: "low"
+--- light-reviewer frontmatter
+---
+name: light-reviewer
+description: "Reviews the implementation for correctness, spec fit, conventions and maintainability."
+tools: Read, Grep, Glob
+--- project .light-kit/models.json has claude.agents: false
+{
+  "easy": "",
+  "medium": "",
+  "hard": "",
+  "claude": {
+    "easy": { "effort": "low" },
+    "medium": { "effort": "medium" },
+    "hard": { "effort": "high", "minModel": "opus" }
+  },
+  "codex": { "easy": "", "medium": "", "hard": "" },
+  "copilot": { "easy": "", "medium": "", "hard": "" },
+  "cursor": { "easy": "", "medium": "", "hard": "" }
+}
+--- agents with model:/effort: → <tmp>/u1/.claude/agents/light-tester.md
+--- reinstall
+level: project
+clients: claude (from --clients)
+written: 0, unchanged: 69, skipped: 0
+models: 1 agent got a model or effort from models.json. Changes take effect after a reinstall, in a new session.
+next: open your AI client and run the `light-init` skill.
+exit=0
+
+$ HOME=<tmp>/hu2 (user claude.agents = {}) install <tmp>/u2   # control
+level: project
+clients: claude (from --clients)
+written: 69, unchanged: 0, skipped: 0
+models: 11 agents got a model or effort from models.json. Changes take effect after a reinstall, in a new session.
+next: open your AI client and run the `light-init` skill.
+exit=0
+--- light-tester frontmatter
+---
+name: light-tester
+description: "Designs and runs verification: test cases from acceptance criteria, regression checks and exploratory testing."
+tools: Read, Grep, Glob, Write, Edit, Bash
+model: "sonnet"
+effort: "medium"
+--- project models.json has claude.agents: true
+
+$ HOME=<tmp>/hu3 (tester haiku/low) install <tmp>/u3   # project has the base string-tier models.json, no claude.agents
+level: project
+clients: claude (from --clients)
+written: 68, unchanged: 1, skipped: 0
+models: 1 agent got a model or effort from models.json. Changes take effect after a reinstall, in a new session.
+next: open your AI client and run the `light-init` skill.
+exit=0
+--- light-tester frontmatter
+---
+name: light-tester
+description: "Designs and runs verification: test cases from acceptance criteria, regression checks and exploratory testing."
+tools: Read, Grep, Glob, Write, Edit, Bash
+model: "haiku"
+effort: "low"
+--- project models.json unchanged: true
