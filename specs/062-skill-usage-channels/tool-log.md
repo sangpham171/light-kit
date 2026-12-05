@@ -162,3 +162,17 @@ stored. Safe to delete.
 | 2026-12-05T10:50:14Z | claude | Bash | shell | npm test 2>&1 \| grep -E "^# (tests\|pass\|fail)\|^not ok" |
 | 2026-12-05T10:50:29Z | claude | Read | read | specs/062-skill-usage-channels/50-implementation.md |
 | 2026-12-05T10:50:29Z | claude | Write | write | specs/062-skill-usage-channels/50-implementation.md |
+| 2026-12-05T10:50:30Z | claude | Bash | shell | git add -A kit docs tests 'specs/062-skill-usage-channels' && git commit -q -m "fix(hooks): count warned prompts, skip searches and backups, match commands only at prompt start" && git log --oneline - |
+| 2026-12-05T10:50:30Z | claude | Agent | other | - |
+| 2026-12-05T10:50:33Z | claude | Bash | shell | cd '/Users/light/Documents/code/light-kit' && grep -n "Fix round 1" -A40 specs/062-skill-usage-channels/50-implementation.md |
+| 2026-12-05T10:50:33Z | claude | Bash | shell | cd '/Users/light/Documents/code/light-kit' && git log 1d69a1a..HEAD --oneline -- kit/hooks/checks/agent-skill-usage.mjs tests/agent-skill-usage.test.mjs |
+| 2026-12-05T10:50:37Z | claude | Read | read | .light-kit/rules.md |
+| 2026-12-05T10:50:38Z | claude | Read | read | .light-kit/rules.md |
+| 2026-12-05T10:50:38Z | claude | Edit | write | .light-kit/rules.md |
+| 2026-12-05T10:50:38Z | claude | Edit | write | .light-kit/rules.md |
+| 2026-12-05T10:50:38Z | claude | Edit | write | .light-kit/rules.md |
+| 2026-12-05T10:50:41Z | claude | Bash | shell | cd '/Users/light/Documents/code/light-kit' && node /private/tmp/claude-501/s/237296057930/scratchpad/probe.mjs 2>&1 \| tail -40 |
+| 2026-12-05T10:50:44Z | claude | Bash | shell | cd '/Users/light/Documents/code/light-kit' && node --test tests/agent-skill-usage.test.mjs 2>&1 \| tail -15 |
+| 2026-12-05T10:51:05Z | claude | Bash | shell | cd '/Users/light/Documents/code/light-kit' && npm test 2>&1 \| tail -15 |
+| 2026-12-05T10:51:12Z | claude | Read | read | specs/062-skill-usage-channels/50-implementation.md |
+| 2026-12-05T10:51:12Z | claude | Write | write | specs/062-skill-usage-channels/50-implementation.md |
