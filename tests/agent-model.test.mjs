@@ -5,22 +5,20 @@ import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { install } from '../tools/install.mjs';
-import { loadKit } from '../tools/build.mjs';
+import { loadKit, build } from '../tools/build.mjs';
 
-// light-tester is meant to run on Sonnet (kit/agents/light-tester.md `model: sonnet`).
+// light-tester's model comes from the models.json `claude.agents` map, not from its kit source (request 064).
 // See brainstorms/2026-12-05-agent-model-frontmatter.md for the spike this test repeats.
 const AGENT = 'light-tester';
 const tmp = () => realpathSync(mkdtempSync(join(tmpdir(), 'light-kit-agent-model-')));
 const frontmatter = (text) => (text.match(/^---\n([\s\S]*?)\n---/) ?? [])[1] ?? '';
 
-test('the kit source asks for Sonnet on light-tester', () => {
-  assert.equal(loadKit().agents.find((a) => a.meta.name === AGENT)?.meta.model, 'sonnet');
-});
-
-test('the generated Claude Code light-tester carries model: sonnet in its frontmatter', () => {
-  const d = tmp();
-  install(d, ['claude'], { hooks: false });
-  assert.match(frontmatter(readFileSync(join(d, `.claude/agents/${AGENT}.md`), 'utf8')), /^model: "?sonnet"?$/m);
+test('G1.6 the generated Claude Code light-tester carries model: "sonnet" when the config sets it', () => {
+  const models = { claude: { agents: { [AGENT]: { model: 'sonnet' } } } };
+  const out = build(loadKit(), ['claude'], { hooks: false, models }).find((f) => f.path === `.claude/agents/${AGENT}.md`);
+  const lines = frontmatter(out.content).split('\n');
+  assert.deepEqual(lines.map((l) => l.split(':')[0]), ['name', 'description', 'tools', 'model']);
+  assert.ok(lines.includes('model: "sonnet"'), lines.join('\n'));
 });
 
 // Live: spends a few thousand tokens and needs the `claude` CLI logged in. Agent files are read at

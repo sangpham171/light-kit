@@ -33,7 +33,7 @@ Files: S1–S4 in kit/skills/light-model-routing/SKILL.md and docs/model-routing
 
 ## Tasks
 
-- [ ] 1. Build writes validated, quoted `model`/`effort` into Claude agents from a config — level: hard — tdd: independent
+- [x] 1. Build writes validated, quoted `model`/`effort` into Claude agents from a config — level: hard — tdd: independent
   - files: tools/build.mjs; tests/models.test.mjs (new build-level tests); tests/agent-model.test.mjs (drop 16-18, rewrite 20-24)
   - change: export `agentSettings(config, client)` → `{ agents: { <name>: { model?, effort? } }, rejected: [{ agent, key, value }] }`; `build(..., { models })` passes it to `CLIENTS.claude`; claude `fm` gains `model: q(..)`, `effort: q(..)` when present. Model must match `^[A-Za-z0-9._:\[\]-]+$`, effort one of `low|medium|high|xhigh|max`; anything else (non-string included) goes to `rejected` and is not written.
   - goals:
