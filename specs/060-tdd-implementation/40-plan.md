@@ -19,7 +19,7 @@ Each task is built test-first on itself: extend the canonical-sentence test in `
 - [x] 2. Plan side: per-task goals and log tables — level: easy — files: kit/agents/light-tech-lead.md, kit/templates/40-plan.md, kit/templates/50-implementation.md, tests/kit.test.mjs — goals: goals sentence in tech lead and plan template; red and goal-check table headers in the log template — verify: `node --test tests/kit.test.mjs` — commit: feat(tdd): add task goals to the plan and cycle tables to the log
 - [x] 3. The `TDD` switch — level: medium — files: kit/templates/project-profile.md, .light-kit/project-profile.md, tests/kit.test.mjs, tests/init.test.mjs — goals: `TDD: on` merged into a profile lacking it, user `off` kept — verify: `node --test tests/kit.test.mjs tests/init.test.mjs` — commit: feat(tdd): build tasks test-first when TDD is on
 - [x] 4. Review side — level: easy — files: kit/skills/light-review-checklist/SKILL.md, kit/skills/light-review-cycle/SKILL.md, tests/kit.test.mjs — goals: checklist and review-fix sentences present — verify: `node --test tests/kit.test.mjs` — commit: feat(tdd): review the test-first trail
-- [ ] 5. Docs — level: easy — files: docs/usage.md, tests/kit.test.mjs — goals: usage section carries the use, goals and modes sentences — verify: `npm test` — commit: docs(tdd): document test-first implementation
+- [x] 5. Docs — level: easy — files: docs/usage.md, tests/kit.test.mjs — goals: usage section carries the use, goals and modes sentences — verify: `npm test` — commit: docs(tdd): document test-first implementation
 
 Each task = one verified, coherent commit.
 
