@@ -2,7 +2,7 @@
   "version": 1,
   "requests": {
     "056-verification-evidence": {
-      "first": "2026-12-02T08:59:55.733Z",
+      "first": "2026-12-02T08:59:18Z",
       "last": "2026-12-02T09:08:58.832Z",
       "agents": {
         "light-orchestrator": 2,
@@ -11,7 +11,9 @@
         "light-reviewer": 1,
         "light-tech-writer": 1
       },
-      "skills": {}
+      "skills": {
+        "light-model-routing": 1
+      }
     }
   }
 }

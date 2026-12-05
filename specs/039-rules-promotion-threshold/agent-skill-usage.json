@@ -2,7 +2,7 @@
   "version": 1,
   "requests": {
     "039-rules-promotion-threshold": {
-      "first": "2026-11-22T13:12:01.271Z",
+      "first": "2026-11-22T13:10:56Z",
       "last": "2026-12-02T07:14:33.606Z",
       "agents": {
         "light-tech-lead": 1,
@@ -10,7 +10,15 @@
         "light-reviewer": 1,
         "light-orchestrator": 3
       },
-      "skills": {}
+      "skills": {
+        "light-rules": 1,
+        "light-triage": 1,
+        "light-model-routing": 1,
+        "light-commit": 1,
+        "light-request-branch": 1,
+        "light-review-checklist": 1,
+        "light-review-cycle": 2
+      }
     }
   }
 }
