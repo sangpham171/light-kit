@@ -130,10 +130,10 @@ export function lint(kit) {
     for (const m of s.body.matchAll(/skill:\s*([\w-]+)/g))
       if (!skills.has(m[1])) errors.push(`workflow ${s.meta.name}: unknown skill ${m[1]}`);
   }
-  // every agent, skill and workflow says why it exists, so the audit knows which test applies
   // a skill that runs in an agent must name one the kit installs
   for (const s of kit.skills)
     if (s.meta.agent !== undefined && !names.has(s.meta.agent)) errors.push(`${s.file}: skill agent names no agent ${s.meta.agent}`);
+  // every agent, skill and workflow says why it exists, so the audit knows which test applies
   const PURPOSES = ['compensation', 'preference', 'enforcement', 'structure'];
   for (const d of [...kit.agents, ...kit.skills, ...kit.workflows])
     if (!PURPOSES.includes(d.meta.purpose)) errors.push(`${d.file}: purpose must be one of ${PURPOSES.join(', ')}`);
