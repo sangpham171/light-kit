@@ -233,6 +233,14 @@
       "cacheWrite": 147967,
       "calls": 244,
       "timeMs": 1301254
+    },
+    "84780515-42c3-45a3-87e4-a432e4250774": {
+      "input": 94,
+      "output": 48536,
+      "cacheRead": 4938957,
+      "cacheWrite": 145781,
+      "calls": 162,
+      "timeMs": 1945386
     }
   },
   "requests": {
@@ -2127,6 +2135,64 @@
           "cacheWrite": 2598,
           "calls": 5,
           "timeMs": 59420,
+          "timed": true
+        }
+      }
+    },
+    "062-skill-usage-channels": {
+      "steps": {
+        "00-request": {
+          "input": 32,
+          "output": 18152,
+          "cacheRead": 930229,
+          "cacheWrite": 78846,
+          "calls": 37,
+          "timeMs": 1244577,
+          "timed": true
+        },
+        "10-understanding": {
+          "input": 2,
+          "output": 1057,
+          "cacheRead": 92819,
+          "cacheWrite": 3746,
+          "calls": 8,
+          "timeMs": 11893,
+          "timed": true
+        },
+        "20-discovery": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "calls": 2,
+          "timeMs": 24916,
+          "timed": true
+        },
+        "40-plan": {
+          "input": 10,
+          "output": 4398,
+          "cacheRead": 512559,
+          "cacheWrite": 16726,
+          "calls": 9,
+          "timeMs": 70772,
+          "timed": true
+        },
+        "50-implementation": {
+          "input": 48,
+          "output": 24089,
+          "cacheRead": 3244857,
+          "cacheWrite": 45202,
+          "calls": 102,
+          "timeMs": 561061,
+          "timed": true
+        },
+        "60-conclusion": {
+          "input": 2,
+          "output": 840,
+          "cacheRead": 158493,
+          "cacheWrite": 1261,
+          "calls": 4,
+          "timeMs": 32167,
           "timed": true
         }
       }
