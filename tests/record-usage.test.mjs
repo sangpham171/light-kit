@@ -97,3 +97,52 @@ test('bad arguments change nothing and exit non-zero', () => {
   assert.equal(none.status, 1);
   assert.match(none.stderr, /not in a light-kit project/);
 });
+
+import { readStats as readUsageStats, recordCall, recordFork } from '../kit/hooks/lib/usage-stats.mjs';
+
+// Request 065: counted fork ids are kept in their own list, sanitised on read (R-002).
+test('readStats keeps forks as strings only, the last 500, and [] for a non-array', () => {
+  const root = project();
+  const file = join(root, '.light-kit/agent-skill-usage.json');
+  writeFileSync(file, JSON.stringify({ version: 1, recent: [], forks: ['a', 3, {}, null], requests: {} }));
+  assert.deepEqual(readUsageStats(file).forks, ['a']);
+  writeFileSync(file, JSON.stringify({ version: 1, recent: [], forks: Array.from({ length: 510 }, (_, i) => `f${i}`), requests: {} }));
+  const kept = readUsageStats(file).forks;
+  assert.equal(kept.length, 500);
+  assert.deepEqual([kept[0], kept[499]], ['f10', 'f509']);
+  writeFileSync(file, JSON.stringify({ version: 1, recent: [], forks: { a: 1 }, requests: {} }));
+  assert.deepEqual(readUsageStats(file).forks, []);
+});
+
+test('recordFork adds a fork id once', () => {
+  const stats = { version: 1, recent: [], forks: [], requests: {} };
+  assert.equal(recordFork(stats, 'agent-1'), true);
+  assert.equal(recordFork(stats, 'agent-1'), false);
+  assert.deepEqual(stats.forks, ['agent-1']);
+});
+
+test('record-usage keeps the counted forks of the file it rewrites', () => {
+  const root = project(); request(root, '001-demo');
+  writeFileSync(join(root, '.light-kit/agent-skill-usage.json'), JSON.stringify({ version: 1, recent: [], forks: ['a'], requests: {} }));
+  assert.equal(run(['skill', 'light-rules', '--root', root], root).status, 0);
+  assert.deepEqual(statsOf(root).forks, ['a']);
+  assert.deepEqual(statsOf(root).requests['001-demo'].skills, { 'light-rules': 1 });
+});
+
+test('recordCall refuses a name that would reach the prototype (R-020)', () => {
+  for (const name of ['__proto__', 'constructor', 'prototype']) {
+    const stats = { version: 1, recent: [], forks: [], requests: {} };
+    assert.equal(recordCall(stats, { kind: 'agent', name, request: '001-x', at: 't', id: '' }), false, name);
+    const row = stats.requests['001-x'];
+    if (row) {
+      assert.equal(Object.getPrototypeOf(row.agents), Object.prototype, name);
+      assert.equal(Object.hasOwn(row.agents, name), false, name);
+    }
+  }
+  const unsafeRequest = { version: 1, recent: [], forks: [], requests: {} };
+  assert.equal(recordCall(unsafeRequest, { kind: 'agent', name: 'light-x', request: '__proto__', at: 't', id: '' }), false);
+  assert.equal(Object.getPrototypeOf(unsafeRequest.requests), Object.prototype);
+  // Control: a plain name is still counted by the same call.
+  const stats = { version: 1, recent: [], forks: [], requests: {} };
+  assert.equal(recordCall(stats, { kind: 'agent', name: 'light-x', request: '001-x', at: 't', id: '' }), true);
+});
