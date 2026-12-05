@@ -13,17 +13,19 @@ runs:
     level: hard
 usage:
   tokens: 10 input · 665,806 cache read · 13,209 cache write · 2,048 output · 681,073 total
-  time: 11m 36s
+  time: 13m 47s
 ---
 
 # Implementation log
 
 ## Progress
 <!-- one line per task: task, short commit hash, subject -->
-- 1 — feat(build): write per-agent model and effort into Claude agents
-- 2 — feat(install): generate agent model and effort from the nearest models.json
-- 3 — feat(models): ship per-agent model and effort defaults in the seed
-- 4 — docs(routing): keep each agent's model and route effort per tier
+- 1 — 79a98e7 feat(build): write per-agent model and effort into Claude agents
+- 2 — 43bf8e9 feat(install): generate agent model and effort from the nearest models.json
+- 3 — a24babd feat(models): ship per-agent model and effort defaults in the seed
+- 4 — 09601be docs(routing): keep each agent's model and route effort per tier
+- 5 — not started: live spike, needs the user's go-ahead (spends tokens); left unticked
+- debt — a53b498 fix(install): report invalid agents entries and isolate model tests from the real home
 ## Test-first cycles
 <!-- With TDD on (see the `light-tdd` skill): one row per test of the red run, then one row per goal once the task passes. -->
 Red run, task 1 (tdd: independent, tests written by light-tester from G1.1–G1.6 before any code), on 8d95d24 + uncommitted tests: `node --test tests/models.test.mjs tests/agent-model.test.mjs` → 6 fail, 6 pass (5 pre-existing + G1.2 characterisation), 1 skip (live).
@@ -91,10 +93,18 @@ Red run, task 1 (tdd: independent, tests written by light-tester from G1.1–G1.
 | 4 | R-012 | `node .light-kit/rule-checks/R-012.mjs` | pass (exit 0) |
 
 ## Technical debt
+- TD-1 tools/build.mjs `agentSettings` — a non-object `agents` entry (e.g. `"light-tester": "sonnet"`) was dropped silently — no goal covered it — status: resolved (a53b498; listed in `rejected` with key `entry`, test TD-1)
+- TD-2 tools/install.mjs — an `agents` key naming no kit agent (a typo) was ignored silently — no goal covered it — status: resolved (a53b498; named in `report.warnings` and the CLI, not counted, test TD-2)
+- TD-3 tests/models.test.mjs "agents carry no model and no level…" — installed without `home`, so it read the real `~/.light-kit/models.json` — test predates the user layer — status: resolved (a53b498; temp home)
+- TD-4 skill + docs/model-routing.md — the "documented order, not yet verified" sentence was unasserted prose (R-017) — added beyond the goals — status: resolved (a53b498; test TD-4, shown failing with the sentence removed from the docs)
+- TD-5 other test files (init, kit, install, uninstall…) still call `install()` without `home`, so they read the real `~/.light-kit/models.json` — broad mechanical change across files this request does not own — status: deferred (no test is affected today: `npm test` passes 358/0/1 with HOME set to a folder whose models.json gives every agent a model and `max` effort; follow-up: pass `home` in every test `install()` call, or make the suite set a temp HOME)
+- TD-6 per-call `effort` over an agent file's `effort` — unverified; the skill and docs say so — status: deferred (task 5 live spike needs the user's go-ahead)
 ## Decisions and deviations
 - Task 1: tester's tests used unchanged (none was wrong). All six goals went green in one code change (agentSettings + claude frontmatter are one small unit) rather than one goal at a time; every goal was red before it.
 - Task 2: `mergeModels` sits in tools/build.mjs (pure); the layer reading is `readModels` in tools/install.mjs. `report.models.agents` counts only agents the kit has, and only when `claude` is installed.
 - Task 2: the red tests were written beside the task-1 block in tests/models.test.mjs (medium-depth red run, then goal by goal as the plan says; all went green on one change).
+- Task 5 skipped as instructed (live spike, needs the user's go-ahead); left unticked in 40-plan.md.
+- Debt: TD-1/TD-2 red first (rejected list empty; no warning), then code; TD-4 is characterisation (passes, fails with the sentence removed).
 - Task 4: the old per-task-model assertions in models.test (carry no tier, one tier higher, Empty tier, model parameter of the subagent call, same agent … different model) were removed with their text; G4.1/G4.4 assert their absence.
 - Task 4: also added, beyond the listed goals: the skill and docs say "That a per-call effort overrides an agent file's `effort` is the documented order, not yet verified." (plan risk, pending task 5); docs/usage.md carries S5; docs/model-routing.md describes validation and the merge exception. These are unasserted prose (R-017 gap, see Technical debt).
 - Task 3: G3.4's suggested break (`seed: false`) cannot make it fail — an unmarked existing file is skipped, not overwritten — so the break used was `overwrite: true`.
@@ -106,6 +116,7 @@ Red run, task 1 (tdd: independent, tests written by light-tester from G1.1–G1.
 - Tests assume `build(kit, clients, { models })` takes the whole models.json object and reads `claude.agents` through `agentSettings(models, 'claude')` — the plan's interface; the developer may adjust the fixture shape only if the plan says otherwise.
 - `agentSettings` is imported dynamically so its missing export fails the task-1 tests on behaviour instead of failing the whole file at link time.
 ## Verification (commands run and results)
+- Debt fixes: `node --test tests/models.test.mjs` → 40 pass; `npm test` → 358 pass, 0 fail, 1 skip; same with HOME set to a temp folder whose models.json sets every agent → 358 pass, 0 fail.
 - Task 4: `node --test tests/models.test.mjs tests/kit.test.mjs` → 74 pass; `node .light-kit/rule-checks/R-012.mjs` → exit 0; `npm test` → 355 pass, 0 fail, 1 skip.
 - Task 3: `node --test tests/models.test.mjs tests/init.test.mjs tests/agent-model.test.mjs` → 37 pass, 1 skip; `npm test` → 339 pass, 0 fail, 1 skip.
 - Task 2: `node --test tests/models.test.mjs` → 19 pass; `npm test` → 335 pass, 0 fail, 1 skip.
