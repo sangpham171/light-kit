@@ -71,23 +71,47 @@
     "repl_a1ab9644-594b-4870-a34b-72f6cafb51e5",
     "repl_1070d34e-9510-4631-853a-a55c5c722ee7",
     "repl_a52d8c72-7e9f-4288-8f21-289ad2a520de",
-    "repl_73428100-6409-4daa-babf-252fd97d380f"
+    "repl_73428100-6409-4daa-babf-252fd97d380f",
+    "repl_dd19d27f-7ed1-40ee-9625-404befedb597#light-model-routing",
+    "repl_aae47530-ff42-41aa-81c3-e2bd8bf76944",
+    "repl_a5a7408b-f2b5-4109-bf4d-e4d22b589669",
+    "repl_69394989-86a6-4292-abbe-3d5bf5a0fc38",
+    "repl_914474cc-e9a0-402f-baad-37523bde3efd#light-conversation-capture",
+    "repl_914474cc-e9a0-402f-baad-37523bde3efd#light-request-branch",
+    "repl_914474cc-e9a0-402f-baad-37523bde3efd#light-triage",
+    "repl_914474cc-e9a0-402f-baad-37523bde3efd#light-commit",
+    "repl_ac822959-1c9f-447d-a048-81d9176a27e7",
+    "repl_69544333-4621-438a-9187-ed9da4c31325",
+    "repl_b5ae29e3-2d7a-4dd7-a961-c62157a5190d",
+    "repl_c47aa25d-bfe1-428d-9a28-79650561d945#light-tdd",
+    "repl_d7b5eecc-524d-45b7-b261-789148242da6#light-tech-debt",
+    "repl_de10a1e2-9b48-4c2f-b0b6-afff4e908ac8",
+    "repl_a3c192e9-2574-4187-a67c-e2dae87fec87",
+    "repl_ccc45828-a690-4299-93e6-052d747242cd",
+    "repl_027e199d-66c8-4139-8f9a-f470ba284580",
+    "repl_52cb6fb1-be39-4bc9-bc35-086dbe879b0e",
+    "repl_de2323af-a084-4c67-8604-aa6b89689b18",
+    "repl_2f22569b-ab2b-4068-a612-8839ddbc5fa3"
   ],
   "requests": {
     "(no request)": {
       "first": "2026-11-22T14:56:26.370Z",
-      "last": "2026-11-22T21:07:46.001Z",
+      "last": "2026-12-05T19:58:40.595Z",
       "agents": {
         "light-reviewer": 2,
-        "light-tester": 1,
+        "light-tester": 4,
         "claude-code-guide": 1
       },
       "skills": {
         "light-hooks-config": 1,
-        "light-request": 4,
-        "light-triage": 1,
-        "light-request-branch": 1,
-        "light-rules": 1
+        "light-request": 5,
+        "light-triage": 2,
+        "light-request-branch": 2,
+        "light-rules": 1,
+        "light-brainstorm": 5,
+        "light-model-routing": 1,
+        "light-conversation-capture": 1,
+        "light-commit": 1
       }
     },
     "043-rule-triggers": {
@@ -455,6 +479,32 @@
         "light-tech-writer": 1
       },
       "skills": {}
+    },
+    "063-tester-model-test": {
+      "first": "2026-12-05T19:26:58.006Z",
+      "last": "2026-12-05T19:28:01.168Z",
+      "agents": {
+        "light-orchestrator": 5
+      },
+      "skills": {}
+    },
+    "064-agent-model-effort": {
+      "first": "2026-12-05T19:59:16.967Z",
+      "last": "2026-12-05T20:29:46.566Z",
+      "agents": {
+        "light-orchestrator": 2,
+        "light-tech-lead": 2,
+        "light-tester": 3,
+        "light-developer": 2,
+        "light-reviewer": 1,
+        "light-security-reviewer": 1,
+        "light-tech-writer": 1
+      },
+      "skills": {
+        "light-tdd": 1,
+        "light-tech-debt": 1,
+        "light-review-checklist": 1
+      }
     }
   }
 }
