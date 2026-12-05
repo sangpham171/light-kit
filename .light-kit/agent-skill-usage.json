@@ -168,7 +168,7 @@
       "skills": {}
     },
     "032-token-usage-rewrite": {
-      "first": "2026-11-09T12:37:41.699Z",
+      "first": "2026-11-09T12:35:49Z",
       "last": "2026-12-02T07:14:33.606Z",
       "agents": {
         "light-tech-lead": 1,
@@ -176,7 +176,14 @@
         "light-reviewer": 1,
         "light-orchestrator": 3
       },
-      "skills": {}
+      "skills": {
+        "light-triage": 1,
+        "light-model-routing": 1,
+        "light-request-branch": 1,
+        "light-tech-debt": 1,
+        "light-review-cycle": 2,
+        "light-commit": 2
+      }
     },
     "034-brainstorm-skill": {
       "first": "2026-11-15T21:39:06.370Z",
@@ -218,7 +225,7 @@
       "skills": {}
     },
     "037-project-rules": {
-      "first": "2026-11-22T11:41:18.761Z",
+      "first": "2026-11-22T11:35:41Z",
       "last": "2026-12-02T07:14:33.606Z",
       "agents": {
         "light-reviewer": 1,
@@ -228,7 +235,9 @@
         "light-developer": 2,
         "light-tech-writer": 1
       },
-      "skills": {}
+      "skills": {
+        "light-rules": 1
+      }
     },
     "038-tool-log-stop-commit": {
       "first": "2026-11-22T13:04:51.120Z",
@@ -244,7 +253,7 @@
       "skills": {}
     },
     "039-rules-promotion-threshold": {
-      "first": "2026-11-22T13:12:01.271Z",
+      "first": "2026-11-22T13:10:56Z",
       "last": "2026-12-02T07:14:33.606Z",
       "agents": {
         "light-tech-lead": 1,
@@ -252,7 +261,15 @@
         "light-reviewer": 1,
         "light-orchestrator": 3
       },
-      "skills": {}
+      "skills": {
+        "light-rules": 1,
+        "light-triage": 1,
+        "light-model-routing": 1,
+        "light-commit": 1,
+        "light-request-branch": 1,
+        "light-review-checklist": 1,
+        "light-review-cycle": 2
+      }
     },
     "040-init-updates-existing-kit": {
       "first": "2026-11-22T13:42:03.865Z",
@@ -280,13 +297,15 @@
       "skills": {}
     },
     "042-agent-skill-usage": {
-      "first": "2026-11-22T14:45:42.140Z",
+      "first": "2026-11-22T14:42:42Z",
       "last": "2026-12-02T07:14:33.606Z",
       "agents": {
         "light-reviewer": 1,
         "light-orchestrator": 5
       },
-      "skills": {}
+      "skills": {
+        "light-triage": 1
+      }
     },
     "049-usage-record-script": {
       "first": "2026-11-22T16:41:00.951Z",
@@ -300,23 +319,26 @@
       "skills": {}
     },
     "050-sensitive-allow-kit-folders": {
-      "first": "2026-11-22T16:56:15.135Z",
+      "first": "2026-11-22T16:53:55Z",
       "last": "2026-12-02T07:14:33.606Z",
       "agents": {
         "light-orchestrator": 5
       },
       "skills": {
-        "light-request-branch": 1
+        "light-request-branch": 1,
+        "light-review-checklist": 1
       }
     },
     "051-agent-skill-usage-per-spec": {
-      "first": "2026-11-22T19:20:52.927Z",
+      "first": "2026-11-22T19:17:19Z",
       "last": "2026-12-02T07:14:33.606Z",
       "agents": {
         "light-reviewer": 1,
         "light-orchestrator": 5
       },
-      "skills": {}
+      "skills": {
+        "light-model-routing": 1
+      }
     },
     "053-usage-record-reconcile": {
       "first": "2026-11-22T21:13:14.836Z",
@@ -359,7 +381,7 @@
       "skills": {}
     },
     "056-verification-evidence": {
-      "first": "2026-12-02T08:59:55.733Z",
+      "first": "2026-12-02T08:59:18Z",
       "last": "2026-12-02T09:08:58.832Z",
       "agents": {
         "light-orchestrator": 2,
@@ -368,7 +390,9 @@
         "light-reviewer": 1,
         "light-tech-writer": 1
       },
-      "skills": {}
+      "skills": {
+        "light-model-routing": 1
+      }
     },
     "057-evidence-failure-loop": {
       "first": "2026-12-02T09:58:13.542Z",

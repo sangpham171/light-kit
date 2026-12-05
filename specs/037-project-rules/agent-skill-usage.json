@@ -2,7 +2,7 @@
   "version": 1,
   "requests": {
     "037-project-rules": {
-      "first": "2026-11-22T11:41:18.761Z",
+      "first": "2026-11-22T11:35:41Z",
       "last": "2026-12-02T07:14:33.606Z",
       "agents": {
         "light-reviewer": 1,
@@ -12,7 +12,9 @@
         "light-developer": 2,
         "light-tech-writer": 1
       },
-      "skills": {}
+      "skills": {
+        "light-rules": 1
+      }
     }
   }
 }
