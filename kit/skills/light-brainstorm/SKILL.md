@@ -30,7 +30,7 @@ Then **question the idea yourself**, before diverging:
 - **Security leaks are never recommended.** A change leaks when it exposes secrets, credentials or personal data (in output, logs, files, URLs or commits); widens access or bypasses authentication or permissions; weakens or disables a safety control; or sends data to a new external party. Record such a change as rejected and give another solution that reaches the same goal without the leak. If no safe solution exists, write `rejected: <the change> — <why> — no safe alternative; see Open questions`, set the expected change to `no change`, and add an open question; never fall back to the leaking change.
 - **Where.** Write every question and answer to the map's **Questions and answers** section; none stays only in the chat. An answer you cannot give from evidence stays `unknown` in the table; its question also goes to **Open questions**, with a proposed default, when it changes the decision.
 
-Ask the user at most three questions that would change the direction, in one message, each with a proposed default. If the user gave enough to start, start.
+Ask the user at most three questions that would change the direction, in one message, each with a proposed default. If the user gave enough to start, start. In a fork (the skill run inside the light-brainstormer agent, which returns once), do not stop to ask: adopt each question's proposed default, write the map, and list the questions with their defaults in your reply.
 
 ## 2. Diverge
 Run each direction as its own pass and keep the passes independent: one pass must not close another. Generate first, judge afterwards. When the client can run subagents, run passes in parallel and merge the findings; otherwise run them one after another.
@@ -68,7 +68,7 @@ Only after divergence:
 Never present an option as obvious, and never rank a case as a risk without a concrete trigger and consequence.
 
 ## 4. Write the idea map
-Write the map to `brainstorms/<YYYY-MM-DD>-<slug>.md`, using `.light-kit/templates/brainstorm.md` as the skeleton: each round is a `## Round N — <date>` section with the map sections under it as `###`. Each round records `Code at: <commit>`: the full hash of `HEAD` when the round is written, or `none` outside a git repository. Under it, `Depth: quick` or `Depth: full` says how much of the method the round ran. Create `brainstorms/` when it does not exist. Before writing, list `brainstorms/` and look for an existing file whose slug or title matches the idea, even from an earlier date; append a new round to that file instead of creating a second one. Always write the file before replying; never return the map only in the chat. In a multi-project workspace use the root of the project under discussion; for a cross-project idea use the workspace root.
+Write the map to `brainstorms/<YYYY-MM-DD>-<slug>.md`, using `.light-kit/templates/brainstorm.md` as the skeleton: each round is a `## Round N — <date>` section with the map sections under it as `###`. Each round records `Code at: <commit>`: the full hash of `HEAD` when the round is written, or `none` outside a git repository. Without a given commit and without a shell, read `.git/HEAD` instead: a hash there is the commit; `ref: refs/heads/<branch>` names it, in `.git/refs/heads/<branch>` or on that ref's line in `.git/packed-refs`. Write that hash, or `unknown` when none of these can be read. Under it, `Depth: quick` or `Depth: full` says how much of the method the round ran. Create `brainstorms/` when it does not exist. Before writing, list `brainstorms/` and look for an existing file whose slug or title matches the idea, even from an earlier date; append a new round to that file instead of creating a second one. Always write the file before replying; never return the map only in the chat. In a multi-project workspace use the root of the project under discussion; for a cross-project idea use the workspace root.
 
 The map holds:
 - **Framing** — job, affected people, success, constraints.
@@ -83,6 +83,7 @@ The map holds:
 If a request folder is active, add one bullet under `### References` in its `00-request.md` (add the section if it is missing), only if the line is not already there: `- Brainstorm: brainstorms/...`, with the path from the repository root or the workspace root for a cross-project idea. Do not copy the map into `specs/`. Otherwise give the path and offer to open a request with `light-request`. Keep the reply to the path and the few decisions that need the user.
 
 ## Rules
+- When the `light-brainstorm` skill text is already your task, do not read its `SKILL.md` again.
 - Brainstorming is pre-planning: do not edit code, write plan tasks or commit to scope. The user decides, or `light-request` triages.
 - Read the code when the idea depends on it; never invent facts about the codebase.
 - Keep unknowns unknown. A case without evidence is a question, not a requirement.
