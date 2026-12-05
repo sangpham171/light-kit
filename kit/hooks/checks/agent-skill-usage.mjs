@@ -17,6 +17,8 @@ import { JSON_FILE, MD_FILE, NO_REQUEST, callOf, readStats, reconcileAgents, rec
 // command the user types leaves only the prompt. Both are counted, and a count never falls, so a call or a
 // manual `record-usage` already counted is not counted twice. On stop, every tracked or active
 // request is reconciled once more, so a header written by a client the hook does not see is caught.
+// A skill run as a fork on Claude Code leaves no call either: its agent is counted from the session's
+// `subagents/*.meta.json` (see `countForks`); forks before this version and `backfill-usage` imports are not.
 //
 // Silent and never blocking, like `tool-log`; unmanaged projects are left untouched.
 
