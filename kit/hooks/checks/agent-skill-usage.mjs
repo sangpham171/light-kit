@@ -180,6 +180,7 @@ const count = (ctx, call, request, at, id) => {
 const META_FILE = /^agent-([A-Za-z0-9_-]+)\.meta\.json$/;
 const AGENT_NAME = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$/;
 const FIRST_LINE_BYTES = 64 * 1024;
+const META_BYTES = 64 * 1024;
 
 const subagentsDir = (ctx) => {
   const path = ctx.payload?.transcript_path;
@@ -191,6 +192,7 @@ const subagentsDir = (ctx) => {
 const forkPrompt = (file) => {
   let fd;
   try {
+    if (!lstatSync(file).isFile()) return '';
     fd = openSync(file, 'r');
     const buffer = Buffer.alloc(FIRST_LINE_BYTES);
     const text = buffer.toString('utf8', 0, readSync(fd, buffer, 0, FIRST_LINE_BYTES, 0));
@@ -209,12 +211,16 @@ const forksOf = (ctx) => {
   for (const name of names) {
     const id = name.match(META_FILE)?.[1];
     if (!id) continue;
-    let meta;
-    try { meta = JSON.parse(readFileSync(join(dir, name), 'utf8')); } catch { continue; }
+    // A regular file of at most 64 KB: a symlink, a directory or a huge record is not read.
+    let meta, mtime;
+    try {
+      const info = lstatSync(join(dir, name));
+      if (!info.isFile() || info.size > META_BYTES) continue;
+      mtime = info.mtimeMs;
+      meta = JSON.parse(readFileSync(join(dir, name), 'utf8'));
+    } catch { continue; }
     if (!meta || typeof meta !== 'object' || Array.isArray(meta) || 'toolUseId' in meta) continue;
     if (typeof meta.agentType !== 'string' || !AGENT_NAME.test(meta.agentType)) continue;
-    let mtime;
-    try { mtime = lstatSync(join(dir, name)).mtimeMs; } catch { continue; }
     found.push({ id, name: meta.agentType, mtime, file: join(dir, `agent-${id}.jsonl`) });
   }
   return found;

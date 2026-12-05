@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { install } from '../tools/install.mjs';
@@ -723,4 +723,31 @@ test('a fork id already in any project stats is not counted again', () => {
   stopWith(d, { transcript_path: s.transcript });
   assert.deepEqual(agentsOf(d, '001-x'), { 'light-brainstormer': 1 });
   assert.deepEqual(statsOf(d).forks, ['f2']);
+});
+
+// F-1.5: a meta record that is not a regular file, or is larger than 64 KB, is not read.
+test('an oversize or symlinked fork record is skipped', () => {
+  const d = project(); withSpec(d);
+  const s = session(d); begin(d, s);
+  fork(s, 'big1', { ...FORK_META, pad: 'x'.repeat(70 * 1024) });
+  const target = join(s.subagents, '..', 'elsewhere.json');
+  writeFileSync(target, JSON.stringify(FORK_META));
+  symlinkSync(target, join(s.subagents, 'agent-link1.meta.json'));
+  fork(s, 'f1');
+  stopWith(d, { transcript_path: s.transcript });
+  assert.deepEqual(statsOf(d).forks, ['f1']);
+  assert.deepEqual(agentsOf(d, '001-x'), { 'light-brainstormer': 1 });
+});
+
+test('a symlinked fork transcript is not read, so its prompt names no request', () => {
+  const d = project(); withSpec(d, '001-x', 'implement'); withSpec(d, '002-y', 'plan');
+  const s = session(d); begin(d, s);
+  fork(s, 'f1');
+  const target = join(s.subagents, '..', 'elsewhere.jsonl');
+  writeFileSync(target, `${JSON.stringify({ type: 'user', message: { role: 'user', content: 'Brainstorm for specs/002-y please.' } })}\n`);
+  rmSync(join(s.subagents, 'agent-f1.jsonl'));
+  symlinkSync(target, join(s.subagents, 'agent-f1.jsonl'));
+  stopWith(d, { transcript_path: s.transcript });
+  assert.deepEqual(agentsOf(d, '002-y'), {});
+  assert.deepEqual(agentsOf(d, '001-x'), { 'light-brainstormer': 1 });
 });
