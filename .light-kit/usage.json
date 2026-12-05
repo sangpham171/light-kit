@@ -225,6 +225,14 @@
       "cacheWrite": 149994,
       "calls": 340,
       "timeMs": 2269985
+    },
+    "bc4f5c9b-d658-4382-823d-83a77de4f5ce": {
+      "input": 88,
+      "output": 50068,
+      "cacheRead": 4642747,
+      "cacheWrite": 147967,
+      "calls": 244,
+      "timeMs": 1301254
     }
   },
   "requests": {
@@ -2061,6 +2069,64 @@
           "cacheWrite": 4097,
           "calls": 12,
           "timeMs": 67048,
+          "timed": true
+        }
+      }
+    },
+    "061-brainstorm-reuse": {
+      "steps": {
+        "00-request": {
+          "input": 24,
+          "output": 15360,
+          "cacheRead": 611172,
+          "cacheWrite": 75881,
+          "calls": 56,
+          "timeMs": 520391,
+          "timed": true
+        },
+        "10-understanding": {
+          "input": 6,
+          "output": 3110,
+          "cacheRead": 277289,
+          "cacheWrite": 4848,
+          "calls": 5,
+          "timeMs": 60980,
+          "timed": true
+        },
+        "20-discovery": {
+          "input": 2,
+          "output": 858,
+          "cacheRead": 90398,
+          "cacheWrite": 3029,
+          "calls": 5,
+          "timeMs": 31634,
+          "timed": true
+        },
+        "40-plan": {
+          "input": 6,
+          "output": 5271,
+          "cacheRead": 312071,
+          "cacheWrite": 15720,
+          "calls": 14,
+          "timeMs": 46248,
+          "timed": true
+        },
+        "50-implementation": {
+          "input": 46,
+          "output": 24634,
+          "cacheRead": 3034363,
+          "cacheWrite": 45891,
+          "calls": 159,
+          "timeMs": 582581,
+          "timed": true
+        },
+        "60-conclusion": {
+          "input": 4,
+          "output": 835,
+          "cacheRead": 317454,
+          "cacheWrite": 2598,
+          "calls": 5,
+          "timeMs": 59420,
           "timed": true
         }
       }
