@@ -16,3 +16,8 @@ stored. Safe to delete.
 | 2026-12-05T20:36:53Z | claude | Read | read | .light-kit/project-profile.md |
 | 2026-12-05T20:36:53Z | claude | Bash | shell | git diff --stat .light-kit/hooks.config.json |
 | 2026-12-05T20:36:55Z | claude | Bash | shell | git diff .light-kit/hooks.config.json |
+| 2026-12-05T20:38:27Z | claude | Bash | shell | git status --short |
+| 2026-12-05T20:38:27Z | claude | Bash | shell | git diff --stat |
+| 2026-12-05T20:38:27Z | claude | Bash | shell | git add .light-kit/hooks.config.json && git commit -m 'chore(kit): add ruleChecks and tokenUsage hook settings light-init update merged the keys the current kit adds.' |
+| 2026-12-05T20:38:28Z | claude | Bash | shell | git add .light-kit/agent-skill-usage.json .light-kit/agent-skill-usage.md && git commit -m 'chore(kit): record agent and skill usage' |
+| 2026-12-05T20:38:28Z | claude | Bash | shell | git status --short; git log --oneline -3 |
