@@ -167,10 +167,15 @@ test('brainstorm reuse and depth sentences are written verbatim in every file th
   const read = (p) => (p.startsWith('docs/') ? readFileSync(new URL(`../${p}`, import.meta.url), 'utf8') : readFileSync(join(dir, p), 'utf8'));
   const skill = '.claude/skills/light-brainstorm/SKILL.md';
   const agent = '.claude/agents/light-brainstormer.md';
+  const orch = '.claude/agents/light-orchestrator.md';
+  const request = '.claude/skills/light-request/SKILL.md';
+  const triage = '.claude/skills/light-triage/SKILL.md';
   const carriers = [
     [BS_QUICK, [skill, agent]],
     [BS_STAMP, [skill, '.light-kit/templates/brainstorm.md']],
-    [BS_NO_BLOCK, [agent]],
+    [BS_NO_BLOCK, [agent, orch]],
+    [BS_DEPTH, [orch, request, triage]],
+    [BS_LOOKUP, [orch, request]],
   ];
   const missing = carriers.flatMap(([sentence, paths]) => paths.filter((path) => !read(path).includes(sentence)).map((path) => `${path}: ${sentence.slice(0, 40)}`));
   assert.deepEqual(missing, []);
@@ -278,18 +283,18 @@ test('the orchestrator runs the brainstormer agent for uncertain requests', () =
   assert.doesNotMatch(skill, /when a request is vague, novel or high-impact/);
   const orch = read('.claude/agents/light-orchestrator.md');
   assert.match(orch, /light-brainstormer/);
-  assert.match(orch, /vague, novel or high-impact/);
+  assert.doesNotMatch(orch, /vague, novel or high-impact/);
   assert.match(orch, /before `10-understanding\.md` and triage/);
   assert.match(orch, /add under `### References`/);
   assert.match(orch, /brainstorm: <level> — <reason>/);
-  assert.match(orch, /Skip it for a precise, familiar request/);
+  assert.doesNotMatch(orch, /Skip it for a precise, familiar request/);
   const request = read('.claude/skills/light-request/SKILL.md');
   assert.match(request, /invoke the `light-brainstormer` agent/);
-  assert.match(request, /vague, novel or high-impact/);
+  assert.doesNotMatch(request, /vague, novel or high-impact/);
   assert.match(request, /before `10-understanding\.md` and triage/);
   assert.match(request, /one line, if not already there/);
   const triage = read('.claude/skills/light-triage/SKILL.md');
-  assert.match(triage, /Ambiguity, Novelty or Impact is 2/);
+  assert.doesNotMatch(triage, /Ambiguity, Novelty or Impact is 2/);
   assert.match(triage, /invokes `light-brainstormer`/);
   assert.match(triage, /adds the map's cases and open questions to `10-understanding\.md`/);
   assert.match(read('CLAUDE.md'), /light-orchestrator, light-brainstormer/);

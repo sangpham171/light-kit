@@ -35,7 +35,7 @@ Right after triage, rate **every step of the chosen workflow for this request** 
 
 A driving score of 2 points to hard, 1 to medium, all 0 to easy.
 
-The pre-triage `light-brainstormer` call is rated like the understand step and recorded as `brainstorm` in the Routing section, even though it runs before triage.
+The pre-triage `light-brainstormer` call is rated like the understand step and recorded as `brainstorm` in the Routing section, even though it runs before triage. Its reason names the depth and the scores that chose it, or `reused <path>` when an earlier map is reused.
 
 - **Plan tasks:** the tech-lead rates each task (`level:` in `40-plan.md`). You may raise a task's level when you read it; never lower one the tech-lead set.
 - **Re-rate when facts change:** clarification shows more ambiguity, a design turns out simple, a task escalates. Update the Routing line and carry on. You may lower a step rating you made yourself.
