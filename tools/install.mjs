@@ -13,7 +13,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync, rmSync
 import { homedir } from 'node:os';
 import { join, dirname, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build, loadKit, lint, mergeHooks, CLIENT_NAMES, CLIENT_FOLDERS, USER_CLIENT_FOLDERS, USER_NOTES, legacyPromptRoots, isManaged, START, END } from './build.mjs';
+import { build, loadKit, lint, mergeHooks, mergeModels, agentSettings, CLIENT_NAMES, CLIENT_FOLDERS, USER_CLIENT_FOLDERS, USER_NOTES, legacyPromptRoots, isManaged, START, END } from './build.mjs';
 
 const SKIP = (name) => name.startsWith('.');
 
@@ -76,15 +76,34 @@ export function mergeBlock(existing, block) {
   return existing + sep + block;
 }
 
-export function install(target, clients, { dryRun = false, force = 'none', hooks = true, level = 'project', projects = [], previousClients = [] } = {}) {
+// The models.json that applies: the project's own file (or the seed it is about to get) over the user's
+// ~/.light-kit/models.json, merged per key. At user level the home file is the only layer.
+// A layer that cannot be read as JSON is ignored and named in `warnings`.
+export function readModels(target, kit, { level = 'project', home = homedir() } = {}) {
+  const warnings = [];
+  const layer = (path, fallback) => {
+    let text;
+    try { text = readFileSync(path, 'utf8'); } catch { return fallback === undefined ? {} : JSON.parse(fallback); }
+    try { return JSON.parse(text); } catch { warnings.push(`${path}: not valid JSON; ignored for agent models`); return {}; }
+  };
+  const seed = kit.templates.find((t) => t.file === 'models.json').text;
+  const own = layer(join(target, '.light-kit/models.json'), seed);
+  const config = level === 'user' ? own : mergeModels(layer(join(home, '.light-kit/models.json')), own);
+  return { config, warnings };
+}
+
+export function install(target, clients, { dryRun = false, force = 'none', hooks = true, level = 'project', projects = [], previousClients = [], home = homedir() } = {}) {
   const kit = loadKit();
   const errors = lint(kit);
   if (errors.length) throw new Error(`kit lint failed:\n${errors.join('\n')}`);
-  const report = { written: [], unchanged: [], skipped: [], removed: [] };
+  const { config: models, warnings } = readModels(target, kit, { level, home });
+  const names = new Set(kit.agents.map((a) => a.meta.name));
+  const set = clients.includes('claude') ? agentSettings(models, 'claude') : { agents: {}, rejected: [] };
+  const report = { written: [], unchanged: [], skipped: [], removed: [], warnings, models: { agents: Object.keys(set.agents).filter((n) => names.has(n)).length, rejected: set.rejected } };
   const config = JSON.stringify({ clients: [...new Set([...previousClients, ...clients])], level, ...(level === 'workspace' && { projects: projects.map((p) => p.path) }), kit: 'light-kit' }, null, 2) + '\n';
   // At user level the config sits inside ~/.light-kit so the home folder itself stays clean (the hooks also read it).
   const configPath = level === 'user' ? '.light-kit/kit.config.json' : 'kit.config.json';
-  const files = [...build(kit, clients, { hooks, level, projects, home: target }), { path: configPath, content: config, overwrite: true }];
+  const files = [...build(kit, clients, { hooks, level, projects, home: target, models }), { path: configPath, content: config, overwrite: true }];
   // Command files an earlier version generated are not in the built list any more; sweep them out.
   const staleRoots = legacyPromptRoots(clients, level, target);
 
@@ -163,6 +182,9 @@ if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
   for (const x of r.removed.slice(0, 8)) console.log(`  ${dryRun ? 'would remove' : 'removed'}: ${x}`);
   if (r.removed.length > 8) console.log(`  … and ${r.removed.length - 8} more`);
   for (const s of r.skipped) console.log(`  skipped (exists, not managed by light-kit): ${s}`);
+  for (const w of r.warnings) console.log(`warning: ${w}`);
+  for (const x of r.models.rejected) console.log(`  rejected (not written): ${x.agent} ${x.key} ${JSON.stringify(x.value)} in models.json`);
+  if (r.models.agents) console.log(`models: ${r.models.agents} agent${r.models.agents === 1 ? '' : 's'} got a model or effort from models.json. Changes take effect after a reinstall, in a new session.`);
   if (level === 'user') for (const c of clients) if (USER_NOTES[c]) console.log(`note: ${USER_NOTES[c]}`);
   if (!args.includes('--no-hooks')) {
     console.log(`hooks: need Node 18+ on the machine that runs the AI client. Edit ${level === 'user' ? '~/' : ''}.light-kit/hooks.config.json to tune them.`);

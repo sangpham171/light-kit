@@ -47,7 +47,7 @@ Files: S1–S4 in kit/skills/light-model-routing/SKILL.md and docs/model-routing
   - verify: `node --test tests/models.test.mjs tests/agent-model.test.mjs`, then `npm test` (R-015: build.mjs is shared by every generator test)
   - commit: `feat(build): write per-agent model and effort into Claude agents`
 
-- [ ] 2. Install reads the nearest `models.json` and reports what it wrote — level: hard
+- [x] 2. Install reads the nearest `models.json` and reports what it wrote — level: hard
   - files: tools/install.mjs; tools/build.mjs (pure `mergeModels(lower, higher)` if placed there); tests/models.test.mjs
   - change: `install(..., { home })`; config = per-key merge of `<home>/.light-kit/models.json` (project/workspace levels only) under `<target>/.light-kit/models.json` (or the seed text when absent); empty string/empty object never overrides. Unreadable/invalid JSON → that layer ignored, named in `report.warnings`. `report.models = { agents: <count>, rejected }`. CLI prints the count, each rejected value, and S5 when count > 0.
   - goals:
