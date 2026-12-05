@@ -91,12 +91,15 @@
     "repl_027e199d-66c8-4139-8f9a-f470ba284580",
     "repl_52cb6fb1-be39-4bc9-bc35-086dbe879b0e",
     "repl_de2323af-a084-4c67-8604-aa6b89689b18",
-    "repl_2f22569b-ab2b-4068-a612-8839ddbc5fa3"
+    "repl_2f22569b-ab2b-4068-a612-8839ddbc5fa3",
+    "repl_3c989c01-6d21-4b7a-97c5-bf801aa93383#light-brainstorm",
+    "repl_b26e0572-df0f-4fb0-9941-3dc343ea02b7",
+    "repl_f47457dd-62fd-4bd8-b27c-726eead145f7#light-model-routing"
   ],
   "requests": {
     "(no request)": {
       "first": "2026-11-22T14:56:26.370Z",
-      "last": "2026-12-05T20:38:47.482Z",
+      "last": "2026-12-05T21:02:24.859Z",
       "agents": {
         "light-reviewer": 2,
         "light-tester": 4,
@@ -104,12 +107,12 @@
       },
       "skills": {
         "light-hooks-config": 1,
-        "light-request": 5,
+        "light-request": 6,
         "light-triage": 2,
         "light-request-branch": 2,
         "light-rules": 1,
-        "light-brainstorm": 5,
-        "light-model-routing": 1,
+        "light-brainstorm": 7,
+        "light-model-routing": 2,
         "light-conversation-capture": 1,
         "light-commit": 3,
         "light-init": 1
