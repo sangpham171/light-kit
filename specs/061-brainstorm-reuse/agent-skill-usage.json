@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requests": {
+    "061-brainstorm-reuse": {
+      "first": "2026-12-05T10:04:46.225Z",
+      "last": "2026-12-05T10:06:52.538Z",
+      "agents": {
+        "light-orchestrator": 3,
+        "light-tech-lead": 1
+      },
+      "skills": {}
+    }
+  }
+}
