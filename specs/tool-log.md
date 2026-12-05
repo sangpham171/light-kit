@@ -26,3 +26,20 @@ stored. Safe to delete.
 | 2026-12-05T20:38:51Z | claude | Bash | shell | git status --short; git log --oneline -3 |
 | 2026-12-05T20:38:54Z | claude | Bash | shell | git add .light-kit/agent-skill-usage.json .light-kit/agent-skill-usage.md specs/tool-log.md && git commit -m 'chore(kit): record agent, skill and tool-call usage' |
 | 2026-12-05T20:38:54Z | claude | Bash | shell | git status --short; git log --oneline -4 |
+| 2026-12-05T20:44:38Z | claude | Bash | shell | head -20 ~/.claude/skills/light-brainstorm/SKILL.md; echo ---; head -20 ~/.claude/agents/light-brainstormer.md; echo ---; cat .light-kit/models.json 2>/dev/null \| head -60 |
+| 2026-12-05T20:44:38Z | claude | Bash | shell | ls; ls src 2>/dev/null; git ls-files \| grep -iE "skill\|agent\|model" \| head -60 |
+| 2026-12-05T20:44:38Z | claude | Bash | shell | ls brainstorms; git rev-parse HEAD; grep -n -A3 "## Brainstorm" .light-kit/project-profile.md |
+| 2026-12-05T20:44:42Z | claude | Bash | shell | cat ~/.light-kit/templates/brainstorm.md \| head -60 |
+| 2026-12-05T20:44:42Z | claude | Bash | shell | sed -n 1,200p brainstorms/2026-12-05-agent-model-frontmatter.md |
+| 2026-12-05T20:44:42Z | claude | Bash | shell | ls specs \| tail -5; ls specs/064* 2>/dev/null; cat specs/064*/00-request.md 2>/dev/null \| head -60 |
+| 2026-12-05T20:44:42Z | claude | Bash | shell | ls tools; grep -rnE "context: ?fork\|agent:\|frontmatter\|model:\|effort" tools kit/hooks/lib/model.mjs \| head -60 |
+| 2026-12-05T20:44:47Z | claude | Bash | shell | sed -n 150,240p tools/build.mjs |
+| 2026-12-05T20:44:47Z | claude | Bash | shell | grep -rn "light-brainstorm\b\\|light-brainstormer" kit/skills/light-request/SKILL.md kit/agents/light-orchestrator.md kit/skills/light-model-routing/SKILL.md \| head -20 |
+| 2026-12-05T20:44:47Z | claude | Bash | shell | ls -la $(which claude); readlink -f $(which claude) |
+| 2026-12-05T20:44:52Z | claude | Bash | shell | strings '/Users/light/.local/share/claude/versions/2.1.337' \| grep -oE ".{0,120}context.{0,6}fork.{0,160}" \| sort -u \| head -15 |
+| 2026-12-05T20:44:52Z | claude | Bash | shell | strings '/Users/light/.local/share/claude/versions/2.1.337' \| grep -oE ".{0,100}(disable-model-invocation\|user-invocable).{0,120}" \| sort -u \| head -8 |
+| 2026-12-05T20:45:20Z | claude | Bash | shell | strings '/Users/light/.local/share/claude/versions/2.1.337' \| grep -oE ".{0,80}frontmatter\\.(agent\|effort\|model\|context)\\b.{0,100}" \| sort -u \| head -15 |
+| 2026-12-05T20:53:41Z | claude | Bash | shell | strings '/Users/light/.local/share/claude/versions/2.1.337' > /private/tmp/claude-501/s/893289244480/scratchpad/cc.txt; cd /private/tmp/claude-501/s/893289244480/scratchpad; LC_ALL=C /usr/bin/grep -o  |
+| 2026-12-05T20:53:44Z | claude | Bash | shell | cd /private/tmp/claude-501/s/893289244480/scratchpad; LC_ALL=C /usr/bin/grep -o '"user-invocable":i().\{0,2500\}' cc.txt \| head -1 |
+| 2026-12-05T20:55:00Z | claude | Bash | shell | grep -n -i "brainstorm" .light-kit/agent-skill-usage.md \| head; grep -rln "context: fork\\|agent:" tests \| head |
+| 2026-12-05T20:55:33Z | claude | Write | write | brainstorms/2026-12-05-skill-slash-subagent.md |
