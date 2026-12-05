@@ -11,10 +11,10 @@ Build each plan task test-first with the `light-tdd` skill when `TDD` under `## 
 Test-first gives two things here: **proof** (each test fails without the code) and **scope** (the code does only what the tests ask). It does not mean one write-run-fix loop per test.
 
 ## 1. Goals (from the plan)
-For each task give its `goals:` (observable behaviours, each traced to an acceptance criterion), or `tdd: n/a — <kind>` (docs, config, prose-instruction or spike) when no test can check its behaviour.
+For each task give its `goals:` (observable behaviours, each traced to an acceptance criterion), and add `tdd: n/a — <kind>` (docs, config, prose-instruction or spike) when no test can check its behaviour.
 
 - The tech lead writes the goals in `40-plan.md`. The developer may add a goal it finds while working (logged in `50-implementation.md`), never drop one; a goal that looks wrong goes back to the orchestrator.
-- A task marked `n/a` skips steps 2–3 and still gets the goal check of step 4, by lint, command or reading.
+- A task marked `n/a` still lists its goals, skips steps 2–3, and gets the goal check of step 4 by lint, command or reading.
 - Bug fix: the first goal is the bug, reproduced by a test. Code without tests: first write a test that pins the current behaviour (it passes), then the failing test for the change.
 
 ## 2. Tests
@@ -53,4 +53,4 @@ With `TDD` on, a finding about behaviour is fixed test-first: first a test that 
 
 The reviewer checks the trail.
 
-With `TDD` on: every goal has a red line and a passing goal check, no code exists that no goal requires, and no test changed after its red run without a logged goal change.
+With `TDD` on: every goal of a task not marked `tdd: n/a` has a red line, every goal has a passing goal check, no code exists that no goal requires, and no test changed after its red run without a logged goal change.
