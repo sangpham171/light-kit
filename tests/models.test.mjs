@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { install } from '../tools/install.mjs';
@@ -204,4 +205,128 @@ test('G1.5 Copilot, Cursor and Codex agents carry no model or effort even when c
   }
   // Control (R-009): the same build wrote the values for Claude.
   assert.equal(fmValue(claudeAgent(files, 'light-reviewer'), 'model'), '"opus"');
+});
+
+// ---------- Task 2 (064): install reads the nearest models.json and reports what it wrote ----------
+const S5 = 'Changes take effect after a reinstall, in a new session.';
+const writeJson = (dir, rel, value) => {
+  mkdirSync(join(dir, rel, '..'), { recursive: true });
+  writeFileSync(join(dir, rel), typeof value === 'string' ? value : JSON.stringify(value));
+};
+const agentsCfg = (agents) => ({ claude: { agents } });
+const fmOf = (d, name) => Object.fromEntries(fmEntries(read(d, `.claude/agents/${name}.md`)));
+const cli = (target, home, extra = []) => execFileSync(process.execPath, [join(process.cwd(), 'tools/install.mjs'), target, '--clients', 'claude', '--no-hooks', ...extra], { encoding: 'utf8', env: { ...process.env, HOME: home } });
+
+test('G2.1 the project file wins per key over the user file; an absent or empty project value keeps the user one', () => {
+  const d = tmp(), h = tmp();
+  writeJson(h, '.light-kit/models.json', agentsCfg({
+    'light-reviewer': { model: 'user-reviewer', effort: 'low' },
+    'light-architect': { model: 'user-architect' },
+    'light-developer': { model: 'user-developer', effort: 'medium' },
+  }));
+  writeJson(d, '.light-kit/models.json', { easy: '', claude: { easy: '', agents: {
+    'light-reviewer': { model: 'opus' },
+    'light-architect': {},
+    'light-developer': { model: '', effort: 'high' },
+  } } });
+  const r = install(d, ['claude'], { hooks: false, home: h });
+  assert.deepEqual([fmOf(d, 'light-reviewer').model, fmOf(d, 'light-reviewer').effort], ['"opus"', '"low"']);
+  assert.deepEqual([fmOf(d, 'light-architect').model, fmOf(d, 'light-architect').effort], ['"user-architect"', undefined]);
+  assert.deepEqual([fmOf(d, 'light-developer').model, fmOf(d, 'light-developer').effort], ['"user-developer"', '"high"']);
+  assert.equal(r.models.agents, 3);
+});
+
+test('G2.2 install reads the user file from the home it is given', () => {
+  const unique = `home-only-${Date.now()}`; // a value the real home cannot hold
+  const d = tmp(), h = tmp();
+  writeJson(h, '.light-kit/models.json', agentsCfg({ 'light-reviewer': { model: unique } }));
+  install(d, ['claude'], { hooks: false, home: h });
+  assert.equal(fmOf(d, 'light-reviewer').model, JSON.stringify(unique));
+  const d2 = tmp();
+  install(d2, ['claude'], { hooks: false, home: tmp() });
+  assert.doesNotMatch(read(d2, '.claude/agents/light-reviewer.md'), new RegExp(unique));
+});
+
+test('G2.3 the user level is read only from <home>/.light-kit/models.json', () => {
+  const d = tmp(), h = tmp();
+  for (const rel of ['models.json', '.claude/models.json', '.light-kit/templates/models.json'])
+    writeJson(h, rel, agentsCfg({ 'light-reviewer': { model: 'elsewhere' } }));
+  install(d, ['claude'], { hooks: false, home: h });
+  assert.equal(fmOf(d, 'light-reviewer').model, undefined);
+  writeJson(h, '.light-kit/models.json', agentsCfg({ 'light-reviewer': { model: 'right-place' } })); // control
+  install(d, ['claude'], { hooks: false, home: h });
+  assert.equal(fmOf(d, 'light-reviewer').model, '"right-place"');
+});
+
+test('G2.3 at user level the table in the target home is the only layer', () => {
+  const h = tmp(), other = tmp();
+  writeJson(other, '.light-kit/models.json', agentsCfg({ 'light-reviewer': { model: 'other-home' } }));
+  writeJson(h, '.light-kit/models.json', agentsCfg({ 'light-architect': { model: 'own-home' } }));
+  install(h, ['claude'], { level: 'user', hooks: false, home: other });
+  assert.equal(fmOf(h, 'light-reviewer').model, undefined);
+  assert.equal(fmOf(h, 'light-architect').model, '"own-home"');
+});
+
+test('G2.4 an old string-tier table gives no agent a model or effort in any client; a reinstall writes nothing', () => {
+  const d = tmp(), h = tmp();
+  writeJson(h, '.light-kit/models.json', { easy: 'u-small', medium: 'u-mid', hard: 'u-big', claude: { easy: 'sonnet', hard: 'opus' } });
+  install(d, CLIENT_NAMES, { home: h });
+  writeJson(d, '.light-kit/models.json', { easy: 'small', medium: 'mid', hard: 'big', claude: { easy: 'sonnet', medium: '', hard: 'c-big' } });
+  install(d, CLIENT_NAMES, { home: h });
+  for (const a of loadKit().agents) {
+    const n = a.meta.name;
+    assert.deepEqual(fmKeys(read(d, `.claude/agents/${n}.md`)), ['name', 'description', 'tools'], n);
+    assert.doesNotMatch(read(d, `.github/agents/${n}.agent.md`), /^(model|effort):/m, n);
+    assert.doesNotMatch(read(d, `.cursor/rules/${n}.mdc`), /^(model|effort):/m, n);
+    assert.doesNotMatch(read(d, `.codex/agents/${n}.toml`), /^(model|model_reasoning_effort|effort) ?=/m, n);
+  }
+  const again = install(d, CLIENT_NAMES, { home: h });
+  assert.equal(again.written.length, 0);
+  assert.equal(again.models.agents, 0);
+});
+
+test('G2.5 invalid JSON in one layer is ignored and named in a warning; the other layer still applies', () => {
+  const d = tmp(), h = tmp();
+  writeJson(d, '.light-kit/models.json', '{ broken');
+  writeJson(h, '.light-kit/models.json', agentsCfg({ 'light-reviewer': { model: 'from-home' } }));
+  const r = install(d, ['claude'], { hooks: false, home: h });
+  assert.equal(fmOf(d, 'light-reviewer').model, '"from-home"');
+  assert.equal(fmOf(d, 'light-developer').model, undefined);
+  assert.equal(read(d, '.light-kit/models.json'), '{ broken'); // never rewritten
+  assert.ok(r.warnings.some((w) => w.includes(join(d, '.light-kit/models.json'))), JSON.stringify(r.warnings));
+  const d2 = tmp(), h2 = tmp();
+  writeJson(h2, '.light-kit/models.json', '{ also broken');
+  writeJson(d2, '.light-kit/models.json', agentsCfg({ 'light-architect': { effort: 'high' } }));
+  const r2 = install(d2, ['claude'], { hooks: false, home: h2 });
+  assert.equal(fmOf(d2, 'light-architect').effort, '"high"');
+  assert.ok(r2.warnings.some((w) => w.includes(join(h2, '.light-kit/models.json'))), JSON.stringify(r2.warnings));
+  assert.equal(install(tmp(), ['claude'], { hooks: false, home: tmp() }).warnings.length, 0); // control: valid files warn nothing
+});
+
+test('G2.6 a rejected value is listed in the report and printed by the CLI', () => {
+  const d = tmp(), h = tmp();
+  writeJson(d, '.light-kit/models.json', agentsCfg({ 'light-reviewer': { model: 'sonnet\ntools: *', effort: 'high' } }));
+  const r = install(d, ['claude'], { hooks: false, home: h });
+  assert.deepEqual(r.models.rejected, [{ agent: 'light-reviewer', key: 'model', value: 'sonnet\ntools: *' }]);
+  assert.equal(fmOf(d, 'light-reviewer').model, undefined);
+  const out = cli(d, h);
+  assert.match(out, /light-reviewer/);
+  assert.ok(out.includes(JSON.stringify('sonnet\ntools: *')), out);
+});
+
+test('G2.7 the CLI prints the agent count and the reinstall note only when an agent got a value', () => {
+  const h = tmp();
+  writeJson(h, '.light-kit/models.json', agentsCfg({ 'light-reviewer': { model: 'opus', effort: 'high' }, 'light-tester': { model: 'sonnet' } }));
+  const fresh = tmp(); // fresh target: no .light-kit yet, the value comes from the user file
+  const out = cli(fresh, h);
+  assert.ok(out.includes(S5), out);
+  assert.match(out, /models: 2 agents/);
+  const existing = tmp(); // target with its own file
+  writeJson(existing, '.light-kit/models.json', agentsCfg({ 'light-architect': { effort: 'medium' } }));
+  const out2 = cli(existing, tmp());
+  assert.ok(out2.includes(S5), out2);
+  assert.match(out2, /models: 1 agent\b/);
+  const none = cli(tmp(), tmp());
+  assert.ok(!none.includes(S5), none);
+  assert.doesNotMatch(none, /models: \d/);
 });

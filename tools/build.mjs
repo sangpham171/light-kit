@@ -43,6 +43,17 @@ const MODEL_ID = /^[A-Za-z0-9._:\[\]-]+$/;
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 const VALID = { model: (v) => typeof v === 'string' && MODEL_ID.test(v), effort: (v) => EFFORTS.includes(v) };
 
+// Per-key merge of two models.json layers: `higher` wins, except where its value is missing, '' or {}.
+export function mergeModels(lower, higher) {
+  const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+  const empty = (v) => v === undefined || v === '' || (isObj(v) && !Object.keys(v).length);
+  if (!isObj(lower) || !isObj(higher)) return empty(higher) ? lower : higher;
+  const out = { ...lower };
+  for (const [k, v] of Object.entries(higher))
+    out[k] = isObj(v) && isObj(lower[k]) ? mergeModels(lower[k], v) : empty(v) ? lower[k] ?? v : v;
+  return out;
+}
+
 // What a client's agents get from the config: { agents: { <name>: { model?, effort? } }, rejected: [{ agent, key, value }] }.
 // Routing-only keys (`fixed`) are never returned, so they never reach a file.
 export function agentSettings(config, client) {
