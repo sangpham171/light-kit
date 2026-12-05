@@ -256,7 +256,11 @@ const baseline = (ctx, at) => {
 
 const countForks = (ctx, at) => {
   if (!subagentsDir(ctx)) return;
-  for (const fork of forksOf(ctx)) countFork(ctx, fork, at);
+  // A fork counted in any project's stats is skipped before its transcript is read: in a workspace the
+  // request it resolves to can move to another project between stops.
+  const known = new Set();
+  for (const home of roots(ctx)) for (const id of readStats(join(home, '.light-kit', JSON_FILE)).forks) known.add(id);
+  for (const fork of forksOf(ctx)) if (!known.has(fork.id)) countFork(ctx, fork, at);
   baseline(ctx, at);
 };
 
