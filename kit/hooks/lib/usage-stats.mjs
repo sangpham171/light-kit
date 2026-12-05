@@ -11,6 +11,9 @@ export const VERSION = 1;
 export const NO_REQUEST = '(no request)';
 // Enough recent call ids to absorb a client re-delivering the same event; no id ever repeats after that.
 const RECENT_LIMIT = 200;
+const FORK_LIMIT = 500;
+// Names that would reach an object's prototype when used as a key; never counted (R-020).
+const UNSAFE_NAMES = new Set(['__proto__', 'constructor', 'prototype']);
 
 const normalize = (v) => String(v ?? '').toLowerCase().replace(/[^a-z]/g, '');
 const AGENT_TOOLS = new Set(['task', 'agent', 'subagent', 'runsubagent', 'delegatetoagent', 'delegate']);
@@ -63,9 +66,10 @@ export function readStats(file) {
       if (repaired) requests[name] = repaired;
     }
     const recent = Array.isArray(s.recent) ? s.recent.filter((id) => typeof id === 'string') : [];
-    return { version: VERSION, recent: recent.slice(-RECENT_LIMIT), requests };
+    const forks = Array.isArray(s.forks) ? s.forks.filter((id) => typeof id === 'string') : [];
+    return { version: VERSION, recent: recent.slice(-RECENT_LIMIT), forks: forks.slice(-FORK_LIMIT), requests };
   } catch {
-    return { version: VERSION, recent: [], requests: {} };
+    return { version: VERSION, recent: [], forks: [], requests: {} };
   }
 }
 
@@ -95,8 +99,9 @@ export function saveRequestStats(requestDir, stats, request) {
 }
 
 // Add one call. Returns false when the same tool call was already counted, so a client that delivers
-// an event twice does not inflate the numbers.
+// an event twice does not inflate the numbers, or when the agent, skill or request name is unsafe.
 export function recordCall(stats, { kind, name, request, at, id }) {
+  if (UNSAFE_NAMES.has(name) || UNSAFE_NAMES.has(request)) return false;
   if (id) {
     if (stats.recent.includes(id)) return false;
     stats.recent.push(id);
@@ -107,6 +112,17 @@ export function recordCall(stats, { kind, name, request, at, id }) {
   row.last = at;
   const bag = kind === 'agent' ? (row.agents ??= {}) : (row.skills ??= {});
   bag[name] = (Number(bag[name]) || 0) + 1;
+  return true;
+}
+
+// Slash-command forks already counted, by agent id. Kept apart from `recent`, which every call shares
+// and which is short: a fork id that aged out of it would be counted again on a later stop.
+export function recordFork(stats, id) {
+  if (typeof id !== 'string' || !id) return false;
+  if (!Array.isArray(stats.forks)) stats.forks = [];
+  if (stats.forks.includes(id)) return false;
+  stats.forks.push(id);
+  if (stats.forks.length > FORK_LIMIT) stats.forks.splice(0, stats.forks.length - FORK_LIMIT);
   return true;
 }
 
