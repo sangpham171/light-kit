@@ -6,5 +6,5 @@ Safe to delete.
 
 | Request | A: light-orchestrator | A: light-tech-lead |
 |---|---:|---:|
-| 062-skill-usage-channels | 3 | 1 |
-| **Total** | 3 | 1 |
+| 062-skill-usage-channels | 4 | 1 |
+| **Total** | 4 | 1 |

@@ -59,3 +59,42 @@ stored. Safe to delete.
 | 2026-12-05T10:41:17Z | claude | Bash | shell | sed -n 15,60p kit/hooks/run.mjs; echo ---T; sed -n 1,40p tests/agent-skill-usage.test.mjs; echo ---; sed -n 285,310p tests/agent-skill-usage.test.mjs; echo; grep -n "agent-skill-usage" kit/hooks/check |
 | 2026-12-05T10:41:24Z | claude | Bash | shell | sed -n 19p kit/hooks/README.md; echo; sed -n 43p kit/hooks/README.md; echo; sed -n 39p kit/instructions/core.md; echo; sed -n 9p docs/safety-hooks.md; echo; sed -n 15p docs/safety-hooks.md; echo; grep |
 | 2026-12-05T10:41:39Z | claude | Write | write | specs/062-skill-usage-channels/40-plan.md |
+| 2026-12-05T10:41:40Z | claude | Bash | shell | git add 'specs/062-skill-usage-channels' && git commit -q -m "docs(spec): plan 062-skill-usage-channels" && git log --oneline -1 |
+| 2026-12-05T10:41:44Z | claude | Edit | write | specs/062-skill-usage-channels/40-plan.md |
+| 2026-12-05T10:41:44Z | claude | Edit | write | specs/062-skill-usage-channels/40-plan.md |
+| 2026-12-05T10:41:44Z | claude | Bash | shell | tail -30 tests/agent-skill-usage.test.mjs; grep -n "statsOf =\\|const statsOf\\|function statsOf" tests/agent-skill-usage.test.mjs |
+| 2026-12-05T10:41:57Z | claude | Bash | shell | sed -n 1,46p kit/hooks/lib/secrets.mjs \| grep -n "re:\\|rule\\|/" \| head -20; node -e "import('./tests/agent-skill-usage.test.mjs').catch(()=>0)" >/dev/null 2>&1; ls /tmp/x 2>/dev/null; node --input |
+| 2026-12-05T10:42:09Z | claude | Read | read | tests/agent-skill-usage.test.mjs |
+| 2026-12-05T10:42:09Z | claude | Write | write | tests/agent-skill-usage.test.mjs |
+| 2026-12-05T10:42:16Z | claude | Bash | shell | node --test tests/agent-skill-usage.test.mjs 2>&1 \| grep -E "^# (pass\|fail)\|^not ok" \| head -20; grep -n "hooks\b\\|modes" kit/hooks/lib/config.mjs \| head -8 |
+| 2026-12-05T10:42:33Z | claude | Read | read | kit/hooks/checks/agent-skill-usage.mjs |
+| 2026-12-05T10:42:33Z | claude | Write | write | kit/hooks/checks/agent-skill-usage.mjs |
+| 2026-12-05T10:42:40Z | claude | Bash | shell | node --test tests/agent-skill-usage.test.mjs 2>&1 \| grep -E "^# (pass\|fail)\|^not ok" \| head -20 |
+| 2026-12-05T10:42:46Z | claude | Edit | write | kit/hooks/checks/agent-skill-usage.mjs |
+| 2026-12-05T10:42:53Z | claude | Bash | shell | node --test tests/agent-skill-usage.test.mjs 2>&1 \| grep -E "^# (pass\|fail)" && git add kit/hooks/checks/agent-skill-usage.mjs tests/agent-skill-usage.test.mjs && git commit -q -m "feat(hooks): coun |
+| 2026-12-05T10:43:05Z | claude | Read | read | tests/agent-skill-usage.test.mjs |
+| 2026-12-05T10:43:06Z | claude | Write | write | tests/agent-skill-usage.test.mjs |
+| 2026-12-05T10:43:13Z | claude | Bash | shell | node --test tests/agent-skill-usage.test.mjs 2>&1 \| grep -E "^# (pass\|fail)\|^not ok" |
+| 2026-12-05T10:43:25Z | claude | Read | read | kit/hooks/checks/agent-skill-usage.mjs |
+| 2026-12-05T10:43:25Z | claude | Write | write | kit/hooks/checks/agent-skill-usage.mjs |
+| 2026-12-05T10:43:33Z | claude | Bash | shell | node --test tests/agent-skill-usage.test.mjs 2>&1 \| grep -E "^# (pass\|fail)\|^not ok" |
+| 2026-12-05T10:43:37Z | claude | Bash | shell | git add kit/hooks/checks/agent-skill-usage.mjs tests/agent-skill-usage.test.mjs && git commit -q -m "feat(hooks): count a shell read of an installed skill file as a skill use" && git log --oneline -1; |
+| 2026-12-05T10:43:44Z | claude | Bash | shell | d=$(mktemp -d); node --input-type=module -e "import {install} from './tools/install.mjs'; import {CLIENT_NAMES} from './tools/build.mjs'; install('$d', CLIENT_NAMES)"; grep -rl "Every use is counted"  |
+| 2026-12-05T10:43:50Z | claude | Read | read | tests/agent-skill-usage.test.mjs |
+| 2026-12-05T10:43:50Z | claude | Write | write | tests/agent-skill-usage.test.mjs |
+| 2026-12-05T10:43:58Z | claude | Bash | shell | node --test tests/agent-skill-usage.test.mjs 2>&1 \| grep -E "^# (pass\|fail)\|^not ok"; sed -n 140,162p kit/hooks/lib/usage-stats.mjs |
+| 2026-12-05T10:44:12Z | claude | Read | read | kit/hooks/lib/usage-stats.mjs |
+| 2026-12-05T10:44:12Z | claude | Edit | write | kit/hooks/lib/usage-stats.mjs |
+| 2026-12-05T10:44:12Z | claude | Edit | write | kit/hooks/lib/usage-stats.mjs |
+| 2026-12-05T10:44:13Z | claude | Read | read | kit/hooks/README.md |
+| 2026-12-05T10:44:13Z | claude | Edit | write | kit/hooks/README.md |
+| 2026-12-05T10:44:13Z | claude | Edit | write | kit/hooks/README.md |
+| 2026-12-05T10:44:13Z | claude | Edit | write | kit/hooks/README.md |
+| 2026-12-05T10:44:13Z | claude | Edit | write | kit/instructions/core.md |
+| 2026-12-05T10:44:14Z | claude | Read | read | docs/safety-hooks.md |
+| 2026-12-05T10:44:14Z | claude | Edit | write | docs/safety-hooks.md |
+| 2026-12-05T10:44:14Z | claude | Edit | write | docs/safety-hooks.md |
+| 2026-12-05T10:44:14Z | claude | Edit | write | kit/hooks/checks/agent-skill-usage.mjs |
+| 2026-12-05T10:44:22Z | claude | Bash | shell | grep -n "leaves that read" kit/hooks/checks/agent-skill-usage.mjs; node --test tests/agent-skill-usage.test.mjs 2>&1 \| grep -E "^# (pass\|fail)\|^not ok" |
+| 2026-12-05T10:44:55Z | claude | Bash | shell | npm test 2>&1 \| grep -E "^# (tests\|pass\|fail)\|^not ok" \| head -20 |
+| 2026-12-05T10:45:05Z | claude | Write | write | specs/062-skill-usage-channels/50-implementation.md |

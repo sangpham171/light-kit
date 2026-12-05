@@ -502,3 +502,26 @@ test('one shell command counts each skill it reads once', () => {
   shell(d, 'cat .claude/skills/light-plan/SKILL.md .github/skills/light-review/SKILL.md', 'b1');
   assert.deepEqual(skillsOf(d), { 'light-plan': 1, 'light-review': 1 });
 });
+
+
+// Request 062: the same channel list in every carrier (R-012), and the table says how command skills count.
+const S1 = 'a read of an installed `light-*` `SKILL.md` by a read tool or a shell command, and a prompt that runs a `/light-<skill>` command';
+const S2 = 'A command skill counts when it is run; a workflow step that does the same work counts under its agent.';
+
+test('both usage tables say how a command skill counts', () => {
+  const d = project(); withSpec(d);
+  run(d, skillCall('light-commit', 'k1'));
+  assert.ok(readFileSync(join(d, '.light-kit/agent-skill-usage.md'), 'utf8').includes(S2));
+  assert.ok(readFileSync(join(d, 'specs/001-x/agent-skill-usage.md'), 'utf8').includes(S2));
+});
+
+test('every carrier lists the same skill-use channels', () => {
+  const repo = join(dirname(new URL(import.meta.url).pathname), '..');
+  for (const f of ['kit/hooks/README.md', 'kit/instructions/core.md', 'docs/safety-hooks.md']) {
+    assert.ok(readFileSync(join(repo, f), 'utf8').includes(S1), f);
+  }
+  const d = project();
+  for (const f of ['CLAUDE.md', 'AGENTS.md', '.github/copilot-instructions.md', '.cursor/rules/light-kit-core.mdc', '.light-kit/hooks/README.md']) {
+    assert.ok(readFileSync(join(d, f), 'utf8').includes(S1), f);
+  }
+});

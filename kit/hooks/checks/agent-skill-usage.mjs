@@ -13,7 +13,8 @@ import { JSON_FILE, MD_FILE, NO_REQUEST, callOf, readStats, reconcileAgents, rec
 //
 // A tool call is not the only record of a use. An agent role the session performed itself leaves no
 // call, but the artifact it writes credits it in its `runs:` header; a skill applied by reading its
-// installed `SKILL.md` leaves that read. Both are counted, and a count never falls, so a call or a
+// installed `SKILL.md` leaves that read (by a read tool or a shell command), and a `/light-<skill>`
+// command the user types leaves only the prompt. Both are counted, and a count never falls, so a call or a
 // manual `record-usage` already counted is not counted twice. On stop, every tracked or active
 // request is reconciled once more, so a header written by a client the hook does not see is caught.
 //
