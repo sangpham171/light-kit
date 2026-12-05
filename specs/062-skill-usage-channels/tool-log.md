@@ -100,3 +100,5 @@ stored. Safe to delete.
 | 2026-12-05T10:45:05Z | claude | Write | write | specs/062-skill-usage-channels/50-implementation.md |
 | 2026-12-05T10:45:06Z | claude | Bash | shell | git add -A kit docs tests 'specs/062-skill-usage-channels' && git commit -q -m "docs(hooks): list the prompt and shell-read skill channels and how command skills count" && git log --oneline -1 |
 | 2026-12-05T10:45:06Z | claude | Edit | write | specs/062-skill-usage-channels/50-implementation.md |
+| 2026-12-05T10:45:06Z | claude | Bash | shell | git add 'specs/062-skill-usage-channels' && git commit -q -m "docs(spec): log implementation of 062-skill-usage-channels" |
+| 2026-12-05T10:45:17Z | claude | Edit | write | specs/062-skill-usage-channels/50-implementation.md |
