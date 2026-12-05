@@ -6,8 +6,8 @@ runs:
     thinking: unknown
     level: medium
 usage:
-  tokens: 2 input · 88,758 cache read · 1,640 cache write · 2,677 output · 93,077 total
-  time: 23s
+  tokens: 6 input · 277,289 cache read · 4,848 cache write · 3,110 output · 285,253 total
+  time: 1m
 ---
 
 # Understanding
@@ -33,7 +33,7 @@ When a request has a brainstorm map, later steps cite it and verify it instead o
 ## Decisions (rule 10)
 - Canonical sentences (R-012), each verbatim in every carrier:
   - **S1 reuse:** "When `00-request.md` references a brainstorm map, cite its sections instead of restating them, take only the options the user chose, verify each reused fact against the current code, and write only what is new or changed."
-  - **S2 freshness:** "A reused map is checked with `git diff <Code at>..HEAD -- <files the map cites>`, and only the changed files are read again; a map without `Code at:` is verified in full."
+  - **S2 freshness:** "A reused map is checked with `git diff <Code at>..HEAD -- <files the map cites>`, and only the changed files are read again; a map without `Code at:`, or whose commit is no longer in the history, is verified in full."
   - **S3 depth:** "Score the request with the `light-triage` criteria first: a 2 in ambiguity, novelty or impact, or a `--questions` value, runs a full brainstorm; a 1 in any of them, when the scores do not point to `direct`, runs a quick one; otherwise none."
   - **S4 no block:** "An automatic brainstorm never stops the request: the orchestrator adopts the proposed default of each open question and lists it in `10-understanding.md`."
   - **S5 lookup:** "Before running the brainstormer, look in `brainstorms/` for a map whose slug or title matches the request and reference it; when the match is uncertain, name the candidates in `10-understanding.md` and use none."
