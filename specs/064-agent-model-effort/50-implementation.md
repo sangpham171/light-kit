@@ -17,8 +17,8 @@ runs:
     thinking: unknown
     level: hard
 usage:
-  tokens: 16 input · 1,091,366 cache read · 18,244 cache write · 3,200 output · 1,112,826 total
-  time: 17m 1s
+  tokens: 26 input · 1,842,250 cache read · 29,347 cache write · 7,545 output · 1,879,168 total
+  time: 20m 33s
 ---
 
 # Implementation log
@@ -151,3 +151,12 @@ Evidence
 - Live honouring of quoted `model`/`effort` by Claude Code — not captured — live test excluded by the task; substitute: brainstorm spikes (Round 3–4) and generated frontmatter above
 
 ## Review rounds
+
+## Review fixes
+Round 1 of 1. Decisions marked (orchestrator) were decided by the orchestrator.
+
+| Finding | Change | Test | Commit |
+|---|---|---|---|
+| F-4.1 (security nit, orchestrator: skip unsafe keys) | `mergeModels` and `agentSettings` skip `__proto__`, `constructor` and `prototype` keys (`UNSAFE_KEYS`, tools/build.mjs) | F-4.1 in tests/models.test.mjs: a parsed `__proto__` key set the merged object's prototype (red), now ignored | COMMIT1 |
+| F-1.6 (nit, orchestrator) | `agentSettings(config, client, known)` returns `unknown` names and keeps them out of `agents`; install takes its warnings and count from it instead of re-reading the map | F-1.6 (red: no `unknown`); G1.1 expectation gains `unknown: []` | COMMIT1 |
+| F-4.2 (security nit, orchestrator) | install warnings and `rejected (not written)` lines print agent names with `JSON.stringify` | F-4.2: CLI run with a name holding ESC (code 27); red: raw ESC printed | COMMIT1 |

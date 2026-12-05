@@ -170,7 +170,7 @@ test('G1.1 build writes model and effort, quoted, into a configured Claude agent
   assert.equal(fmValue(reviewer, 'model'), '"opus"');
   assert.equal(fmValue(reviewer, 'effort'), '"high"');
   const agentSettings = await agentSettingsFn();
-  assert.deepEqual(agentSettings(models, 'claude'), { agents: { 'light-reviewer': { model: 'opus', effort: 'high' } }, rejected: [] });
+  assert.deepEqual(agentSettings(models, 'claude'), { agents: { 'light-reviewer': { model: 'opus', effort: 'high' } }, rejected: [], unknown: [] });
 });
 
 test('G1.2 an agent absent from the map gets no model or effort line', () => {
@@ -433,4 +433,37 @@ test('TD-2 an agents entry naming no kit agent is reported as a warning and not 
 test('TD-4 the skill and the docs say the per-call effort precedence is not verified yet', () => {
   const note = "That a per-call effort overrides an agent file's `effort` is the documented order, not yet verified.";
   for (const p of ['kit/skills/light-model-routing/SKILL.md', 'docs/model-routing.md']) assert.ok(doc(p).includes(note), p);
+});
+
+test('F-4.1 mergeModels and agentSettings ignore __proto__, constructor and prototype keys', async () => {
+  const { mergeModels, agentSettings } = await buildMod();
+  const higher = JSON.parse('{"__proto__": {"polluted": 1}, "constructor": {"x": 1}, "prototype": {"y": 1}, "easy": "e"}');
+  const merged = mergeModels({}, higher);
+  assert.equal(Object.getPrototypeOf(merged), Object.prototype);
+  assert.equal(merged.polluted, undefined);
+  assert.deepEqual(Object.keys(merged), ['easy']); // control: a normal key still merges
+  const cfg = JSON.parse('{"claude": {"agents": {"__proto__": {"model": "opus"}, "constructor": {"model": "opus"}, "prototype": {"effort": "high"}, "light-tester": {"model": "sonnet"}}}}');
+  const out = agentSettings(cfg, 'claude');
+  assert.equal(Object.getPrototypeOf(out.agents), Object.prototype);
+  assert.equal(out.agents.model, undefined);
+  assert.deepEqual(Object.keys(out.agents), ['light-tester']);
+});
+
+test('F-1.6 agentSettings returns the names that are not known agents, and keeps them out of agents', async () => {
+  const { agentSettings } = await buildMod();
+  const out = agentSettings(withAgents({ 'light-revewer': { model: 'opus' }, 'light-reviewer': { model: 'opus' } }), 'claude', ['light-reviewer']);
+  assert.deepEqual(out.unknown, ['light-revewer']);
+  assert.deepEqual(out.agents, { 'light-reviewer': { model: 'opus' } });
+  assert.deepEqual(agentSettings(withAgents({ 'light-revewer': { model: 'opus' } }), 'claude').unknown, []); // no known list: nothing judged unknown
+});
+
+test('F-4.2 agent names from the config are printed JSON-quoted, so control characters never reach the terminal', () => {
+  const d = tmp();
+  const ESC = String.fromCharCode(27);
+  const evil = `light-x${ESC}[2Jy`;
+  writeJson(d, '.light-kit/models.json', agentsCfg({ [evil]: { model: 'bad model' } }));
+  const out = cli(d, tmp());
+  assert.ok(!out.includes(ESC), 'raw ESC printed');
+  assert.ok(out.includes(`warning: models.json: claude.agents names ${JSON.stringify(evil)}`), out);
+  assert.ok(out.includes(`rejected (not written): ${JSON.stringify(evil)} model`), out);
 });

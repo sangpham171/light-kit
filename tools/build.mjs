@@ -43,24 +43,32 @@ const MODEL_ID = /^[A-Za-z0-9._:\[\]-]+$/;
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 const VALID = { model: (v) => typeof v === 'string' && MODEL_ID.test(v), effort: (v) => EFFORTS.includes(v) };
 
+// Keys that would reach an object's prototype when assigned; never copied from a config file.
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 // Per-key merge of two models.json layers: `higher` wins, except where its value is missing, '' or {}.
 export function mergeModels(lower, higher) {
   const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
   const empty = (v) => v === undefined || v === '' || (isObj(v) && !Object.keys(v).length);
   if (!isObj(lower) || !isObj(higher)) return empty(higher) ? lower : higher;
-  const out = { ...lower };
+  const out = {};
+  for (const [k, v] of Object.entries(lower)) if (!UNSAFE_KEYS.has(k)) out[k] = v;
   for (const [k, v] of Object.entries(higher))
-    out[k] = isObj(v) && isObj(lower[k]) ? mergeModels(lower[k], v) : empty(v) ? lower[k] ?? v : v;
+    if (!UNSAFE_KEYS.has(k)) out[k] = isObj(v) && isObj(lower[k]) ? mergeModels(lower[k], v) : empty(v) ? lower[k] ?? v : v;
   return out;
 }
 
-// What a client's agents get from the config: { agents: { <name>: { model?, effort? } }, rejected: [{ agent, key, value }] }.
+// What a client's agents get from the config: { agents: { <name>: { model?, effort? } }, rejected: [{ agent, key, value }], unknown: [name] }.
+// With `known` (agent names), any other name goes to `unknown` and never to `agents`; its values are still checked.
 // Routing-only keys (`fixed`) are never returned, so they never reach a file.
-export function agentSettings(config, client) {
+export function agentSettings(config, client, known) {
   const map = config?.[client]?.agents;
-  const out = { agents: {}, rejected: [] };
+  const out = { agents: {}, rejected: [], unknown: [] };
+  const isKnown = known ? ((names) => (n) => names.has(n))(new Set(known)) : () => true;
   if (!map || typeof map !== 'object') return out;
   for (const [agent, entry] of Object.entries(map)) {
+    if (UNSAFE_KEYS.has(agent)) continue;
+    if (!isKnown(agent)) out.unknown.push(agent);
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) { out.rejected.push({ agent, key: 'entry', value: entry }); continue; }
     const kept = {};
     for (const key of ['model', 'effort']) {
@@ -68,7 +76,7 @@ export function agentSettings(config, client) {
       if (VALID[key](entry[key])) kept[key] = entry[key];
       else out.rejected.push({ agent, key, value: entry[key] });
     }
-    if (Object.keys(kept).length) out.agents[agent] = kept;
+    if (Object.keys(kept).length && isKnown(agent)) out.agents[agent] = kept;
   }
   return out;
 }
