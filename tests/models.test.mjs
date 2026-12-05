@@ -295,23 +295,24 @@ test('G2.1 the project file wins per key over the user file; an absent or empty 
 test('G2.2 install reads the user file from the home it is given', () => {
   const unique = `home-only-${Date.now()}`; // a value the real home cannot hold
   const d = tmp(), h = tmp();
-  writeJson(h, '.light-kit/models.json', agentsCfg({ 'light-orchestrator': { model: unique } }));
+  writeJson(h, '.light-kit/models.json', agentsCfg({ 'light-tester': { model: unique } })); // a seeded agent: the user map must win over the seed
   install(d, ['claude'], { hooks: false, home: h });
-  assert.equal(fmOf(d, 'light-orchestrator').model, JSON.stringify(unique));
+  assert.equal(fmOf(d, 'light-tester').model, JSON.stringify(unique));
   const d2 = tmp();
   install(d2, ['claude'], { hooks: false, home: tmp() });
-  assert.doesNotMatch(read(d2, '.claude/agents/light-orchestrator.md'), new RegExp(unique));
+  assert.equal(fmOf(d2, 'light-tester').model, '"sonnet"'); // control: without the user file, the seed
 });
 
 test('G2.3 the user level is read only from <home>/.light-kit/models.json', () => {
   const d = tmp(), h = tmp();
   for (const rel of ['models.json', '.claude/models.json', '.light-kit/templates/models.json'])
-    writeJson(h, rel, agentsCfg({ 'light-orchestrator': { model: 'elsewhere' } }));
+    writeJson(h, rel, agentsCfg({ 'light-tester': { model: 'elsewhere' } }));
   install(d, ['claude'], { hooks: false, home: h });
-  assert.equal(fmOf(d, 'light-orchestrator').model, undefined);
-  writeJson(h, '.light-kit/models.json', agentsCfg({ 'light-orchestrator': { model: 'right-place' } })); // control
-  install(d, ['claude'], { hooks: false, home: h });
-  assert.equal(fmOf(d, 'light-orchestrator').model, '"right-place"');
+  assert.equal(fmOf(d, 'light-tester').model, '"sonnet"'); // the seed, not a misplaced file
+  writeJson(h, '.light-kit/models.json', agentsCfg({ 'light-tester': { model: 'right-place' } })); // control, on a fresh project
+  const d2 = tmp();
+  install(d2, ['claude'], { hooks: false, home: h });
+  assert.equal(fmOf(d2, 'light-tester').model, '"right-place"');
 });
 
 test('G2.3 at user level the table in the target home is the only layer', () => {
@@ -372,11 +373,11 @@ test('G2.6 a rejected value is listed in the report and printed by the CLI', () 
 
 test('G2.7 the CLI prints the agent count and the reinstall note only when an agent got a value', () => {
   const h = tmp();
-  writeJson(h, '.light-kit/models.json', agentsCfg({ 'light-orchestrator': { model: 'opus', effort: 'high' } }));
-  const fresh = tmp(); // fresh target: no .light-kit yet; the seed's agents plus the one from the user file
+  writeJson(h, '.light-kit/models.json', agentsCfg({ 'light-tester': { model: 'opus', effort: 'high' } }));
+  const fresh = tmp(); // fresh target: the user's agents map governs, so only its one agent
   const out = cli(fresh, h);
   assert.ok(out.includes(S5), out);
-  assert.match(out, /models: 12 agents/);
+  assert.match(out, /models: 1 agent\b/);
   const existing = tmp(); // target with its own file
   writeJson(existing, '.light-kit/models.json', agentsCfg({ 'light-architect': { effort: 'medium' } }));
   const out2 = cli(existing, tmp());
@@ -470,4 +471,28 @@ test('F-4.2 agent names from the config are printed JSON-quoted, so control char
   assert.ok(!out.includes(ESC), 'raw ESC printed');
   assert.ok(out.includes(`warning: models.json: claude.agents names ${JSON.stringify(evil)}`), out);
   assert.ok(out.includes(`rejected (not written): ${JSON.stringify(evil)} model`), out);
+});
+
+test('F-1.1 a user file with an agents map governs a fresh project: the project seed is written without claude.agents', () => {
+  const d = tmp(), h = tmp();
+  writeJson(h, '.light-kit/models.json', agentsCfg({ 'light-tester': { model: 'haiku', effort: 'low' } }));
+  const r = install(d, ['claude'], { hooks: false, home: h });
+  assert.deepEqual([fmOf(d, 'light-tester').model, fmOf(d, 'light-tester').effort], ['"haiku"', '"low"']);
+  assert.equal(fmOf(d, 'light-reviewer').model, undefined); // the seed's map does not apply under the user's
+  const written = JSON.parse(read(d, '.light-kit/models.json'));
+  assert.equal(written.claude.agents, undefined);
+  assert.deepEqual(written.claude.hard, { effort: 'high', minModel: 'opus' }); // control: the rest of the seed is there
+  assert.equal(r.models.agents, 1);
+  const again = install(d, ['claude'], { hooks: false, home: h }); // idempotent
+  assert.equal(again.written.length, 0);
+  assert.deepEqual([fmOf(d, 'light-tester').model, fmOf(d, 'light-tester').effort], ['"haiku"', '"low"']);
+  const empty = tmp(), he = tmp(); // an empty user map does not count: the seed is written as before
+  writeJson(he, '.light-kit/models.json', agentsCfg({}));
+  install(empty, ['claude'], { hooks: false, home: he });
+  assert.ok(JSON.parse(read(empty, '.light-kit/models.json')).claude.agents['light-reviewer']);
+  const existing = tmp(); // an existing project file is never touched
+  const own = JSON.stringify({ claude: { easy: { effort: 'low' }, agents: { 'light-architect': { effort: 'high' } } } });
+  writeJson(existing, '.light-kit/models.json', own);
+  install(existing, ['claude'], { hooks: false, home: h });
+  assert.equal(read(existing, '.light-kit/models.json'), own);
 });
