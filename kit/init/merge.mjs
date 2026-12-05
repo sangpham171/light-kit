@@ -6,7 +6,8 @@
 // Additive only:
 //  - markdown: append the `##` sections the document lacks, and the `key: value` settings an existing
 //    section lacks (matched by key, so a value the user changed is never duplicated or replaced);
-//  - JSON: add keys the document lacks, recursively; every existing value wins.
+//  - JSON: add keys the document lacks, recursively; every existing value wins. Keys a document lists in
+//    `skip` are never added at any depth (models.json `agents`: existing users opt in by copying).
 // Files that do not exist are left for light-init to create. Invalid JSON is reported and left untouched.
 import { readFileSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve, relative } from 'node:path';
@@ -20,12 +21,13 @@ const DOCS = [
   { file: 'rules.md', template: 'rules.md', kind: 'md' },
   { file: 'projects.md', template: 'projects.md', kind: 'md' },
   { file: 'hooks.config.json', template: 'project-hooks.config.json', kind: 'json', modes: true },
-  { file: 'models.json', template: 'models.json', kind: 'json' },
+  { file: 'models.json', template: 'models.json', kind: 'json', skip: ['agents'] },
 ];
 
 const HEADING = /^## (.+)$/;
 const SETTING = /^([A-Z][A-Za-z0-9 ]+):\s+\S/; // `Key: value` at column 0; tables, lists and indented lines never match
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+const without = (v, skip) => (isObj(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => !skip.includes(k)).map(([k, x]) => [k, without(x, skip)])) : v);
 const settingKey = (line) => line.match(SETTING)?.[1];
 
 // Lines grouped by `##` heading; anything before the first heading is the preamble.
@@ -89,12 +91,13 @@ export function mergeMarkdown(text, template) {
 }
 
 // Add the keys `template` has and `doc` lacks, recursively. Existing values win.
-export function mergeJson(doc, template) {
+export function mergeJson(doc, template, { skip = [] } = {}) {
   const added = [];
   const walk = (target, source, path) => {
     for (const [key, value] of Object.entries(source)) {
       const name = path ? `${path}.${key}` : key;
-      if (!(key in target)) { target[key] = value; added.push(name); }
+      if (skip.includes(key)) continue;
+      if (!(key in target)) { target[key] = without(value, skip); added.push(name); }
       else if (isObj(target[key]) && isObj(value)) walk(target[key], value, name);
     }
   };
@@ -132,7 +135,7 @@ export async function mergeProject(projectDir, { templates = TEMPLATES, dryRun =
     if (doc.kind === 'json') {
       let value;
       try { value = JSON.parse(current); } catch { entry.skipped = 'invalid JSON'; report.files.push(entry); continue; }
-      const merged = mergeJson(value, JSON.parse(template));
+      const merged = mergeJson(value, JSON.parse(template), { skip: doc.skip });
       entry.addedKeys = merged.added;
       if (doc.modes) entry.addedKeys.push(...(await mergeModes(value)));
       // Without additions the file stays byte-for-byte as it was, whatever its formatting.

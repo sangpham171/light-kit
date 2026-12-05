@@ -13,7 +13,7 @@ runs:
     level: hard
 usage:
   tokens: 10 input · 665,806 cache read · 13,209 cache write · 2,048 output · 681,073 total
-  time: 6m 45s
+  time: 9m 8s
 ---
 
 # Implementation log
@@ -22,6 +22,7 @@ usage:
 <!-- one line per task: task, short commit hash, subject -->
 - 1 — feat(build): write per-agent model and effort into Claude agents
 - 2 — feat(install): generate agent model and effort from the nearest models.json
+- 3 — feat(models): ship per-agent model and effort defaults in the seed
 ## Test-first cycles
 <!-- With TDD on (see the `light-tdd` skill): one row per test of the red run, then one row per goal once the task passes. -->
 Red run, task 1 (tdd: independent, tests written by light-tester from G1.1–G1.6 before any code), on 8d95d24 + uncommitted tests: `node --test tests/models.test.mjs tests/agent-model.test.mjs` → 6 fail, 6 pass (5 pre-existing + G1.2 characterisation), 1 skip (live).
@@ -35,7 +36,6 @@ Red run, task 1 (tdd: independent, tests written by light-tester from G1.1–G1.
 | 1 | models.test "G1.4 fixed: true routes only; it never reaches a generated file" | G1.4 | control: light-reviewer frontmatter lacks `model`, `effort` |
 | 1 | models.test "G1.5 Copilot, Cursor and Codex agents carry no model or effort even when configured" | G1.5 | control: Claude light-reviewer `model` undefined, expected `"opus"` |
 | 1 | agent-model.test "G1.6 the generated Claude Code light-tester carries model: \"sonnet\" when the config sets it" | G1.6 | tester frontmatter lacks `model`; source-model test removed (premise rejected) |
-
 | 2 | models.test "G2.1 the project file wins per key…" | G2.1 | reviewer model/effort undefined, expected "opus"/"low" (no user layer, no merge) |
 | 2 | models.test "G2.2 install reads the user file from the home it is given" | G2.2 | reviewer model undefined, expected the home-only value |
 | 2 | models.test "G2.3 the user level is read only from <home>/.light-kit/models.json" | G2.3 | control: model undefined, expected "right-place" |
@@ -44,6 +44,12 @@ Red run, task 1 (tdd: independent, tests written by light-tester from G1.1–G1.
 | 2 | models.test "G2.5 invalid JSON in one layer…" | G2.5 | reviewer model undefined, expected "from-home" (no user layer, no warnings) |
 | 2 | models.test "G2.6 a rejected value is listed…" | G2.6 | `report.models` missing (TypeError reading `rejected`) |
 | 2 | models.test "G2.7 the CLI prints the agent count…" | G2.7 | CLI stdout lacks S5 |
+| 3 | models.test "G3.1 a fresh project install gives the seeded agents…" | G3.1 | reviewer model/effort undefined, expected "opus"/"high" |
+| 3 | agent-model.test "G3.1 a fresh install writes no config of its own yet gives light-tester model: \"sonnet\"…" | G3.1 | tester frontmatter has no `model:` line |
+| 3 | models.test "G3.2 user level: a fresh install seeds ~/.light-kit/models.json…" | G3.2 | reviewer model/effort undefined, expected "opus"/"high" |
+| 3 | models.test "G3.3 the seed parses, names only kit agents…" | G3.3 | "seed has no agents map" |
+| 3 | models.test "G3.4 an existing models.json is never overwritten…" | G3.4 | characterisation: passes at HEAD+2; fails when the models.json entry in tools/build.mjs is switched from `seed: true` to `overwrite: true`, then reverted |
+| 3 | init.test "G3.5 an update never adds the agents map…" | G3.5 | merged `claude` gained `agents` from the template |
 
 | Task | Goal | Test or check | Result |
 |---|---|---|---|
@@ -60,16 +66,27 @@ Red run, task 1 (tdd: independent, tests written by light-tester from G1.1–G1.
 | 2 | G2.5 | models.test "G2.5 …" | pass |
 | 2 | G2.6 | models.test "G2.6 …" | pass |
 | 2 | G2.7 | models.test "G2.7 …" (fresh target and target with its own file) | pass |
+| 3 | G3.1 | models.test "G3.1 …" + agent-model.test "G3.1 …" | pass |
+| 3 | G3.2 | models.test "G3.2 …" | pass |
+| 3 | G3.3 | models.test "G3.3 …" | pass |
+| 3 | G3.4 | models.test "G3.4 …" | pass |
+| 3 | G3.5 | init.test "G3.5 …" | pass |
 
 ## Technical debt
 ## Decisions and deviations
 - Task 1: tester's tests used unchanged (none was wrong). All six goals went green in one code change (agentSettings + claude frontmatter are one small unit) rather than one goal at a time; every goal was red before it.
 - Task 2: `mergeModels` sits in tools/build.mjs (pure); the layer reading is `readModels` in tools/install.mjs. `report.models.agents` counts only agents the kit has, and only when `claude` is installed.
 - Task 2: the red tests were written beside the task-1 block in tests/models.test.mjs (medium-depth red run, then goal by goal as the plan says; all went green on one change).
+- Task 3: G3.4's suggested break (`seed: false`) cannot make it fail — an unmarked existing file is skipped, not overwritten — so the break used was `overwrite: true`.
+- Task 3: G3.3 test changed before its red run counted (`seed.claude.agents ?? {}`), so it fails on the "no agents map" assertion instead of a TypeError.
+- Task 3: once the seed has agents, the seed is the project layer on a fresh target and wins over the user file per key (plan decision). G2.2, G2.3 and G2.7 fixtures moved from light-reviewer/light-tester to light-orchestrator (not in the seed), G2.7's count to 12 and its "none" case to a target whose own file has string tiers only. Goals unchanged; the assertions are as strict as before.
+- Task 3: agent-model.test keeps the G1.6 build-level test and adds the fresh-install test (plan: "20-24 → fresh install, no config written") beside it rather than replacing it.
+- Task 3: `mergeJson` gains `{ skip }`; a skipped key is neither added nor kept inside a subtree copied from the template (a doc without `claude` gets `claude` without `agents`).
 - Task 1: a non-object entry in `agents` (e.g. `"light-tester": "sonnet"`) is ignored, not listed in `rejected` — no goal covers it; recorded as debt candidate.
 - Tests assume `build(kit, clients, { models })` takes the whole models.json object and reads `claude.agents` through `agentSettings(models, 'claude')` — the plan's interface; the developer may adjust the fixture shape only if the plan says otherwise.
 - `agentSettings` is imported dynamically so its missing export fails the task-1 tests on behaviour instead of failing the whole file at link time.
 ## Verification (commands run and results)
+- Task 3: `node --test tests/models.test.mjs tests/init.test.mjs tests/agent-model.test.mjs` → 37 pass, 1 skip; `npm test` → 339 pass, 0 fail, 1 skip.
 - Task 2: `node --test tests/models.test.mjs` → 19 pass; `npm test` → 335 pass, 0 fail, 1 skip.
 - Task 1: `node --test tests/models.test.mjs tests/agent-model.test.mjs` → 12 pass, 1 skip (live); `npm test` → 327 pass, 0 fail, 1 skip.
 ## Review rounds

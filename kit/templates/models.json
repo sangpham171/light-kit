@@ -2,7 +2,24 @@
   "easy": "",
   "medium": "",
   "hard": "",
-  "claude": { "easy": "sonnet", "medium": "", "hard": "" },
+  "claude": {
+    "easy": { "effort": "low" },
+    "medium": { "effort": "medium" },
+    "hard": { "effort": "high", "minModel": "opus" },
+    "agents": {
+      "light-brainstormer": { "model": "opus", "effort": "high" },
+      "light-product-owner": { "model": "opus", "effort": "medium" },
+      "light-business-analyst": { "model": "opus", "effort": "medium" },
+      "light-ux-designer": { "model": "opus", "effort": "medium" },
+      "light-architect": { "model": "opus", "effort": "high" },
+      "light-tech-lead": { "model": "opus", "effort": "high" },
+      "light-developer": { "model": "opus", "effort": "medium" },
+      "light-reviewer": { "model": "opus", "effort": "high", "fixed": true },
+      "light-security-reviewer": { "model": "opus", "effort": "high", "fixed": true },
+      "light-tester": { "model": "sonnet", "effort": "medium" },
+      "light-tech-writer": { "model": "sonnet", "effort": "low" }
+    }
+  },
   "codex": { "easy": "", "medium": "", "hard": "" },
   "copilot": { "easy": "", "medium": "", "hard": "" },
   "cursor": { "easy": "", "medium": "", "hard": "" }
