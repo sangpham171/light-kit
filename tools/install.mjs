@@ -99,6 +99,8 @@ export function install(target, clients, { dryRun = false, force = 'none', hooks
   const { config: models, warnings } = readModels(target, kit, { level, home });
   const names = new Set(kit.agents.map((a) => a.meta.name));
   const set = clients.includes('claude') ? agentSettings(models, 'claude') : { agents: {}, rejected: [] };
+  for (const n of Object.keys(clients.includes('claude') ? models?.claude?.agents ?? {} : {}))
+    if (!names.has(n)) warnings.push(`models.json: claude.agents names "${n}", which is not a light-kit agent; ignored`);
   const report = { written: [], unchanged: [], skipped: [], removed: [], warnings, models: { agents: Object.keys(set.agents).filter((n) => names.has(n)).length, rejected: set.rejected } };
   const config = JSON.stringify({ clients: [...new Set([...previousClients, ...clients])], level, ...(level === 'workspace' && { projects: projects.map((p) => p.path) }), kit: 'light-kit' }, null, 2) + '\n';
   // At user level the config sits inside ~/.light-kit so the home folder itself stays clean (the hooks also read it).

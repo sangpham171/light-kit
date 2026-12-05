@@ -22,15 +22,15 @@ test('G3.4 an existing models.json is never overwritten and its string tiers sti
 });
 
 test('agents carry no model and no level, whatever the table says: routing happens per call', () => {
-  const d = tmp();
-  install(d, CLIENT_NAMES);
+  const d = tmp(), h = tmp();
+  install(d, CLIENT_NAMES, { home: h });
   writeFileSync(join(d, '.light-kit/models.json'), JSON.stringify({ easy: 'small', medium: 'mid', hard: 'big', claude: { hard: 'c-big' } }));
-  install(d, CLIENT_NAMES);
+  install(d, CLIENT_NAMES, { home: h });
   for (const f of ['.claude/agents/light-developer.md', '.claude/agents/light-architect.md', '.github/agents/light-reviewer.agent.md', '.cursor/rules/light-developer.mdc'])
     assert.doesNotMatch(read(d, f), /^(model|level):/m, f);
   for (const a of ['developer', 'architect', 'reviewer']) assert.doesNotMatch(read(d, `.codex/agents/light-${a}.toml`), /^(model|level) ?=/m, a);
   for (const a of loadKit().agents) assert.equal(a.meta.level, undefined, `${a.file} must not define a level`);
-  assert.equal(install(d, CLIENT_NAMES).written.length, 0);
+  assert.equal(install(d, CLIENT_NAMES, { home: h }).written.length, 0);
 });
 
 test('G3.2 user level: a fresh install seeds ~/.light-kit/models.json and the agents get its defaults', () => {
@@ -410,4 +410,27 @@ test('G3.3 the seed parses, names only kit agents and passes validation', async 
   assert.deepEqual([seed.easy, seed.medium, seed.hard], ['', '', '']);
   assert.deepEqual([seed.claude.easy, seed.claude.medium, seed.claude.hard], [{ effort: 'low' }, { effort: 'medium' }, { effort: 'high', minModel: 'opus' }]);
   for (const c of ['codex', 'copilot', 'cursor']) assert.deepEqual(seed[c], { easy: '', medium: '', hard: '' }, c);
+});
+
+// ---------- Technical debt (064) ----------
+test('TD-1 an agents entry that is not an object is listed as rejected', async () => {
+  const { agentSettings } = await buildMod();
+  const out = agentSettings(withAgents({ 'light-tester': 'sonnet', 'light-reviewer': { model: 'opus' } }), 'claude');
+  assert.deepEqual(out.rejected, [{ agent: 'light-tester', key: 'entry', value: 'sonnet' }]);
+  assert.deepEqual(out.agents, { 'light-reviewer': { model: 'opus' } }); // control: the valid entry is kept
+});
+
+test('TD-2 an agents entry naming no kit agent is reported as a warning and not counted', () => {
+  const d = tmp();
+  writeJson(d, '.light-kit/models.json', agentsCfg({ 'light-revewer': { model: 'opus' }, 'light-reviewer': { model: 'opus' } }));
+  const r = install(d, ['claude'], { hooks: false, home: tmp() });
+  assert.equal(r.models.agents, 1);
+  assert.ok(r.warnings.some((w) => w.includes('light-revewer')), JSON.stringify(r.warnings));
+  assert.ok(!r.warnings.some((w) => w.includes('"light-reviewer"')), JSON.stringify(r.warnings)); // control: a known agent is not flagged
+  assert.match(cli(d, tmp()), /warning: .*light-revewer/);
+});
+
+test('TD-4 the skill and the docs say the per-call effort precedence is not verified yet', () => {
+  const note = "That a per-call effort overrides an agent file's `effort` is the documented order, not yet verified.";
+  for (const p of ['kit/skills/light-model-routing/SKILL.md', 'docs/model-routing.md']) assert.ok(doc(p).includes(note), p);
 });
