@@ -14,7 +14,8 @@ usage:
 # Plan
 
 <!-- When the plan was agreed in a discussion or plan mode, transcribe it here task by task, with the wording that was agreed. -->
-- [ ] 1. <task> — level: easy|medium|hard — files: <...> — verify: <command or check> — commit: <type(scope): subject>
+<!-- For each task give its `goals:` (observable behaviours, each traced to an acceptance criterion), or `tdd: n/a — <kind>` (docs, config, prose-instruction or spike) when no test can check its behaviour. -->
+- [ ] 1. <task> — level: easy|medium|hard — files: <...> — goals: <...> | tdd: n/a — <kind> — verify: <command or check> — commit: <type(scope): subject>
 - [ ] 2. 
 
 Each task = one verified, coherent commit.

@@ -12,5 +12,6 @@ Plan the work.
 
 - Break the design into small tasks, ordered so the project works after each one. Size each task to be **one coherent commit**, and give a suggested commit subject.
 - For each task give its `level` (easy, medium or hard, per the `light-model-routing` skill), the files involved, the change and a verification step.
+- For each task give its `goals:` (observable behaviours, each traced to an acceptance criterion), or `tdd: n/a — <kind>` (docs, config, prose-instruction or spike) when no test can check its behaviour.
 - Identify risks, spikes and test strategy.
 - Mark which tasks are independent and could run in parallel.

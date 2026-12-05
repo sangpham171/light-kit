@@ -7,20 +7,22 @@ runs:
     thinking: unknown
     level: medium
 usage:
-  tokens: 0 input · 0 cache read · 0 cache write · 0 output · 0 total
-  time: 0s
+  tokens: 6 input · 319,248 cache read · 4,921 cache write · 3,088 output · 327,263 total
+  time: 1m 2s
 ---
 
 # Implementation log
 
 ## Progress
-- Task 1 — (this commit) feat(tdd): add light-tdd skill
+- Task 1 — 93688c6 feat(tdd): add light-tdd skill
+- Task 2 — (this commit) feat(tdd): add task goals to the plan and cycle tables to the log
 
 ## Test-first cycles
 | Task | Test | Goal | Failure reason |
 |---|---|---|---|
 | 1 | kit.test: test-first sentences … carry them | skill carries each canonical sentence | `.claude/skills/light-tdd/SKILL.md` not generated (skill absent) |
 | 1 | same test, developer and implement carriers | developer and implement name the skill | `.claude/agents/light-developer.md` lacks the use sentence |
+| 2 | kit.test: test-first sentences (all carriers listed) | tech lead and plan template carry the goals sentence; log template carries both table headers | 4 carriers missing, listed by the test (source change set aside) |
 
 | Task | Goal | Test or check | Result |
 |---|---|---|---|
@@ -28,10 +30,14 @@ usage:
 | 1 | canonical sentences in the skill | kit.test "test-first sentences …" | pass |
 | 1 | developer and implement use the skill | same test | pass |
 | 1 | skill is referenced (not unused) | audit.test (`npm test`, 300 pass) | pass |
+| 2 | goals sentence in tech lead and plan template | kit.test "test-first sentences …" | pass |
+| 2 | red and goal-check headers in the log template | same test | pass |
+| 2 | suite | `npm test` 300 pass | pass |
 
 ## Technical debt
 ## Decisions and deviations
 - Task 1 absorbed the developer and `light-implement` sentence from task 3: the audit test fails on a skill no component references, so the skill and its first user must land together (plan updated).
 - Set-aside command fixed while running it: `git stash push -- <path>` refuses an untracked (new) file; the skill now says `--include-untracked`. Rule trigger, recorded at the rules step.
+- Task 2: the carrier test now collects every missing carrier before failing, so one red run shows them all (R-009: each carrier was seen failing).
 ## Verification (commands run and results)
 ## Review rounds
