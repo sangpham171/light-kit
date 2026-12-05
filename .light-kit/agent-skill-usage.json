@@ -94,7 +94,16 @@
     "repl_2f22569b-ab2b-4068-a612-8839ddbc5fa3",
     "repl_3c989c01-6d21-4b7a-97c5-bf801aa93383#light-brainstorm",
     "repl_b26e0572-df0f-4fb0-9941-3dc343ea02b7",
-    "repl_f47457dd-62fd-4bd8-b27c-726eead145f7#light-model-routing"
+    "repl_f47457dd-62fd-4bd8-b27c-726eead145f7#light-model-routing",
+    "repl_dbb3b5d4-caaa-464b-b816-98be593e2c56",
+    "repl_50fee3b4-841e-423b-bc8e-8536c236749b",
+    "repl_ac561a13-081f-4191-bd75-d520982f3106#light-tdd",
+    "repl_c94ed67b-b9f0-42f8-af94-bb1ddf3df2d2",
+    "repl_bf0a64a6-234f-4d8e-8570-6e334bacaacd",
+    "repl_733cbc8b-730b-47d1-9059-2863e8e9b2c8",
+    "repl_cc101a74-99c4-47ea-b903-59f32754111d#light-review-cycle",
+    "repl_7958a752-3069-46fb-b22b-e25fd2c5dac7",
+    "repl_9b2335cc-ebc3-4716-9b6c-edb48fb1aec7"
   ],
   "requests": {
     "(no request)": {
@@ -508,6 +517,22 @@
         "light-tdd": 1,
         "light-tech-debt": 1,
         "light-review-checklist": 1
+      }
+    },
+    "065-skill-fork-agent": {
+      "first": "2026-12-05T21:02:43.107Z",
+      "last": "2026-12-05T21:28:18.287Z",
+      "agents": {
+        "light-orchestrator": 2,
+        "light-tech-lead": 2,
+        "light-developer": 2,
+        "light-reviewer": 1,
+        "light-tester": 2,
+        "light-tech-writer": 1
+      },
+      "skills": {
+        "light-tdd": 1,
+        "light-review-cycle": 1
       }
     }
   }

@@ -257,6 +257,14 @@
       "cacheWrite": 153944,
       "calls": 147,
       "timeMs": 3549364
+    },
+    "e9ff18ff-e991-428c-81fb-47c83f5bc8e7": {
+      "input": 96,
+      "output": 27774,
+      "cacheRead": 4202920,
+      "cacheWrite": 141980,
+      "calls": 112,
+      "timeMs": 2990164
     }
   },
   "requests": {
@@ -2316,6 +2324,64 @@
           "cacheWrite": 6368,
           "calls": 8,
           "timeMs": 74784,
+          "timed": true
+        }
+      }
+    },
+    "065-skill-fork-agent": {
+      "steps": {
+        "00-request": {
+          "input": 48,
+          "output": 15194,
+          "cacheRead": 1263187,
+          "cacheWrite": 74706,
+          "calls": 58,
+          "timeMs": 1411449,
+          "timed": true
+        },
+        "10-understanding": {
+          "input": 4,
+          "output": 3016,
+          "cacheRead": 185360,
+          "cacheWrite": 12229,
+          "calls": 6,
+          "timeMs": 29842,
+          "timed": true
+        },
+        "20-discovery": {
+          "input": 2,
+          "output": 1008,
+          "cacheRead": 101335,
+          "cacheWrite": 2624,
+          "calls": 4,
+          "timeMs": 142681,
+          "timed": true
+        },
+        "40-plan": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "calls": 0,
+          "timeMs": 417251,
+          "timed": true
+        },
+        "50-implementation": {
+          "input": 32,
+          "output": 6907,
+          "cacheRead": 1933005,
+          "cacheWrite": 34998,
+          "calls": 33,
+          "timeMs": 926148,
+          "timed": true
+        },
+        "60-conclusion": {
+          "input": 10,
+          "output": 1649,
+          "cacheRead": 720033,
+          "cacheWrite": 17423,
+          "calls": 11,
+          "timeMs": 62793,
           "timed": true
         }
       }
