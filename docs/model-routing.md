@@ -42,7 +42,7 @@ A new install writes this `claude` section; top-level values and the `codex`, `c
 light-orchestrator has no entry: it is the main session. Run the main session on Opus: the kit cannot set the orchestrator's model.
 
 - **Install** writes each agent's `model` and `effort` into its Claude Code agent file (`.claude/agents/<agent>.md`); `fixed` is read only by routing. Values are checked first: a model must be a plain name (letters, digits, `._:[]-`), an effort one of `low`, `medium`, `high`, `xhigh`, `max`. Anything else is not written, and the install output names it. Copilot, Cursor and Codex agent files get neither.
-- **Which file:** the project's `models.json` (or, on a first install, the seed) wins per key over `~/.light-kit/models.json`; an empty value never overrides. An existing `models.json` is never overwritten, and `light-init`'s update adds every missing key except the `agents` map: copy it from `.light-kit/templates/models.json` to opt in.
+- **Which file:** the project's `models.json` (or, on a first install, the seed) wins per key over `~/.light-kit/models.json`; an empty value never overrides. When `~/.light-kit/models.json` has a non-empty `claude.agents` map, a first project install writes the seed without `claude.agents`, so the user's map governs that project. An existing `models.json` is never overwritten, and `light-init`'s update adds every missing key except the `agents` map: copy it from `.light-kit/templates/models.json` to opt in.
 - **Order:** call parameter > agent file > session. That a per-call effort overrides an agent file's `effort` is the documented order, not yet verified.
 
 ## Rating and routing

@@ -78,6 +78,8 @@ export function mergeBlock(existing, block) {
 
 // The models.json that applies: the project's own file (or the seed it is about to get) over the user's
 // ~/.light-kit/models.json, merged per key. At user level the home file is the only layer.
+// When the user file has a non-empty claude.agents map, a project seed is written without claude.agents,
+// so the user's map governs that project (`seed` is the text to write).
 // A layer that cannot be read as JSON is ignored and named in `warnings`.
 export function readModels(target, kit, { level = 'project', home = homedir() } = {}) {
   const warnings = [];
@@ -86,17 +88,30 @@ export function readModels(target, kit, { level = 'project', home = homedir() } 
     try { text = readFileSync(path, 'utf8'); } catch { return fallback === undefined ? {} : JSON.parse(fallback); }
     try { return JSON.parse(text); } catch { warnings.push(`${path}: not valid JSON; ignored for agent models`); return {}; }
   };
-  const seed = kit.templates.find((t) => t.file === 'models.json').text;
+  const user = level === 'user' ? {} : layer(join(home, '.light-kit/models.json'));
+  const userAgents = user?.claude?.agents;
+  const fullSeed = kit.templates.find((t) => t.file === 'models.json').text;
+  const seed = userAgents && typeof userAgents === 'object' && !Array.isArray(userAgents) && Object.keys(userAgents).length ? withoutAgents(fullSeed) : fullSeed;
   const own = layer(join(target, '.light-kit/models.json'), seed);
-  const config = level === 'user' ? own : mergeModels(layer(join(home, '.light-kit/models.json')), own);
-  return { config, warnings };
+  const config = level === 'user' ? own : mergeModels(user, own);
+  return { config, warnings, seed };
+}
+
+// The seed text without claude.agents, keeping the template's layout.
+function withoutAgents(text) {
+  const cut = text.replace(/,\n(\s*)"agents": \{[\s\S]*?\n\1\}/, '');
+  const ok = (() => { try { return JSON.parse(cut).claude.agents === undefined; } catch { return false; } })();
+  if (ok) return cut;
+  const doc = JSON.parse(text);
+  delete doc.claude.agents;
+  return JSON.stringify(doc, null, 2) + '\n';
 }
 
 export function install(target, clients, { dryRun = false, force = 'none', hooks = true, level = 'project', projects = [], previousClients = [], home = homedir() } = {}) {
   const kit = loadKit();
   const errors = lint(kit);
   if (errors.length) throw new Error(`kit lint failed:\n${errors.join('\n')}`);
-  const { config: models, warnings } = readModels(target, kit, { level, home });
+  const { config: models, warnings, seed: modelsSeed } = readModels(target, kit, { level, home });
   const names = new Set(kit.agents.map((a) => a.meta.name));
   const set = clients.includes('claude') ? agentSettings(models, 'claude', names) : { agents: {}, rejected: [], unknown: [] };
   for (const n of set.unknown) warnings.push(`models.json: claude.agents names ${JSON.stringify(n)}, which is not a light-kit agent; ignored`);
@@ -104,7 +119,7 @@ export function install(target, clients, { dryRun = false, force = 'none', hooks
   const config = JSON.stringify({ clients: [...new Set([...previousClients, ...clients])], level, ...(level === 'workspace' && { projects: projects.map((p) => p.path) }), kit: 'light-kit' }, null, 2) + '\n';
   // At user level the config sits inside ~/.light-kit so the home folder itself stays clean (the hooks also read it).
   const configPath = level === 'user' ? '.light-kit/kit.config.json' : 'kit.config.json';
-  const files = [...build(kit, clients, { hooks, level, projects, home: target, models }), { path: configPath, content: config, overwrite: true }];
+  const files = [...build(kit, clients, { hooks, level, projects, home: target, models }).map((f) => (f.seed && f.path === '.light-kit/models.json' ? { ...f, content: modelsSeed } : f)), { path: configPath, content: config, overwrite: true }];
   // Command files an earlier version generated are not in the built list any more; sweep them out.
   const staleRoots = legacyPromptRoots(clients, level, target);
 

@@ -17,8 +17,8 @@ runs:
     thinking: unknown
     level: hard
 usage:
-  tokens: 26 input · 1,842,250 cache read · 29,347 cache write · 7,545 output · 1,879,168 total
-  time: 22m 10s
+  tokens: 32 input · 2,315,858 cache read · 33,783 cache write · 9,060 output · 2,358,733 total
+  time: 24m 28s
 ---
 
 # Implementation log
@@ -164,6 +164,6 @@ Round 1 of 1. Decisions marked (orchestrator) were decided by the orchestrator.
 | F-1.4 (nit, orchestrator) | Same places: models compare by the family name their id contains (haiku < sonnet < opus); unknown family → pass the tier's `minModel` (S7) | S7 added to `SENTENCES` (red, then green) | 6ffe15f |
 | F-1.3 (nit, orchestrator) | kit/agents/light-orchestrator.md step 3 cites S2 verbatim after the routing sentence | G4.4 asserts S2 right after "a model only when it is stronger (`light-model-routing` skill)." (red, then green) | 6ffe15f |
 | F-1.5 (orchestrator) | No code; TD-5 stays deferred, follow-up named: a shared test helper that always passes a temp home | — | bdc14c4 |
-| F-1.1 / V-1 (should-fix, orchestrator: seed < user < project; project seed without `claude.agents`) | **Not fixed — blocked, returned to the orchestrator.** With the seed written without `agents`, a project's own file looks the same after a fresh install as an older one: (a) seed defaults only when the project has no file → a reinstall drops every seeded model (AC1 lost on the second install); (b) seed defaults always as the lowest layer → an existing string-tier or empty-`agents` project gets the defaults without opting in, contradicting AC3/AC4 (G2.4, G3.4, the `agents: {}` case) and the "existing users opt in by copying" constraint. Either way an acceptance criterion changes, which needs the user. Fixture revert of G2.2/G2.3/G2.7 not done for the same reason. | — | — |
+| F-1.1 / V-1 (should-fix; decided by the orchestrator after the first proposal was blocked — reason: breaks no acceptance criterion and keeps existing installs untouched) | Project level: when `<home>/.light-kit/models.json` has a non-empty `claude.agents` map, the project seed is written without `claude.agents` (template layout kept), so the user's map governs; otherwise the seed is written as before. Layering stays project file > user file; no seed-as-lowest-layer; existing project files untouched. One sentence in docs/model-routing.md "Which file". The earlier proposal (seed < user < project, seed always without agents) was not built: it broke AC1 on reinstall or AC3/AC4. | New F-1.1 test (user tester haiku/low → tester haiku/low, reviewer none, written seed has no `claude.agents`, reinstall writes 0; empty user map → seed with agents; existing project file byte-identical); G2.2, G2.3, G2.7 fixtures back on `light-tester` (seeded), G2.3 control on a fresh project, G2.7 count 1. All four failed first. | COMMIT4 |
 
 Rules (round 1): R-012 → 8, R-013 → 6 (both confirmed, manual checks exist); new pending R-020 (untrusted config keys and names) and R-021 (defaults only in the lowest layer).
