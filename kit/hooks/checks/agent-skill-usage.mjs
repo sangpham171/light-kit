@@ -1,10 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { activeRequests, currentRequest, listProjectDirs, listRequests } from '../lib/specs.mjs';
 import { runsOf } from '../lib/runs.mjs';
 import { blocksPrompt } from './redact-prompt-secrets.mjs';
-import { JSON_FILE, MD_FILE, NO_REQUEST, callOf, readStats, reconcileAgents, recordCall, renderTable, saveRequestStats, saveStats, saveText } from '../lib/usage-stats.mjs';
+import { JSON_FILE, MD_FILE, NO_REQUEST, callOf, readStats, reconcileAgents, recordCall, recordFork, renderTable, saveRequestStats, saveStats, saveText } from '../lib/usage-stats.mjs';
 
 // How often each agent and skill ran, per request. One count per agent or skill call, against the
 // request the session is working on (a call before a request exists goes to `(no request)`).
@@ -168,6 +168,71 @@ const count = (ctx, call, request, at, id) => {
   if (request) saveRequestStats(join(request.home, 'specs', request.name), stats, request.name);
 };
 
+// A skill run as a fork (`context: fork` in a Claude skill) leaves no `Agent` call: only a
+// `<session>/subagents/agent-<id>.meta.json`. An `Agent`-tool spawn writes one too, but with its
+// `toolUseId`, and is already counted by that call; a meta file without it is a fork. Counted once per
+// agent id (kept in `forks`), against the request its prompt names, else the working request.
+// Claude only; every path and value comes from the payload or the client's files, so each is checked
+// and anything unexpected is skipped silently.
+const META_FILE = /^agent-([A-Za-z0-9_-]+)\.meta\.json$/;
+const AGENT_NAME = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$/;
+const FIRST_LINE_BYTES = 64 * 1024;
+
+const subagentsDir = (ctx) => {
+  const path = ctx.payload?.transcript_path;
+  if (ctx.client !== 'claude' || typeof path !== 'string' || !isAbsolute(path) || !path.endsWith('.jsonl')) return '';
+  return join(path.slice(0, -'.jsonl'.length), 'subagents');
+};
+
+// The fork's task: the first line of its transcript, read no further than 64 KB.
+const forkPrompt = (file) => {
+  let fd;
+  try {
+    fd = openSync(file, 'r');
+    const buffer = Buffer.alloc(FIRST_LINE_BYTES);
+    const text = buffer.toString('utf8', 0, readSync(fd, buffer, 0, FIRST_LINE_BYTES, 0));
+    const content = JSON.parse(text.split('\n')[0])?.message?.content;
+    if (typeof content === 'string') return content;
+    return Array.isArray(content) ? content.map((b) => (typeof b?.text === 'string' ? b.text : '')).join('\n') : '';
+  } catch { return ''; } finally { if (fd !== undefined) try { closeSync(fd); } catch { /* ignore */ } }
+};
+
+const forksOf = (ctx) => {
+  const dir = subagentsDir(ctx);
+  if (!dir) return [];
+  let names = [];
+  try { names = readdirSync(dir); } catch { return []; }
+  const found = [];
+  for (const name of names) {
+    const id = name.match(META_FILE)?.[1];
+    if (!id) continue;
+    let meta;
+    try { meta = JSON.parse(readFileSync(join(dir, name), 'utf8')); } catch { continue; }
+    if (!meta || typeof meta !== 'object' || Array.isArray(meta) || 'toolUseId' in meta) continue;
+    if (typeof meta.agentType !== 'string' || !AGENT_NAME.test(meta.agentType)) continue;
+    found.push({ id, name: meta.agentType, file: join(dir, `agent-${id}.jsonl`) });
+  }
+  return found;
+};
+
+const countFork = (ctx, fork, at) => {
+  const request = namedRequest(ctx, { prompt: forkPrompt(fork.file) }) ?? workingRequest(ctx);
+  const dir = statsDir(ctx, request);
+  if (!dir) return;
+  try {
+    const stats = readStats(join(dir, JSON_FILE));
+    if (stats.forks.includes(fork.id)) return;
+    if (!recordCall(stats, { kind: 'agent', name: fork.name, request: request?.name ?? NO_REQUEST, at, id: '' })) return;
+    recordFork(stats, fork.id);
+    writeStats(dir, stats);
+    if (request) saveRequestStats(join(request.home, 'specs', request.name), stats, request.name);
+  } catch { /* best-effort: never reach the client */ }
+};
+
+// Before any header is reconciled: a fork counted after a header crediting the same agent would add
+// one on top of it, since counts never fall.
+const countForks = (ctx, at) => { for (const fork of forksOf(ctx)) countFork(ctx, fork, at); };
+
 const reconcile = (ctx, request, at) => {
   if (!request) return false;
   const dir = statsDir(ctx, request);
@@ -212,7 +277,7 @@ export default {
   events: ['prompt', 'post-tool', 'stop'],
   run(ctx, cfg) {
     const at = new Date().toISOString();
-    if (ctx.event === 'stop') { reconcileAll(ctx, at); return null; }
+    if (ctx.event === 'stop') { countForks(ctx, at); reconcileAll(ctx, at); return null; }
     if (ctx.event === 'prompt') {
       const call = promptCommand(ctx, cfg);
       // A prompt carries no tool-call id; the client fires the hook once per prompt.
@@ -231,6 +296,7 @@ export default {
     // Reconcile the request the call served and the request whose artifact was just written: a
     // subagent's header arrives with the `Agent` call, the session's own role with the artifact.
     const targets = [request, writtenRequest(ctx)].filter(Boolean);
+    if (targets.length) countForks(ctx, at);
     const seen = new Set();
     for (const target of targets) {
       const key = `${target.home}\u0000${target.name}`;
