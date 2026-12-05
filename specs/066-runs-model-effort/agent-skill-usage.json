@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requests": {
+    "066-runs-model-effort": {
+      "first": "2026-12-05T21:50:01.713Z",
+      "last": "2026-12-05T21:50:16.546Z",
+      "agents": {
+        "light-orchestrator": 2
+      },
+      "skills": {}
+    }
+  }
+}
