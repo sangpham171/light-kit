@@ -63,7 +63,11 @@
     "repl_b9aa821c-ada7-4cbc-8323-9c5f20943f1a",
     "repl_f801958c-b227-49fc-9bcf-28871bc366d8",
     "repl_f543d13d-acf9-46ac-91c3-cc1f33f5bf78",
-    "repl_219f20a9-bb47-45eb-9f20-0e245741b2f5"
+    "repl_219f20a9-bb47-45eb-9f20-0e245741b2f5",
+    "repl_ee4b07b9-6927-4760-aa37-39483c76bc61",
+    "repl_4d187b9e-5f04-48d6-b29b-65fd0894a0ba",
+    "repl_db90f757-fa59-4d51-b418-6df7730d5c21",
+    "repl_72e4c4b3-5da0-4a53-9397-17d722a600bd"
   ],
   "requests": {
     "(no request)": {
@@ -398,6 +402,17 @@
         "light-orchestrator": 4,
         "light-reviewer": 1,
         "light-tester": 3,
+        "light-tech-writer": 1
+      },
+      "skills": {}
+    },
+    "061-brainstorm-reuse": {
+      "first": "2026-12-05T10:04:46.225Z",
+      "last": "2026-12-05T10:17:25.797Z",
+      "agents": {
+        "light-orchestrator": 4,
+        "light-tech-lead": 1,
+        "light-tester": 2,
         "light-tech-writer": 1
       },
       "skills": {}

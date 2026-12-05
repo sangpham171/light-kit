@@ -4,7 +4,7 @@ How often each agent (`A:`) and skill (`S:`) ran for 061-brainstorm-reuse. Writt
 `agent-skill-usage` hook from `.light-kit/agent-skill-usage.json`, which is the source of truth.
 Safe to delete.
 
-| Request | A: light-orchestrator | A: light-tech-lead |
-|---|---:|---:|
-| 061-brainstorm-reuse | 3 | 1 |
-| **Total** | 3 | 1 |
+| Request | A: light-orchestrator | A: light-tech-lead | A: light-tech-writer | A: light-tester |
+|---|---:|---:|---:|---:|
+| 061-brainstorm-reuse | 4 | 1 | 1 | 2 |
+| **Total** | 4 | 1 | 1 | 2 |
