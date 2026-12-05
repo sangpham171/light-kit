@@ -131,6 +131,9 @@ export function lint(kit) {
       if (!skills.has(m[1])) errors.push(`workflow ${s.meta.name}: unknown skill ${m[1]}`);
   }
   // every agent, skill and workflow says why it exists, so the audit knows which test applies
+  // a skill that runs in an agent must name one the kit installs
+  for (const s of kit.skills)
+    if (s.meta.agent !== undefined && !names.has(s.meta.agent)) errors.push(`${s.file}: skill agent names no agent ${s.meta.agent}`);
   const PURPOSES = ['compensation', 'preference', 'enforcement', 'structure'];
   for (const d of [...kit.agents, ...kit.skills, ...kit.workflows])
     if (!PURPOSES.includes(d.meta.purpose)) errors.push(`${d.file}: purpose must be one of ${PURPOSES.join(', ')}`);
@@ -172,8 +175,12 @@ const CLIENTS = {
       const { model, effort } = settings[a.meta.name] ?? {};
       out.push({ path: `.claude/agents/${a.meta.name}.md`, content: withMarker(fm({ name: a.meta.name, description: q(a.meta.description), tools: mapTools('claude', a.meta.tools).join(', '), model: model && q(model), effort: effort && q(effort) }), a.body) });
     }
-    for (const s of kit.skills)
-      out.push({ path: `.claude/skills/${s.meta.name}/SKILL.md`, content: withMarker(fm({ name: s.meta.name, description: q(s.meta.description) }), s.body) });
+    // A skill paired with an agent (`agent:` in its source) runs as a fork in that agent, in the
+    // foreground so its questions and result reach the user. Other clients have no such field.
+    for (const s of kit.skills) {
+      const agent = s.meta.agent || undefined;
+      out.push({ path: `.claude/skills/${s.meta.name}/SKILL.md`, content: withMarker(fm({ name: s.meta.name, description: q(s.meta.description), context: agent && 'fork', agent, background: agent && 'false' }), s.body) });
+    }
     out.push({ path: 'CLAUDE.md', block: instructionBlock(kit, 'claude') });
     return out;
   },

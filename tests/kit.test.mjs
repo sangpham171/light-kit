@@ -859,3 +859,37 @@ test('evidence failures: each canonical sentence reads the same everywhere', () 
   ];
   for (const [sentence, paths] of carriers) for (const path of paths) assert.ok(read(path).includes(sentence), path);
 });
+
+
+// Request 065: a typed /light-brainstorm runs in the light-brainstormer agent on Claude only.
+const FORK_KEYS = ['context', 'agent', 'background'];
+const fmLines = (text) => Object.fromEntries((text.match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? '').split('\n').map((l) => l.match(/^([\w-]+): (.*)$/)).filter(Boolean).map((m) => [m[1], m[2]]));
+
+test('Claude forks light-brainstorm into light-brainstormer; no other skill or client gets the fork keys', () => {
+  const kit = loadKit();
+  // The source carries the pairing, so a build that copied it to every client or skill would fail below (R-009).
+  assert.deepEqual(kit.skills.filter((s) => s.meta.agent).map((s) => s.meta.name), ['light-brainstorm']);
+  const claude = build(kit, ['claude']);
+  const fm = fmLines(claude.find((f) => f.path === '.claude/skills/light-brainstorm/SKILL.md').content);
+  assert.deepEqual([fm.context, fm.agent, fm.background], ['fork', 'light-brainstormer', 'false']);
+  for (const f of claude.filter((x) => /^\.claude\/skills\//.test(x.path) && !x.path.includes('/light-brainstorm/')))
+    for (const k of FORK_KEYS) assert.equal(fmLines(f.content)[k], undefined, `${f.path}: ${k}`);
+  const others = { copilot: '.github/skills/light-brainstorm/SKILL.md', codex: '.agents/skills/light-brainstorm/SKILL.md', cursor: '.cursor/rules/light-brainstorm.mdc' };
+  for (const [c, path] of Object.entries(others)) {
+    const f = build(kit, [c]).find((x) => x.path === path);
+    assert.ok(f, path);
+    for (const k of FORK_KEYS) assert.equal(fmLines(f.content)[k], undefined, `${c}: ${k}`);
+  }
+});
+
+test('lint reports a skill whose agent names no kit agent', () => {
+  const kit = loadKit();
+  assert.deepEqual(lint(kit).filter((e) => /names no agent/.test(e)), []);
+  const broken = { ...kit, skills: kit.skills.map((s) => (s.meta.name === 'light-brainstorm' ? { ...s, meta: { ...s.meta, agent: 'light-nope' } } : s)) };
+  assert.ok(lint(broken).some((e) => /light-brainstorm.*names no agent light-nope/.test(e)), lint(broken).join('\n'));
+});
+
+test('the forked light-brainstormer cannot start skills or agents on Claude', () => {
+  const agent = build(loadKit(), ['claude']).find((f) => f.path === '.claude/agents/light-brainstormer.md');
+  assert.equal(fmLines(agent.content).tools, 'Read, Grep, Glob, Write, Edit');
+});
