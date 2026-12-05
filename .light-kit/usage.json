@@ -217,6 +217,14 @@
       "cacheRead": 15630911,
       "cacheWrite": 265435,
       "timeMs": 2455669
+    },
+    "4084e6fa-43fd-49d5-a9d5-5193b6902758": {
+      "input": 132,
+      "output": 58354,
+      "cacheRead": 6881504,
+      "cacheWrite": 149994,
+      "calls": 340,
+      "timeMs": 2269985
     }
   },
   "requests": {
@@ -2007,6 +2015,56 @@
           "timed": true
         }
       }
+    },
+    "060-tdd-implementation": {
+      "steps": {
+        "00-request": {
+          "input": 34,
+          "output": 18509,
+          "cacheRead": 762964,
+          "cacheWrite": 68288,
+          "calls": 58,
+          "timeMs": 1122624,
+          "timed": true
+        },
+        "10-understanding": {
+          "input": 4,
+          "output": 5122,
+          "cacheRead": 162620,
+          "cacheWrite": 7750,
+          "calls": 9,
+          "timeMs": 46556,
+          "timed": true
+        },
+        "40-plan": {
+          "input": 18,
+          "output": 8931,
+          "cacheRead": 878586,
+          "cacheWrite": 16802,
+          "calls": 36,
+          "timeMs": 177812,
+          "timed": true
+        },
+        "50-implementation": {
+          "input": 70,
+          "output": 24946,
+          "cacheRead": 4601376,
+          "cacheWrite": 53057,
+          "calls": 225,
+          "timeMs": 855945,
+          "timed": true
+        },
+        "60-conclusion": {
+          "input": 6,
+          "output": 846,
+          "cacheRead": 475958,
+          "cacheWrite": 4097,
+          "calls": 12,
+          "timeMs": 67048,
+          "timed": true
+        }
+      }
     }
-  }
+  },
+  "callsSince": "2026-12-05"
 }
