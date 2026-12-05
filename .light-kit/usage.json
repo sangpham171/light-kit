@@ -241,6 +241,22 @@
       "cacheWrite": 145781,
       "calls": 162,
       "timeMs": 1945386
+    },
+    "eb89c1a2-7a3f-4ce7-b7a3-9d4c9c9d1d7b": {
+      "input": 30,
+      "output": 15044,
+      "cacheRead": 852804,
+      "cacheWrite": 67665,
+      "calls": 65,
+      "timeMs": 226023
+    },
+    "ba3295ce-d152-4996-89a6-7fa395da5135": {
+      "input": 114,
+      "output": 46251,
+      "cacheRead": 5609782,
+      "cacheWrite": 153944,
+      "calls": 147,
+      "timeMs": 3549364
     }
   },
   "requests": {
@@ -2193,6 +2209,113 @@
           "cacheWrite": 1261,
           "calls": 4,
           "timeMs": 32167,
+          "timed": true
+        }
+      }
+    },
+    "063-tester-model-test": {
+      "steps": {
+        "00-request": {
+          "input": 26,
+          "output": 13702,
+          "cacheRead": 702597,
+          "cacheWrite": 62077,
+          "calls": 51,
+          "timeMs": 179970,
+          "timed": true
+        },
+        "10-understanding": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "calls": 0,
+          "timeMs": 238,
+          "timed": true
+        },
+        "40-plan": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "calls": 0,
+          "timeMs": 512,
+          "timed": true
+        },
+        "50-implementation": {
+          "input": 4,
+          "output": 1342,
+          "cacheRead": 150207,
+          "cacheWrite": 5588,
+          "calls": 14,
+          "timeMs": 44238,
+          "timed": true
+        },
+        "60-conclusion": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "calls": 0,
+          "timeMs": 1065,
+          "timed": true
+        }
+      }
+    },
+    "064-agent-model-effort": {
+      "steps": {
+        "00-request": {
+          "input": 64,
+          "output": 31947,
+          "cacheRead": 1945015,
+          "cacheWrite": 104946,
+          "calls": 91,
+          "timeMs": 1681260,
+          "timed": true
+        },
+        "10-understanding": {
+          "input": 2,
+          "output": 2148,
+          "cacheRead": 119492,
+          "cacheWrite": 3449,
+          "calls": 5,
+          "timeMs": 19698,
+          "timed": true
+        },
+        "20-discovery": {
+          "input": 4,
+          "output": 1008,
+          "cacheRead": 248352,
+          "cacheWrite": 4230,
+          "calls": 5,
+          "timeMs": 81081,
+          "timed": true
+        },
+        "40-plan": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "calls": 0,
+          "timeMs": 56434,
+          "timed": true
+        },
+        "50-implementation": {
+          "input": 34,
+          "output": 9584,
+          "cacheRead": 2476812,
+          "cacheWrite": 34951,
+          "calls": 38,
+          "timeMs": 1636107,
+          "timed": true
+        },
+        "60-conclusion": {
+          "input": 10,
+          "output": 1564,
+          "cacheRead": 820111,
+          "cacheWrite": 6368,
+          "calls": 8,
+          "timeMs": 74784,
           "timed": true
         }
       }

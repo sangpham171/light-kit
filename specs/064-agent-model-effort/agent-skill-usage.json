@@ -3,12 +3,21 @@
   "requests": {
     "064-agent-model-effort": {
       "first": "2026-12-05T19:59:16.967Z",
-      "last": "2026-12-05T20:02:47.123Z",
+      "last": "2026-12-05T20:29:46.566Z",
       "agents": {
         "light-orchestrator": 2,
-        "light-tech-lead": 2
+        "light-tech-lead": 2,
+        "light-tester": 3,
+        "light-developer": 2,
+        "light-reviewer": 1,
+        "light-security-reviewer": 1,
+        "light-tech-writer": 1
       },
-      "skills": {}
+      "skills": {
+        "light-tdd": 1,
+        "light-tech-debt": 1,
+        "light-review-checklist": 1
+      }
     }
   }
 }
