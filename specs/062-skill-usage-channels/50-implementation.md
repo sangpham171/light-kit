@@ -7,8 +7,8 @@ runs:
     thinking: unknown
     level: medium
 usage:
-  tokens: 44 input · 2,932,664 cache read · 41,467 cache write · 23,213 output · 2,997,388 total
-  time: 8m 45s
+  tokens: 48 input · 3,244,857 cache read · 45,202 cache write · 24,089 output · 3,314,196 total
+  time: 9m 21s
 ---
 
 # Implementation
@@ -73,3 +73,22 @@ Prompt counted: leading spaces, tab, leading newline, CRLF after name, `/light-p
 | F-T.6, F-T.7 | accepted (clients send a space; one hook call per prompt) | — |
 
 Check: `node --test tests/agent-skill-usage.test.mjs` 49/49; `npm test` 320/320.
+
+## Verification after fix round 1
+Commit under test: c2c09cb. Evidence role: tester.
+
+| Finding | Check | Result |
+|---|---|---|
+| Suite | `node --test tests/agent-skill-usage.test.mjs` | pass 49/49 |
+| Suite | `npm test` | pass 320/320 |
+| F-T.1 boundary | probe: `"/light-plan"` in quotes counts 0; `/light-plan x` counts; fixture `/light-plan.`, `/light-plan,` in tests | pass |
+| F-T.2 shell skill not installed | probe: `cat .claude/skills/light-nope/SKILL.md` counts nothing | pass |
+| F-T.3 `.bak`/case | probe: `SKILL.md.bak` and `.CLAUDE/skills/LIGHT-PLAN/skill.md` count nothing | pass |
+| F-T.4, F-1.5 grep/rg | probe: `grep -r`, `grep -rn ... SKILL.md` count nothing | pass |
+| F-1.1 warned prompt | probe: prompt with a fake secret is blocked (exit 2, none); warn-mode covered by test "a prompt the secret check only warns about is still counted" | pass |
+| F-1.2 real HOME | tests run with an empty temp HOME (suite passes) | pass |
+| F-1.3, F-1.4 backup, `--in-place` | probe: `sed -ni` counts nothing; `cp`, `tee`, `>>` into a skill count nothing | pass |
+
+Evidence freshness: `git log 1d69a1a..HEAD --oneline -- kit/hooks/checks/agent-skill-usage.mjs tests/agent-skill-usage.test.mjs` lists c2c09cb, 2b8ab32, c006d5e, 93b8443; all earlier evidence on those files is superseded by this run at c2c09cb.
+
+New findings: none (F-T2: none). Accepted limits unchanged: `bash -c`, subshell, `time`/`env`/`nice` prefixes, `xargs` reads are not counted.
