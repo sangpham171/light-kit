@@ -172,18 +172,22 @@ test('brainstorm reuse and depth sentences are written verbatim in every file th
   const triage = '.claude/skills/light-triage/SKILL.md';
   const discovery = '.claude/skills/light-discovery/SKILL.md';
   const discoveryTpl = '.light-kit/templates/20-discovery.md';
+  const docs = 'docs/usage.md';
   const carriers = [
-    [BS_QUICK, [skill, agent]],
-    [BS_STAMP, [skill, '.light-kit/templates/brainstorm.md']],
-    [BS_NO_BLOCK, [agent, orch]],
-    [BS_DEPTH, [orch, request, triage]],
-    [BS_LOOKUP, [orch, request]],
-    [BS_REUSE, [orch, discovery, discoveryTpl]],
-    [BS_FRESH, [discovery, discoveryTpl]],
+    [BS_QUICK, [skill, agent, docs]],
+    [BS_STAMP, [skill, '.light-kit/templates/brainstorm.md', docs]],
+    [BS_NO_BLOCK, [agent, orch, docs]],
+    [BS_DEPTH, [orch, request, triage, docs]],
+    [BS_LOOKUP, [orch, request, docs]],
+    [BS_REUSE, [orch, discovery, discoveryTpl, docs]],
+    [BS_FRESH, [discovery, discoveryTpl, docs]],
   ];
   const missing = carriers.flatMap(([sentence, paths]) => paths.filter((path) => !read(path).includes(sentence)).map((path) => `${path}: ${sentence.slice(0, 40)}`));
   assert.deepEqual(missing, []);
   assert.match(read('.light-kit/templates/brainstorm.md'), /## Round 1 — <YYYY-MM-DD>\nCode at: <commit>/);
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  for (const doc of [readme, read(docs)]) assert.doesNotMatch(doc, /vague, novel or high-impact|precise, familiar request skips it/);
+  assert.match(readme, /quick or full brainstorm chosen from the triage scores/);
 });
 
 test('brainstorming diverges across directions before it converges, and never implements', () => {
