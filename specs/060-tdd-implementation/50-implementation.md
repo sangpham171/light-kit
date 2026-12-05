@@ -18,7 +18,7 @@ usage:
 - Task 2 — 64893c4 feat(tdd): add task goals to the plan and cycle tables to the log
 - Task 3 — 64bd8f0 feat(tdd): add the TDD switch to the project profile
 - Task 4 — f7c6430 feat(tdd): review the test-first trail
-- Task 5 — (this commit) docs(tdd): document test-first implementation
+- Task 5 — fac7f56 docs(tdd): document test-first implementation
 
 ## Test-first cycles
 | Task | Test | Goal | Failure reason |
@@ -49,6 +49,7 @@ usage:
 | 5 | suite | `npm test` 301 pass | pass |
 
 ## Technical debt
+None. No code was added outside the skill text, templates, docs and tests; the carrier test grew by one constant per sentence, matching the 056/059 pattern.
 ## Decisions and deviations
 - Task 1 absorbed the developer and `light-implement` sentence from task 3: the audit test fails on a skill no component references, so the skill and its first user must land together (plan updated).
 - Set-aside command fixed while running it: `git stash push -- <path>` refuses an untracked (new) file; the skill now says `--include-untracked`. Rule trigger, recorded at the rules step.
