@@ -5,6 +5,9 @@ runs:
     model: claude-opus-5-5
     thinking: unknown
     level: medium
+usage:
+  tokens: 2 input · 92,819 cache read · 3,746 cache write · 1,057 output · 97,624 total
+  time: 11s
 ---
 
 # Understanding

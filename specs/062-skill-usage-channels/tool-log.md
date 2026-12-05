@@ -36,3 +36,26 @@ stored. Safe to delete.
 | 2026-12-05T10:39:57Z | claude | Read | read | .light-kit/rules.md |
 | 2026-12-05T10:39:57Z | claude | Edit | write | .light-kit/rules.md |
 | 2026-12-05T10:39:57Z | claude | Edit | write | .light-kit/rules.md |
+| 2026-12-05T10:39:58Z | claude | Bash | shell | git add 'specs/062-skill-usage-channels' .light-kit/rules.md brainstorms/2026-12-05-skill-usage-undercount.md && git commit -q -m "docs(spec): record request 062-skill-usage-channels and its understan |
+| 2026-12-05T10:40:08Z | claude | Edit | write | specs/062-skill-usage-channels/10-understanding.md |
+| 2026-12-05T10:40:08Z | claude | Agent | other | - |
+| 2026-12-05T10:40:15Z | claude | Read | read | specs/062-skill-usage-channels/10-understanding.md |
+| 2026-12-05T10:40:15Z | claude | Read | read | kit/templates/20-discovery.md |
+| 2026-12-05T10:40:17Z | claude | Read | read | kit/hooks/run.mjs |
+| 2026-12-05T10:40:18Z | claude | Read | read | kit/hooks/lib/normalize.mjs |
+| 2026-12-05T10:40:18Z | claude | Read | read | kit/hooks/lib/config.mjs |
+| 2026-12-05T10:40:21Z | claude | Read | read | kit/hooks/checks/agent-skill-usage.mjs |
+| 2026-12-05T10:40:22Z | claude | Read | read | kit/hooks/checks/index.mjs |
+| 2026-12-05T10:40:26Z | claude | Read | read | kit/hooks/README.md |
+| 2026-12-05T10:40:26Z | claude | Read | read | kit/instructions/core.md |
+| 2026-12-05T10:40:27Z | claude | Read | read | docs/safety-hooks.md |
+| 2026-12-05T10:40:30Z | claude | Read | read | tests/agent-skill-usage.test.mjs |
+| 2026-12-05T10:40:30Z | claude | Read | read | tests/agent-skill-usage.test.mjs |
+| 2026-12-05T10:40:31Z | claude | Read | read | tools/build.mjs |
+| 2026-12-05T10:40:33Z | claude | Read | read | tools/build.mjs |
+| 2026-12-05T10:40:33Z | claude | Read | read | kit/hooks/lib/usage-stats.mjs |
+| 2026-12-05T10:40:33Z | claude | Read | read | kit/hooks/lib/usage-stats.mjs |
+| 2026-12-05T10:40:52Z | claude | Write | write | specs/062-skill-usage-channels/20-discovery.md |
+| 2026-12-05T10:41:17Z | claude | Bash | shell | sed -n 15,60p kit/hooks/run.mjs; echo ---T; sed -n 1,40p tests/agent-skill-usage.test.mjs; echo ---; sed -n 285,310p tests/agent-skill-usage.test.mjs; echo; grep -n "agent-skill-usage" kit/hooks/check |
+| 2026-12-05T10:41:24Z | claude | Bash | shell | sed -n 19p kit/hooks/README.md; echo; sed -n 43p kit/hooks/README.md; echo; sed -n 39p kit/instructions/core.md; echo; sed -n 9p docs/safety-hooks.md; echo; sed -n 15p docs/safety-hooks.md; echo; grep |
+| 2026-12-05T10:41:39Z | claude | Write | write | specs/062-skill-usage-channels/40-plan.md |
