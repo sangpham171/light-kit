@@ -61,7 +61,7 @@ export function agentSettings(config, client) {
   const out = { agents: {}, rejected: [] };
   if (!map || typeof map !== 'object') return out;
   for (const [agent, entry] of Object.entries(map)) {
-    if (!entry || typeof entry !== 'object') continue;
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) { out.rejected.push({ agent, key: 'entry', value: entry }); continue; }
     const kept = {};
     for (const key of ['model', 'effort']) {
       if (entry[key] === undefined) continue;
