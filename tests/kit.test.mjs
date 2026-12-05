@@ -910,7 +910,7 @@ test('light-brainstormer can run the skill as a fork: commit without a shell, no
 });
 
 // Canonical fork-channel sentence (R-012, R-018), request 065: the same text in both hook docs.
-const FORK_CHANNEL = "On Claude Code, a skill run as a fork (`/light-brainstorm`, which runs in the light-brainstormer agent) leaves no `Agent` call: on stop, and before a header is reconciled, the hook counts each fork's agent once from the session's `subagents/agent-<id>.meta.json` files that carry no `toolUseId` (an `Agent`-tool spawn carries one and is counted by its call), against the request the fork's prompt names, else the working request. Forks that ran before this version are not counted, and `backfill-usage` does not import forks.";
+const FORK_CHANNEL = "On Claude Code, a skill run as a fork (`/light-brainstorm`, which runs in the light-brainstormer agent) leaves no `Agent` call: on stop, and before a header is reconciled, the hook counts each fork's agent once from the session's `subagents/agent-<id>.meta.json` files that carry no `toolUseId` (an `Agent`-tool spawn carries one and is counted by its call), against the request the fork's prompt names, else the working request. Forks count from the first such scan, whose time the stats keep as `forksSince`: a fork whose record is older, such as one that ran before this version or before a reinstall, is not counted, and `backfill-usage` does not import forks.";
 
 test('the fork counting channel is documented with the same sentence in both hook docs', () => {
   for (const p of ['../docs/safety-hooks.md', '../kit/hooks/README.md'])

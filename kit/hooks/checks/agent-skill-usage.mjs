@@ -1,4 +1,4 @@
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, realpathSync } from 'node:fs';
+import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { activeRequests, currentRequest, listProjectDirs, listRequests } from '../lib/specs.mjs';
@@ -18,7 +18,8 @@ import { JSON_FILE, MD_FILE, NO_REQUEST, callOf, readStats, reconcileAgents, rec
 // manual `record-usage` already counted is not counted twice. On stop, every tracked or active
 // request is reconciled once more, so a header written by a client the hook does not see is caught.
 // A skill run as a fork on Claude Code leaves no call either: its agent is counted from the session's
-// `subagents/*.meta.json` (see `countForks`); forks before this version and `backfill-usage` imports are not.
+// `subagents/*.meta.json` (see `countForks`), from the first scan on (`forksSince`); older forks and
+// `backfill-usage` imports are not.
 //
 // Silent and never blocking, like `tool-log`; unmanaged projects are left untouched.
 
@@ -182,7 +183,7 @@ const FIRST_LINE_BYTES = 64 * 1024;
 
 const subagentsDir = (ctx) => {
   const path = ctx.payload?.transcript_path;
-  if (ctx.client !== 'claude' || typeof path !== 'string' || !isAbsolute(path) || !path.endsWith('.jsonl')) return '';
+  if (ctx.client !== 'claude' || typeof path !== 'string' || !isAbsolute(path) || !path.endsWith('.jsonl') || !existsSync(path)) return '';
   return join(path.slice(0, -'.jsonl'.length), 'subagents');
 };
 
@@ -212,7 +213,9 @@ const forksOf = (ctx) => {
     try { meta = JSON.parse(readFileSync(join(dir, name), 'utf8')); } catch { continue; }
     if (!meta || typeof meta !== 'object' || Array.isArray(meta) || 'toolUseId' in meta) continue;
     if (typeof meta.agentType !== 'string' || !AGENT_NAME.test(meta.agentType)) continue;
-    found.push({ id, name: meta.agentType, file: join(dir, `agent-${id}.jsonl`) });
+    let mtime;
+    try { mtime = lstatSync(join(dir, name)).mtimeMs; } catch { continue; }
+    found.push({ id, name: meta.agentType, mtime, file: join(dir, `agent-${id}.jsonl`) });
   }
   return found;
 };
@@ -224,16 +227,38 @@ const countFork = (ctx, fork, at) => {
   try {
     const stats = readStats(join(dir, JSON_FILE));
     if (stats.forks.includes(fork.id)) return;
-    if (!recordCall(stats, { kind: 'agent', name: fork.name, request: request?.name ?? NO_REQUEST, at, id: '' })) return;
-    recordFork(stats, fork.id);
+    // No baseline yet (first scan after install or reinstall): forks before now are history (R-006).
+    const fresh = !stats.forksSince;
+    if (fresh) stats.forksSince = at;
+    const counted = fork.mtime >= Date.parse(stats.forksSince)
+      && recordCall(stats, { kind: 'agent', name: fork.name, request: request?.name ?? NO_REQUEST, at, id: '' });
+    if (counted) recordFork(stats, fork.id);
+    if (!counted && !fresh) return;
     writeStats(dir, stats);
-    if (request) saveRequestStats(join(request.home, 'specs', request.name), stats, request.name);
+    if (counted && request) saveRequestStats(join(request.home, 'specs', request.name), stats, request.name);
   } catch { /* best-effort: never reach the client */ }
 };
 
 // Before any header is reconciled: a fork counted after a header crediting the same agent would add
 // one on top of it, since counts never fall.
-const countForks = (ctx, at) => { for (const fork of forksOf(ctx)) countFork(ctx, fork, at); };
+// The first scan records `forksSince` in the working request's stats even when no fork exists yet, so
+// a fork in the first turn after install is counted at the next scan.
+const baseline = (ctx, at) => {
+  const dir = statsDir(ctx, workingRequest(ctx));
+  if (!dir) return;
+  try {
+    const stats = readStats(join(dir, JSON_FILE));
+    if (stats.forksSince) return;
+    stats.forksSince = at;
+    writeStats(dir, stats);
+  } catch { /* best-effort: never reach the client */ }
+};
+
+const countForks = (ctx, at) => {
+  if (!subagentsDir(ctx)) return;
+  for (const fork of forksOf(ctx)) countFork(ctx, fork, at);
+  baseline(ctx, at);
+};
 
 const reconcile = (ctx, request, at) => {
   if (!request) return false;

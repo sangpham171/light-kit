@@ -67,7 +67,9 @@ export function readStats(file) {
     }
     const recent = Array.isArray(s.recent) ? s.recent.filter((id) => typeof id === 'string') : [];
     const forks = Array.isArray(s.forks) ? s.forks.filter((id) => typeof id === 'string') : [];
-    return { version: VERSION, recent: recent.slice(-RECENT_LIMIT), forks: forks.slice(-FORK_LIMIT), requests };
+    // When fork counting began for this file: forks whose record is older are not counted.
+    const since = typeof s.forksSince === 'string' && !Number.isNaN(Date.parse(s.forksSince)) ? s.forksSince : '';
+    return { version: VERSION, recent: recent.slice(-RECENT_LIMIT), forks: forks.slice(-FORK_LIMIT), ...(since && { forksSince: since }), requests };
   } catch {
     return { version: VERSION, recent: [], forks: [], requests: {} };
   }

@@ -116,8 +116,9 @@ test('the scan keeps only agent and skill tool calls with a timestamp', () => {
 
 test('backfill keeps the counted forks of the file it rewrites', () => {
   const root = project();
-  writeFileSync(join(root, '.light-kit/agent-skill-usage.json'), JSON.stringify({ version: 1, recent: [], forks: ['a'], requests: {} }));
+  writeFileSync(join(root, '.light-kit/agent-skill-usage.json'), JSON.stringify({ version: 1, recent: [], forks: ['a'], forksSince: '2026-01-01T00:00:00.000Z', requests: {} }));
   const dir = transcripts([event(root, '2026-01-01T10:00:00.000Z', [agent('t1')])]);
   assert.equal(backfill({ root, transcripts: dir }).added, 1);
   assert.deepEqual(JSON.parse(readFileSync(join(root, '.light-kit/agent-skill-usage.json'), 'utf8')).forks, ['a']);
+  assert.equal(JSON.parse(readFileSync(join(root, '.light-kit/agent-skill-usage.json'), 'utf8')).forksSince, '2026-01-01T00:00:00.000Z');
 });
