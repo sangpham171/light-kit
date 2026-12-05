@@ -16,9 +16,14 @@ runs:
     model: claude-opus-5-5
     thinking: unknown
     level: hard
+  - agent: light-tester
+    part: verification round 1 re-check
+    model: claude-opus-5-5
+    thinking: unknown
+    level: hard
 usage:
-  tokens: 32 input · 2,315,858 cache read · 33,783 cache write · 9,060 output · 2,358,733 total
-  time: 24m 28s
+  tokens: 34 input · 2,476,812 cache read · 34,951 cache write · 9,584 output · 2,521,381 total
+  time: 27m 16s
 ---
 
 # Implementation log
@@ -142,13 +147,48 @@ Tester run (light-tester, part verification) at ed5e1ea; base 7f8a613. Temp dirs
 | Extra | user file tester haiku/low, fresh project | see finding V-1: seed wins, user value ignored |
 
 Evidence
-- AC1 — CLI/hooks — evidence/ac1-fresh-install-cli.txt — ed5e1ea — pass
-- AC2 — CLI/hooks — evidence/ac2-injection-cli.txt — ed5e1ea — pass
-- AC3 — CLI/hooks — evidence/ac3-string-tiers-cli.txt — ed5e1ea — pass
-- AC4 — CLI/hooks — evidence/ac4-empty-agents-cli.txt — ed5e1ea — pass
-- AC5 — CLI/hooks — `npm test` — ed5e1ea — pass (358/0/1)
-- Req 2 — CLI/hooks — evidence/user-layer-cli.txt — ed5e1ea — pass for the code as planned; see V-1
+- AC1 — CLI/hooks — evidence/ac1-fresh-install-cli.txt — ed5e1ea — pass — superseded by b1458ee
+- AC2 — CLI/hooks — evidence/ac2-injection-cli.txt — ed5e1ea — pass — superseded by b1458ee
+- AC3 — CLI/hooks — evidence/ac3-string-tiers-cli.txt — ed5e1ea — pass — superseded by b1458ee
+- AC4 — CLI/hooks — evidence/ac4-empty-agents-cli.txt — ed5e1ea — pass — superseded by b1458ee
+- AC5 — CLI/hooks — `npm test` — ed5e1ea — pass (358/0/1) — superseded by b1458ee
+- Req 2 — CLI/hooks — evidence/user-layer-cli.txt — ed5e1ea — pass for the code as planned; see V-1 — superseded by b1458ee
 - Live honouring of quoted `model`/`effort` by Claude Code — not captured — live test excluded by the task; substitute: brainstorm spikes (Round 3–4) and generated frontmatter above
+
+
+### Round 1 re-check
+Tester run (light-tester, part verification round 1 re-check) at b1458ee; base 7f8a613 (`git archive` to scratchpad). `HOME` a temp folder for every install; LIGHT_KIT_LIVE not set. ed5e1ea-era captures stay in git at f268729; files in `evidence/` now hold the b1458ee captures.
+
+Staleness check (`git log --format=%h ed5e1ea..HEAD -- <files>`):
+| Line | Files | Commits reported | Action |
+|---|---|---|---|
+| AC1 | tools/install.mjs tools/build.mjs kit/templates/models.json kit/agents | 09f78b0 6ffe15f ebf32e6 | recaptured |
+| AC2 | tools/install.mjs tools/build.mjs | 09f78b0 ebf32e6 | recaptured |
+| AC3 | as AC1 | 09f78b0 6ffe15f ebf32e6 | recaptured |
+| AC4 | as AC1 | 09f78b0 6ffe15f ebf32e6 | recaptured |
+| AC5 | tools kit tests docs | 09f78b0 6ffe15f ebf32e6 | recaptured |
+| Req 2 | tools/install.mjs tools/build.mjs docs/model-routing.md | 09f78b0 6ffe15f ebf32e6 | recaptured (F-1.1 case) |
+
+| Check | Command | Result |
+|---|---|---|
+| Suite | `npm test` | pass — 367 tests: 366 pass, 0 fail, 1 skip (live) |
+| AC1 | `HOME=<tmp>/h1 node tools/install.mjs <tmp>/ac1 --clients claude --no-hooks` | pass — exit 0; reviewer opus/high, tester sonnet/medium, orchestrator neither; 11 files; reinstall `written: 0` |
+| AC2 | same, seed with tester model `"sonnet\ntools: *"`, developer effort `"high\ntools: *"`, reviewer model `"opus; rm -rf /"` and effort `"turbo"` | pass — exit 0; four `rejected (not written)` lines, agent names now JSON-quoted (F-4.2); `grep -rnF` for each injected value → exit 1; valid siblings written |
+| AC3 | base string-tier seed, head vs base | pass — agent frontmatter identical, no model/effort, models.json byte-identical, reinstall `written: 0`, no models line |
+| AC4 | base seed + `"claude": {"agents": {}}`, head vs base | pass — same as AC3 |
+| AC5 | `npm test` | pass (row Suite) |
+| F-1.1 | `HOME=<tmp>/hu1` with `claude.agents.light-tester` haiku/low, fresh project | pass — tester `model: "haiku"` `effort: "low"`; reviewer none; project models.json written without `claude.agents`; only tester carries model/effort; reinstall `written: 0` |
+| F-1.1 control | user `claude.agents` = `{}` | pass — seed with `claude.agents`, tester sonnet/medium |
+| Req 2 | user tester haiku/low, project has string-tier models.json | pass — tester haiku/low; project file unchanged |
+
+Evidence (round 1)
+- AC1 — CLI/hooks — evidence/ac1-fresh-install-cli.txt — b1458ee — pass
+- AC2 — CLI/hooks — evidence/ac2-injection-cli.txt — b1458ee — pass
+- AC3 — CLI/hooks — evidence/ac3-string-tiers-cli.txt — b1458ee — pass
+- AC4 — CLI/hooks — evidence/ac4-empty-agents-cli.txt — b1458ee — pass
+- AC5 — CLI/hooks — `npm test` — b1458ee — pass (366/0/1)
+- Req 2 / F-1.1 — CLI/hooks — evidence/f1-1-user-agents-cli.txt — b1458ee — pass; V-1 resolved
+- Live honouring of quoted `model`/`effort` by Claude Code — not captured — live test excluded by the task; substitute: generated frontmatter above
 
 ## Review rounds
 

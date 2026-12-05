@@ -1,4 +1,4 @@
-$ HOME=<tmp>/h3h node tools/install.mjs <tmp>/ac3h --clients claude --no-hooks   # models.json = seed of base 7f8a613 (string tiers)
+$ HOME=<tmp>/ac3hh node tools/install.mjs <tmp>/ac3h --clients claude --no-hooks   # HEAD b1458ee; models.json = seed of base 7f8a613 (string tiers)
 level: project
 clients: claude (from --clients)
 written: 68, unchanged: 1, skipped: 0
@@ -7,5 +7,15 @@ exit=0
 
 base 7f8a613 same command → level: project | clients: claude (from --clients) | written: 68, unchanged: 1, skipped: 0 | next: open your AI client and run the `light-init` skill. | exit=0
 reinstall at head → level: project | clients: claude (from --clients) | written: 0, unchanged: 69, skipped: 0 | next: open your AI client and run the `light-init` skill. | exit=0
-cmp models.json head vs base → same-config
-files differing head vs base: .claude/agents/light-orchestrator.md, .claude/skills/light-init/SKILL.md, .claude/skills/light-model-routing/SKILL.md, .claude/skills/light-tdd/SKILL.md (bodies from task-4 prose; agent frontmatter identical; only light-model-routing skill description changed)
+models.json unchanged by install: true; cmp head vs base: identical
+agent frontmatter differing head vs base: none; agents with model:/effort: lines: none
+files differing head vs base:
+Files ac3h/.claude/agents/light-orchestrator.md and ac3b/.claude/agents/light-orchestrator.md differ
+Files ac3h/.claude/skills/light-init/SKILL.md and ac3b/.claude/skills/light-init/SKILL.md differ
+Files ac3h/.claude/skills/light-model-routing/SKILL.md and ac3b/.claude/skills/light-model-routing/SKILL.md differ
+Files ac3h/.claude/skills/light-tdd/SKILL.md and ac3b/.claude/skills/light-tdd/SKILL.md differ
+Files ac3h/.light-kit/audit/manifest.json and ac3b/.light-kit/audit/manifest.json differ
+Files ac3h/.light-kit/init/merge.mjs and ac3b/.light-kit/init/merge.mjs differ
+Files ac3h/.light-kit/templates/models.json and ac3b/.light-kit/templates/models.json differ
+Files ac3h/specs/tool-log.md and ac3b/specs/tool-log.md differ
+note: .light-kit/{audit/manifest.json,init/merge.mjs,templates/models.json} differ from the task 2–4 kit changes; specs/tool-log.md is written by this session's tool-log hook (scratchpad writes), not by the installer.
