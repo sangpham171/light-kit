@@ -1,0 +1,2 @@
+// R-006: Start a new tracking, logging or reporting mechanism with the history it is meant to capture, or make its first record say that its history begins at install.
+export const manual = 'Whether a mechanism is a tracker and what history it should carry is a judgment no generic file scan can make; this repository guards each tracker with a test that pins its baseline (e.g. the usage hook\'s `forksSince` test in tests/agent-skill-usage.test.mjs), and reviewers check new trackers by hand.';
