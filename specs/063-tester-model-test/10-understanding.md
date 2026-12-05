@@ -5,6 +5,9 @@ runs:
     model: claude-opus-5-5
     thinking: unknown
     level: easy
+usage:
+  tokens: 0 input · 0 cache read · 0 cache write · 0 output · 0 total
+  time: 0s
 ---
 
 # Understanding

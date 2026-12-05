@@ -5,6 +5,9 @@ runs:
     model: claude-opus-5-5
     thinking: unknown
     level: easy
+usage:
+  tokens: 26 input · 702,597 cache read · 62,077 cache write · 13,702 output · 778,402 total
+  time: 2m 59s
 ---
 
 # Request 063 — test that light-tester runs on Sonnet

@@ -1,0 +1,47 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, readdirSync, existsSync, realpathSync } from 'node:fs';
+import { tmpdir, homedir } from 'node:os';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { install } from '../tools/install.mjs';
+import { loadKit } from '../tools/build.mjs';
+
+// light-tester is meant to run on Sonnet (kit/agents/light-tester.md `model: sonnet`).
+// See brainstorms/2026-12-05-agent-model-frontmatter.md for the spike this test repeats.
+const AGENT = 'light-tester';
+const tmp = () => realpathSync(mkdtempSync(join(tmpdir(), 'light-kit-agent-model-')));
+const frontmatter = (text) => (text.match(/^---\n([\s\S]*?)\n---/) ?? [])[1] ?? '';
+
+test('the kit source asks for Sonnet on light-tester', () => {
+  assert.equal(loadKit().agents.find((a) => a.meta.name === AGENT)?.meta.model, 'sonnet');
+});
+
+test('the generated Claude Code light-tester carries model: sonnet in its frontmatter', () => {
+  const d = tmp();
+  install(d, ['claude'], { hooks: false });
+  assert.match(frontmatter(readFileSync(join(d, `.claude/agents/${AGENT}.md`), 'utf8')), /^model: "?sonnet"?$/m);
+});
+
+// Live: spends a few thousand tokens and needs the `claude` CLI logged in. Agent files are read at
+// session start, so the check runs in a fresh `claude -p` session inside a fresh install.
+test('live: light-tester called with no model runs on a Sonnet model', {
+  skip: process.env.LIGHT_KIT_LIVE !== '1' && 'set LIGHT_KIT_LIVE=1 to run against the claude CLI',
+  timeout: 300_000,
+}, () => {
+  const d = tmp();
+  install(d, ['claude'], { hooks: false });
+  const prompt = `Call the Agent tool exactly once with subagent_type "${AGENT}", description "model check", `
+    + 'prompt "Reply with the single word OK. Do not use any tool.", and do NOT pass a model parameter. Then reply DONE.';
+  const out = JSON.parse(execFileSync('claude', ['-p', prompt, '--output-format', 'json'], { cwd: d, encoding: 'utf8', timeout: 280_000 }));
+  assert.ok(out.session_id, 'claude -p returned no session_id');
+
+  // The subagent record: ~/.claude/projects/<encoded cwd>/<session>/subagents/agent-*.meta.json
+  const projects = join(homedir(), '.claude/projects');
+  const dirs = readdirSync(projects).map((p) => join(projects, p, out.session_id, 'subagents')).filter(existsSync);
+  const metas = dirs.flatMap((s) => readdirSync(s).filter((f) => f.endsWith('.meta.json')).map((f) => JSON.parse(readFileSync(join(s, f), 'utf8'))));
+  const runs = metas.filter((m) => m.agentType === AGENT);
+  assert.equal(runs.length, 1, `expected one ${AGENT} run, got: ${JSON.stringify(metas.map((m) => m.agentType))}`);
+  assert.ok(!runs[0].launchedOnNamedModel, 'the call passed a model parameter; the check needs a call without one');
+  assert.match(runs[0].model ?? '', /sonnet/, `${AGENT} ran on ${runs[0].model}`);
+});

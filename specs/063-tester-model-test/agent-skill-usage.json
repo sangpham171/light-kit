@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requests": {
+    "063-tester-model-test": {
+      "first": "2026-12-05T19:26:58.006Z",
+      "last": "2026-12-05T19:28:01.168Z",
+      "agents": {
+        "light-orchestrator": 5
+      },
+      "skills": {}
+    }
+  }
+}
