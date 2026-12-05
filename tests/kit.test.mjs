@@ -170,12 +170,16 @@ test('brainstorm reuse and depth sentences are written verbatim in every file th
   const orch = '.claude/agents/light-orchestrator.md';
   const request = '.claude/skills/light-request/SKILL.md';
   const triage = '.claude/skills/light-triage/SKILL.md';
+  const discovery = '.claude/skills/light-discovery/SKILL.md';
+  const discoveryTpl = '.light-kit/templates/20-discovery.md';
   const carriers = [
     [BS_QUICK, [skill, agent]],
     [BS_STAMP, [skill, '.light-kit/templates/brainstorm.md']],
     [BS_NO_BLOCK, [agent, orch]],
     [BS_DEPTH, [orch, request, triage]],
     [BS_LOOKUP, [orch, request]],
+    [BS_REUSE, [orch, discovery, discoveryTpl]],
+    [BS_FRESH, [discovery, discoveryTpl]],
   ];
   const missing = carriers.flatMap(([sentence, paths]) => paths.filter((path) => !read(path).includes(sentence)).map((path) => `${path}: ${sentence.slice(0, 40)}`));
   assert.deepEqual(missing, []);
