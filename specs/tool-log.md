@@ -10,3 +10,9 @@ stored. Safe to delete.
 | 2026-12-05T20:30:26Z | claude | Bash | shell | git status --short |
 | 2026-12-05T20:30:26Z | claude | Bash | shell | git add '.light-kit/agent-skill-usage.json' '.light-kit/agent-skill-usage.md' '.light-kit/usage.json' 'specs/064-agent-model-effort/agent-skill-usage.json' 'specs/064-agent-model-effort/agent-skill-us |
 | 2026-12-05T20:30:26Z | claude | Bash | shell | git status --short; git log --oneline -3 |
+| 2026-12-05T20:36:49Z | claude | Bash | shell | ls specs \| tail -5; ls .light-kit/models.json |
+| 2026-12-05T20:36:49Z | claude | Bash | shell | ls -a .light-kit; cat kit.config.json 2>/dev/null; ls ~/.light-kit/init/ |
+| 2026-12-05T20:36:50Z | claude | Bash | shell | node ~/.light-kit/init/merge.mjs |
+| 2026-12-05T20:36:53Z | claude | Read | read | .light-kit/project-profile.md |
+| 2026-12-05T20:36:53Z | claude | Bash | shell | git diff --stat .light-kit/hooks.config.json |
+| 2026-12-05T20:36:55Z | claude | Bash | shell | git diff .light-kit/hooks.config.json |
