@@ -1,0 +1,9 @@
+$ HOME=<tmp>/h4h node tools/install.mjs <tmp>/ac4h --clients claude --no-hooks   # models.json = base seed + "claude.agents": {}
+level: project
+clients: claude (from --clients)
+written: 68, unchanged: 1, skipped: 0
+next: open your AI client and run the `light-init` skill.
+exit=0
+
+base 7f8a613 same command → level: project | clients: claude (from --clients) | written: 68, unchanged: 1, skipped: 0 | next: open your AI client and run the `light-init` skill. | exit=0
+files differing head vs base (40 generated): .claude/agents/light-orchestrator.md, .claude/skills/light-init/SKILL.md, .claude/skills/light-model-routing/SKILL.md, .claude/skills/light-tdd/SKILL.md; frontmatter differs only in .claude/skills/light-model-routing/SKILL.md (skill description, task 4). All 12 agent frontmatters identical; no model:/effort: line.

@@ -1,0 +1,39 @@
+$ HOME=<tmp>/h1 node tools/install.mjs <tmp>/ac1 --clients claude --no-hooks
+level: project
+clients: claude (from --clients)
+written: 69, unchanged: 0, skipped: 0
+models: 11 agents got a model or effort from models.json. Changes take effect after a reinstall, in a new session.
+next: open your AI client and run the `light-init` skill.
+exit=0
+
+--- light-reviewer.md frontmatter
+---
+name: light-reviewer
+description: "Reviews the implementation for correctness, spec fit, conventions and maintainability."
+tools: Read, Grep, Glob
+model: "opus"
+effort: "high"
+--- light-tester.md frontmatter
+---
+name: light-tester
+description: "Designs and runs verification: test cases from acceptance criteria, regression checks and exploratory testing."
+tools: Read, Grep, Glob, Write, Edit, Bash
+model: "sonnet"
+effort: "medium"
+--- light-orchestrator.md frontmatter
+---
+name: light-orchestrator
+description: "Runs a request end to end: creates the request folder, triages, picks a workflow and invokes the other agents in sequence or in parallel."
+tools: Read, Grep, Glob, Write, Edit, Bash
+--- grep -lE '^(model|effort):' .claude/agents (11 files, orchestrator absent)
+<tmp>/ac1/.claude/agents/light-architect.md
+<tmp>/ac1/.claude/agents/light-brainstormer.md
+<tmp>/ac1/.claude/agents/light-business-analyst.md
+<tmp>/ac1/.claude/agents/light-developer.md
+<tmp>/ac1/.claude/agents/light-product-owner.md
+<tmp>/ac1/.claude/agents/light-reviewer.md
+<tmp>/ac1/.claude/agents/light-security-reviewer.md
+<tmp>/ac1/.claude/agents/light-tech-lead.md
+<tmp>/ac1/.claude/agents/light-tech-writer.md
+<tmp>/ac1/.claude/agents/light-tester.md
+<tmp>/ac1/.claude/agents/light-ux-designer.md

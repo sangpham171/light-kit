@@ -1,0 +1,11 @@
+$ HOME=<tmp>/h3h node tools/install.mjs <tmp>/ac3h --clients claude --no-hooks   # models.json = seed of base 7f8a613 (string tiers)
+level: project
+clients: claude (from --clients)
+written: 68, unchanged: 1, skipped: 0
+next: open your AI client and run the `light-init` skill.
+exit=0
+
+base 7f8a613 same command → level: project | clients: claude (from --clients) | written: 68, unchanged: 1, skipped: 0 | next: open your AI client and run the `light-init` skill. | exit=0
+reinstall at head → level: project | clients: claude (from --clients) | written: 0, unchanged: 69, skipped: 0 | next: open your AI client and run the `light-init` skill. | exit=0
+cmp models.json head vs base → same-config
+files differing head vs base: .claude/agents/light-orchestrator.md, .claude/skills/light-init/SKILL.md, .claude/skills/light-model-routing/SKILL.md, .claude/skills/light-tdd/SKILL.md (bodies from task-4 prose; agent frontmatter identical; only light-model-routing skill description changed)
