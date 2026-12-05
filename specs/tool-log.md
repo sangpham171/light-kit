@@ -37,3 +37,23 @@ stored. Safe to delete.
 | 2026-12-05T11:11:23Z | claude | Bash | shell | node '/private/tmp/claude-501/s/237296057930/scratchpad/backfill-from-toollog.mjs' '/Users/light/Documents/code/ai-it-team-admin' --apply |
 | 2026-12-05T11:11:24Z | claude | Bash | shell | git -C '/Users/light/Documents/code/ai-it-team' status --short \| grep agent-skill-usage \| wc -l |
 | 2026-12-05T11:11:24Z | claude | Bash | shell | git -C '/Users/light/Documents/code/ai-it-team-admin' status --short \| grep agent-skill-usage \| wc -l |
+| 2026-12-05T19:20:01Z | claude | Bash | shell | cat ~/.claude/skills/light-model-routing/SKILL.md |
+| 2026-12-05T19:20:01Z | claude | Bash | shell | ls .light-kit; cat .light-kit/models.json 2>/dev/null |
+| 2026-12-05T19:20:01Z | claude | Bash | shell | ls kit/templates \| head -50; cat kit/templates/models.json |
+| 2026-12-05T19:20:01Z | claude | Bash | shell | rg -n "^model:\|model:" kit/agents 2>/dev/null \| head; ls kit |
+| 2026-12-05T19:20:01Z | claude | Bash | shell | rg -n "models.json" --glob '!specs/**' --glob '!brainstorms/**' -l |
+| 2026-12-05T19:20:01Z | claude | Bash | shell | ls brainstorms; git rev-parse HEAD; sed -n '/## Brainstorm/,/^## /p' .light-kit/project-profile.md |
+| 2026-12-05T19:20:10Z | claude | Bash | shell | cat docs/model-routing.md |
+| 2026-12-05T19:20:10Z | claude | Bash | shell | cat ~/.light-kit/models.json 2>/dev/null \|\| echo NONE |
+| 2026-12-05T19:20:10Z | claude | Bash | shell | head -8 kit/agents/light-orchestrator.md kit/agents/light-developer.md; rg -n "orchestrator\|Agent\|subagent" kit/skills/light-request/SKILL.md \| head -20 |
+| 2026-12-05T19:20:10Z | claude | Bash | shell | rg -n "model" tests/models.test.mjs \| head -20 |
+| 2026-12-05T19:20:10Z | claude | Bash | shell | rg -n "model" tools/build.mjs kit/init/merge.mjs \| head -40 |
+| 2026-12-05T19:20:10Z | claude | Bash | shell | rg -n "model:" specs/06*/[0-9]*.md \| head -30 |
+| 2026-12-05T19:20:16Z | claude | Bash | shell | ls specs/062-skill-usage-channels/; rg -l "tool-call\|tool_calls" specs/062-skill-usage-channels \| head |
+| 2026-12-05T19:20:16Z | claude | Bash | shell | rg -n '"subagent_type"\|"model"' specs/06*/ -g '*.json*' -g '*.log' \| head -20 |
+| 2026-12-05T19:20:16Z | claude | Bash | shell | for d in specs/06*; do echo "== $d"; sed -n '/## Routing/,/^## [^R]/p' $d/10-understanding.md \| head -15; done |
+| 2026-12-05T19:20:19Z | claude | Bash | shell | head -12 specs/062-skill-usage-channels/20-discovery.md specs/062-skill-usage-channels/60-conclusion.md |
+| 2026-12-05T19:20:19Z | claude | Bash | shell | cat specs/062-skill-usage-channels/agent-skill-usage.md \| head -30 |
+| 2026-12-05T19:20:19Z | claude | Bash | shell | rg -n -i "agent\|model" specs/062-skill-usage-channels/tool-log.md \| head -30 |
+| 2026-12-05T19:20:34Z | claude | Bash | shell | cd ~/.claude/projects/-Users-light-Documents-code-light-kit && rg -o --no-filename '"name":"(Agent\|Task)","input":\{[^}]*\}' *.jsonl \| rg -o '"subagent_type":"[^"]*"\|"model":"[^"]*"' \| paste - - 2 |
+| 2026-12-05T19:21:06Z | claude | Write | write | brainstorms/2026-12-05-agent-model-frontmatter.md |
