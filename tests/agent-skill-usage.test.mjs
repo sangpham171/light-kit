@@ -588,11 +588,13 @@ const fork = (s, id, meta = FORK_META, prompt = 'Base directory for this skill: 
   writeFileSync(join(s.subagents, `agent-${id}.jsonl`), `${JSON.stringify({ type: 'user', isSidechain: true, agentId: id, message: { role: 'user', content: prompt } })}\n`);
 };
 const stopWith = (dir, payload, client = 'claude') => run(dir, payload, client, 'stop');
+// The first scan records the baseline (`forksSince`); forks written after it count.
+const begin = (dir, s) => stopWith(dir, { transcript_path: s.transcript });
 const agentsOf = (dir, name) => statsOf(dir).requests[name]?.agents ?? {};
 
 test('a slash-command fork counts its agent once, in the working request and its copy', () => {
   const d = project(); withSpec(d);
-  const s = session(d); fork(s, 'f1');
+  const s = session(d); begin(d, s); fork(s, 'f1');
   const res = stopWith(d, { transcript_path: s.transcript });
   assert.equal(res.status, 0);
   assert.equal(res.stderr, '');
@@ -602,7 +604,7 @@ test('a slash-command fork counts its agent once, in the working request and its
 
 test('an Agent-tool spawn beside a fork is not counted again', () => {
   const d = project(); withSpec(d);
-  const s = session(d); fork(s, 'f1');
+  const s = session(d); begin(d, s); fork(s, 'f1');
   fork(s, 'spawn1', { ...FORK_META, toolUseId: 'toolu_1', description: 'd' });
   stopWith(d, { transcript_path: s.transcript });
   assert.deepEqual(agentsOf(d, '001-x'), { 'light-brainstormer': 1 });
@@ -610,7 +612,7 @@ test('an Agent-tool spawn beside a fork is not counted again', () => {
 
 test('a fork is counted once across stops, even after the shared recent-call list has turned over', () => {
   const d = project(); withSpec(d);
-  const s = session(d); fork(s, 'f1');
+  const s = session(d); begin(d, s); fork(s, 'f1');
   stopWith(d, { transcript_path: s.transcript });
   stopWith(d, { transcript_path: s.transcript });
   assert.deepEqual(agentsOf(d, '001-x'), { 'light-brainstormer': 1 });
@@ -625,7 +627,7 @@ test('a fork is counted once across stops, even after the shared recent-call lis
 
 test('a fork whose prompt names another active request is counted there', () => {
   const d = project(); withSpec(d, '001-x', 'implement'); withSpec(d, '002-y', 'plan');
-  const s = session(d); fork(s, 'f1', FORK_META, 'Brainstorm for specs/002-y please.');
+  const s = session(d); begin(d, s); fork(s, 'f1', FORK_META, 'Brainstorm for specs/002-y please.');
   stopWith(d, { transcript_path: s.transcript });
   assert.deepEqual(agentsOf(d, '002-y'), { 'light-brainstormer': 1 });
   assert.deepEqual(agentsOf(d, '001-x'), {});
@@ -634,6 +636,13 @@ test('a fork whose prompt names another active request is counted there', () => 
 test('invalid fork records and transcript paths count nothing and stay silent', () => {
   const d = project(); withSpec(d);
   const s = session(d);
+  for (const transcript_path of [join(s.subagents, '..', '..', 'missing.jsonl'), 'sess.jsonl', s.transcript.replace(/\.jsonl$/, '.txt'), 42]) {
+    const res = stopWith(d, { transcript_path });
+    assert.equal(res.status, 0, String(transcript_path));
+    assert.equal(res.stderr, '', String(transcript_path));
+  }
+  assert.equal(existsSync(join(d, '.light-kit/agent-skill-usage.json')), false);
+  begin(d, s);
   fork(s, 'f1');
   fork(s, 'bad1', '{not json');
   fork(s, 'bad2', { ...FORK_META, agentType: undefined });
@@ -642,12 +651,6 @@ test('invalid fork records and transcript paths count nothing and stay silent', 
   fork(s, 'bad5', { ...FORK_META, agentType: 'light-x\n| injected' });
   writeFileSync(join(s.subagents, 'agent-bad.6.meta.json'), JSON.stringify({ ...FORK_META, agentType: 'light-wrong-name' }));
   writeFileSync(join(s.subagents, 'other.meta.json'), JSON.stringify({ ...FORK_META, agentType: 'light-wrong-name' }));
-  for (const transcript_path of [join(s.subagents, '..', '..', 'missing.jsonl'), 'sess.jsonl', s.transcript.replace(/\.jsonl$/, '.txt'), 42]) {
-    const res = stopWith(d, { transcript_path });
-    assert.equal(res.status, 0, String(transcript_path));
-    assert.equal(res.stderr, '', String(transcript_path));
-  }
-  assert.equal(existsSync(join(d, '.light-kit/agent-skill-usage.json')), false);
   // Control: the valid fork beside the bad ones is counted, so "nothing counted" above could fail.
   const res = stopWith(d, { transcript_path: s.transcript });
   assert.equal(res.status, 0);
@@ -658,7 +661,7 @@ test('invalid fork records and transcript paths count nothing and stay silent', 
 
 test('a header written in the same turn as the fork does not count it twice', () => {
   const d = project(); withSpec(d);
-  const s = session(d); fork(s, 'f1');
+  const s = session(d); begin(d, s); fork(s, 'f1');
   const path = artifact(d, '001-x', '20-discovery.md', ['light-brainstormer']);
   run(d, { ...writeCall(path), transcript_path: s.transcript });
   // The fork itself was counted (not only the header), before the header was reconciled.
@@ -669,16 +672,43 @@ test('a header written in the same turn as the fork does not count it twice', ()
 
 test('fork records are read for Claude only', () => {
   const d = project(); withSpec(d);
-  const s = session(d); fork(s, 'f1');
+  const s = session(d); begin(d, s); fork(s, 'f1');
   stopWith(d, { transcript_path: s.transcript }, 'codex');
-  assert.equal(existsSync(join(d, '.light-kit/agent-skill-usage.json')), false);
+  assert.deepEqual(agentsOf(d, '001-x'), {});
   stopWith(d, { transcript_path: s.transcript });
   assert.deepEqual(agentsOf(d, '001-x'), { 'light-brainstormer': 1 });
 });
 
 test('a switched-off hook counts no fork', () => {
   const d = project({ hooks: { 'agent-skill-usage': 'off' } }); withSpec(d);
-  const s = session(d); fork(s, 'f1');
+  const s = session(d); begin(d, s); fork(s, 'f1');
   stopWith(d, { transcript_path: s.transcript });
   assert.equal(existsSync(join(d, '.light-kit/agent-skill-usage.json')), false);
+});
+
+// F-1.2 (R-006): a fork that ran before the first scan, such as one before a reinstall, is not counted.
+test('the first scan records forksSince and does not count a fork that ran before it', () => {
+  const d = project(); withSpec(d);
+  const s = session(d); fork(s, 'old1');
+  const before = Date.now();
+  stopWith(d, { transcript_path: s.transcript });
+  const since = Date.parse(statsOf(d).forksSince);
+  assert.ok(since >= before - 1000 && since <= Date.now(), statsOf(d).forksSince);
+  assert.deepEqual(agentsOf(d, '001-x'), {});
+  // Control: a fork after the baseline is counted.
+  fork(s, 'new1');
+  stopWith(d, { transcript_path: s.transcript });
+  assert.deepEqual(agentsOf(d, '001-x'), { 'light-brainstormer': 1 });
+});
+
+test('a fork record older than forksSince is not counted, even when first seen after it', () => {
+  const d = project(); withSpec(d);
+  const s = session(d); begin(d, s);
+  fork(s, 'old1');
+  const old = new Date('2020-01-01T00:00:00Z');
+  utimesSync(join(s.subagents, 'agent-old1.meta.json'), old, old);
+  fork(s, 'new1');
+  stopWith(d, { transcript_path: s.transcript });
+  assert.deepEqual(agentsOf(d, '001-x'), { 'light-brainstormer': 1 });
+  assert.deepEqual(statsOf(d).forks, ['new1']);
 });

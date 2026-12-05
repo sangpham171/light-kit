@@ -114,6 +114,19 @@ test('readStats keeps forks as strings only, the last 500, and [] for a non-arra
   assert.deepEqual(readUsageStats(file).forks, []);
 });
 
+// F-1.2: the fork baseline survives a read, and only a valid time is kept.
+test('readStats keeps a valid forksSince and drops any other value', () => {
+  const root = project();
+  const file = join(root, '.light-kit/agent-skill-usage.json');
+  const at = '2026-01-01T00:00:00.000Z';
+  writeFileSync(file, JSON.stringify({ version: 1, recent: [], forks: [], forksSince: at, requests: {} }));
+  assert.equal(readUsageStats(file).forksSince, at);
+  for (const bad of ['yesterday', 42, null, {}]) {
+    writeFileSync(file, JSON.stringify({ version: 1, recent: [], forks: [], forksSince: bad, requests: {} }));
+    assert.equal('forksSince' in readUsageStats(file), false, String(bad));
+  }
+});
+
 test('recordFork adds a fork id once', () => {
   const stats = { version: 1, recent: [], forks: [], requests: {} };
   assert.equal(recordFork(stats, 'agent-1'), true);
@@ -123,9 +136,10 @@ test('recordFork adds a fork id once', () => {
 
 test('record-usage keeps the counted forks of the file it rewrites', () => {
   const root = project(); request(root, '001-demo');
-  writeFileSync(join(root, '.light-kit/agent-skill-usage.json'), JSON.stringify({ version: 1, recent: [], forks: ['a'], requests: {} }));
+  writeFileSync(join(root, '.light-kit/agent-skill-usage.json'), JSON.stringify({ version: 1, recent: [], forks: ['a'], forksSince: '2026-01-01T00:00:00.000Z', requests: {} }));
   assert.equal(run(['skill', 'light-rules', '--root', root], root).status, 0);
   assert.deepEqual(statsOf(root).forks, ['a']);
+  assert.equal(statsOf(root).forksSince, '2026-01-01T00:00:00.000Z');
   assert.deepEqual(statsOf(root).requests['001-demo'].skills, { 'light-rules': 1 });
 });
 
