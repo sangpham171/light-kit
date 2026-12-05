@@ -3,11 +3,12 @@
   "requests": {
     "062-skill-usage-channels": {
       "first": "2026-12-05T10:39:30.695Z",
-      "last": "2026-12-05T10:50:30.527Z",
+      "last": "2026-12-05T10:51:26.798Z",
       "agents": {
         "light-orchestrator": 4,
         "light-tech-lead": 1,
-        "light-tester": 2
+        "light-tester": 2,
+        "light-tech-writer": 1
       },
       "skills": {}
     }

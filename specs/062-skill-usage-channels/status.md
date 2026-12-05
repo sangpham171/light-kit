@@ -7,8 +7,8 @@ base_commit: 1d69a1a64892ecc02e3e076f4355eacb49930f0e
 work_branch: feat/062-skill-usage-channels
 review_turns: 1
 review_round: 1
-step: verify-and-review
-state: in-progress
+step: done
+state: done
 version_bump: patch
 ---
 

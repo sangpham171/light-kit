@@ -176,3 +176,14 @@ stored. Safe to delete.
 | 2026-12-05T10:51:05Z | claude | Bash | shell | cd '/Users/light/Documents/code/light-kit' && npm test 2>&1 \| tail -15 |
 | 2026-12-05T10:51:12Z | claude | Read | read | specs/062-skill-usage-channels/50-implementation.md |
 | 2026-12-05T10:51:12Z | claude | Write | write | specs/062-skill-usage-channels/50-implementation.md |
+| 2026-12-05T10:51:26Z | claude | Bash | shell | git add .light-kit/rules.md 'specs/062-skill-usage-channels' && git commit -q -m "chore(rules): record findings of 062-skill-usage-channels" -m "Log verification after fix round 1." |
+| 2026-12-05T10:51:26Z | claude | Bash | shell | sed -i '' 's/^step: verify-and-review$/step: conclude/' 'specs/062-skill-usage-channels'/status.md |
+| 2026-12-05T10:51:26Z | claude | Agent | other | - |
+| 2026-12-05T10:51:29Z | claude | Read | read | specs/062-skill-usage-channels/00-request.md |
+| 2026-12-05T10:51:29Z | claude | Read | read | specs/062-skill-usage-channels/10-understanding.md |
+| 2026-12-05T10:51:29Z | claude | Read | read | specs/062-skill-usage-channels/40-plan.md |
+| 2026-12-05T10:51:29Z | claude | Read | read | specs/062-skill-usage-channels/50-implementation.md |
+| 2026-12-05T10:51:37Z | claude | Read | read | kit/templates/60-conclusion.md |
+| 2026-12-05T10:51:37Z | claude | Read | read | .light-kit/rules.md |
+| 2026-12-05T10:51:54Z | claude | Write | write | specs/062-skill-usage-channels/60-conclusion.md |
+| 2026-12-05T10:52:02Z | claude | Bash | shell | git log --oneline 1d69a1a..HEAD; grep -n "234e12c\\|1d69a1a\.\." 'specs/062-skill-usage-channels'/60-conclusion.md |

@@ -36,5 +36,6 @@ is the source of truth. Safe to delete.
 | 059-smaller-context-per-call | 0 | 0 | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 060-tdd-implementation | 0 | 0 | 4 | 1 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 061-brainstorm-reuse | 0 | 0 | 4 | 0 | 1 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 062-skill-usage-channels | 0 | 0 | 4 | 0 | 1 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | (no request) | 1 | 0 | 0 | 2 | 0 | 0 | 1 | 0 | 1 | 4 | 1 | 0 | 1 | 0 | 1 |
-| **All requests** | 1 | 26 | 104 | 29 | 26 | 15 | 13 | 1 | 1 | 4 | 2 | 1 | 1 | 1 | 1 |
+| **All requests** | 1 | 26 | 108 | 29 | 27 | 16 | 15 | 1 | 1 | 4 | 2 | 1 | 1 | 1 | 1 |
