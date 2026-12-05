@@ -1,0 +1,38 @@
+# Tool call log
+
+Appended by the light-kit `tool-log` hook after each tool call: one row per call, newest last.
+Calls made before a request folder exists stay in `specs/tool-log.md` and move into the request
+folder when it is created. Targets are the edited files, or the shell command. Tool output is not
+stored. Safe to delete.
+
+| Time | Client | Tool | Kind | Target |
+|---|---|---|---|---|
+| 2026-12-05T10:18:25Z | claude | Bash | shell | sed -i '' -e 's/^step: conclude$/step: done/' -e 's/^state: in-progress$/state: done/' specs/061-brainstorm-reuse/status.md |
+| 2026-12-05T10:18:25Z | claude | Bash | shell | git add specs/061-brainstorm-reuse/60-conclusion.md specs/061-brainstorm-reuse/status.md && git commit -q -m "docs(spec): conclude request 061-brainstorm-reuse" |
+| 2026-12-05T10:18:26Z | claude | Bash | shell | git status --short |
+| 2026-12-05T10:18:29Z | claude | Bash | shell | git add .light-kit/agent-skill-usage.json .light-kit/agent-skill-usage.md .light-kit/usage.json specs/060-tdd-implementation/tool-log.md specs/061-brainstorm-reuse/agent-skill-usage.json specs/061-bra |
+| 2026-12-05T10:18:29Z | claude | Bash | shell | git log --oneline 01e682a..HEAD |
+| 2026-12-05T10:23:52Z | claude | Read | read | .light-kit/agent-skill-usage.json |
+| 2026-12-05T10:23:55Z | claude | Bash | shell | ls .light-kit/hooks/ ; ls brainstorms/ ; git rev-parse HEAD; grep -n -A5 "## Brainstorm" .light-kit/project-profile.md; node .light-kit/hooks/rules-index.mjs \| head -50 |
+| 2026-12-05T10:24:01Z | claude | Read | read | .light-kit/agent-skill-usage.json |
+| 2026-12-05T10:24:01Z | claude | Bash | shell | ls ~/.light-kit/hooks/; grep -rln "agent-skill-usage" ~/.light-kit/hooks/ hooks/ src/ 2>/dev/null \| head; ls |
+| 2026-12-05T10:24:04Z | claude | Bash | shell | grep -rln "agent-skill-usage" kit tools tests \| head -30; wc -l kit/hooks/checks/agent-skill-usage.mjs kit/hooks/lib/usage-stats.mjs kit/hooks/record-usage.mjs 2>/dev/null |
+| 2026-12-05T10:24:04Z | claude | Read | read | kit/hooks/checks/agent-skill-usage.mjs |
+| 2026-12-05T10:24:04Z | claude | Read | read | kit/hooks/lib/usage-stats.mjs |
+| 2026-12-05T10:24:20Z | claude | Bash | shell | ls kit kit/skills kit/agents 2>/dev/null \| head -80; echo ---; grep -n -i "light-plan\\|light-review\b\\|light-implement\\|light-review " kit/skills/light-request/SKILL.md kit/agents/light-orchestrat |
+| 2026-12-05T10:24:27Z | claude | Bash | shell | cat kit/workflows/standard.md; echo ---REQ; grep -n -i "skill\\|workflow\\|step" kit/skills/light-request/SKILL.md \| head -40; echo ---ORCH; sed -n 1,40p kit/agents/light-orchestrator.md; echo ---TL; |
+| 2026-12-05T10:24:41Z | claude | Bash | shell | grep -c "light-brainstorm" .light-kit/agent-skill-usage.json; grep -n "prompt" kit/hooks/run.mjs \| head -20; grep -rn "ctx.prompt\\|payload.prompt\\|\.prompt\b" kit/hooks/lib/*.mjs kit/hooks/checks/* |
+| 2026-12-05T10:24:45Z | claude | Bash | shell | cat ~/.light-kit/templates/brainstorm.md \| head -60; grep -n "view\\|read_file" kit/hooks/lib/normalize.mjs \| head |
+| 2026-12-05T10:25:27Z | claude | Write | write | brainstorms/2026-12-05-skill-usage-undercount.md |
+| 2026-12-05T10:38:56Z | claude | Bash | shell | node ~/.light-kit/hooks/rules-index.mjs 2>&1 \| head -80; echo ---SPECS; ls specs \| tail -8; echo ---PROFILE; cat .light-kit/project-profile.md; echo ---ORIG; grep -l "agent-skill-usage" specs/*/00-r |
+| 2026-12-05T10:39:03Z | claude | Bash | shell | cat specs/061-brainstorm-reuse/status.md; echo ---00; cat specs/061-brainstorm-reuse/00-request.md; echo ---10; cat specs/061-brainstorm-reuse/10-understanding.md |
+| 2026-12-05T10:39:07Z | claude | Bash | shell | sed -n 1,40p kit/hooks/checks/audit-log.mjs; echo ---; sed -n 1,40p kit/hooks/checks/capture-discussion.mjs; echo ---N; sed -n 1,120p kit/hooks/lib/normalize.mjs |
+| 2026-12-05T10:39:15Z | claude | Bash | shell | git checkout -b feat/062-skill-usage-channels && git rev-parse HEAD; grep -n "R-011" -A8 .light-kit/rules.md \| head -20; tail -15 .light-kit/rules.md; ls ~/.light-kit; ls ~/.light-kit/skills 2>/dev/n |
+| 2026-12-05T10:39:30Z | claude | Write | write | specs/062-skill-usage-channels/status.md |
+| 2026-12-05T10:39:30Z | claude | Write | write | specs/062-skill-usage-channels/00-request.md |
+| 2026-12-05T10:39:56Z | claude | Edit | write | specs/062-skill-usage-channels/00-request.md |
+| 2026-12-05T10:39:56Z | claude | Write | write | specs/062-skill-usage-channels/10-understanding.md |
+| 2026-12-05T10:39:57Z | claude | Read | read | .light-kit/rules.md |
+| 2026-12-05T10:39:57Z | claude | Read | read | .light-kit/rules.md |
+| 2026-12-05T10:39:57Z | claude | Edit | write | .light-kit/rules.md |
+| 2026-12-05T10:39:57Z | claude | Edit | write | .light-kit/rules.md |

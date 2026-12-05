@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requests": {
+    "062-skill-usage-channels": {
+      "first": "2026-12-05T10:39:30.695Z",
+      "last": "2026-12-05T10:39:56.961Z",
+      "agents": {
+        "light-orchestrator": 2
+      },
+      "skills": {}
+    }
+  }
+}
