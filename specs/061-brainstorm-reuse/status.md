@@ -6,9 +6,9 @@ base_branch: feat/060-tdd-implementation
 base_commit: 01e682adbff916b3075e2019bb19cc73cb1a468c
 work_branch: feat/061-brainstorm-reuse
 review_turns: 1
-review_round: 0
-step: implement
-state: in-progress
+review_round: 1
+step: done
+state: done
 version_bump: minor
 ---
 
