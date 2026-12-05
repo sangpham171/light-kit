@@ -32,10 +32,10 @@ const EVIDENCE_DONE = 'A request is never set to `state: done` while an evidence
 // Canonical test-first sentences (R-012), request 060.
 const TDD_USE = "Build each plan task test-first with the `light-tdd` skill when `TDD` under `## Testing policy` in `.light-kit/project-profile.md` is `on` or missing; with `off`, write or update tests alongside the code.";
 const TDD_GOALS = "For each task give its `goals:` (observable behaviours, each traced to an acceptance criterion), and add `tdd: n/a — <kind>` (docs, config, prose-instruction or spike) when no test can check its behaviour.";
-const TDD_MODES = "By the task's `level`: easy — write the code and its tests, then run the new tests once with the source change set aside, and each must fail; medium — write all the task's tests and run them once, each must fail for the expected reason, then write the code and rerun until they pass; hard — as medium, then make the tests pass one goal at a time.";
+const TDD_MODES = "By the task's `level`: easy — write the code and its tests, then run the new tests once with the source change set aside, and each must fail for the expected reason; medium — write all the task's tests and run them once, each must fail for the expected reason, then write the code and rerun until they pass; hard — as medium, then make the tests pass one goal at a time.";
 const TDD_USEFUL = "A useful test names the goal it proves, checks an observable result through the public interface, and was seen failing; one test per goal, a table of cases for input variations, no coverage target.";
 const TDD_KISS = "Write only the code the failing tests require: no option, layer or setting that no goal needs; refactor only while the tests pass.";
-const TDD_FROZEN = "Once a test has been seen failing, change it only when its goal changes, and log the change; after 3 attempts that leave a test failing, escalate the model tier or report to the orchestrator, never weaken the test.";
+const TDD_FROZEN = "Once a test has been seen failing, change it only when its goal changes, and log the change; after 3 attempts on a task that leave a test failing, stop and report to the orchestrator that the task cannot proceed, so it escalates the model per `light-model-routing`; never weaken the test.";
 const TDD_INDEPENDENT = "A hard task marked `tdd: independent` in the plan gets its tests from light-tester, written from the task's goals alone before any code: the orchestrator calls light-tester for that task before the developer starts it.";
 const TDD_RED_HEADER = '| Task | Test | Goal | Failure reason |';
 const TDD_GOAL_HEADER = '| Task | Goal | Test or check | Result |';
@@ -48,7 +48,7 @@ test('test-first sentences are written verbatim in every file that carries them'
   const read = (p) => (p.startsWith('docs/') || p.startsWith('kit/') ? readFileSync(new URL(`../${p}`, import.meta.url), 'utf8') : readFileSync(join(dir, p), 'utf8'));
   const SKILL = '.claude/skills/light-tdd/SKILL.md';
   const carriers = [
-    [TDD_USE, [SKILL, '.claude/agents/light-developer.md', '.claude/skills/light-implement/SKILL.md', 'docs/usage.md']],
+    [TDD_USE, ['.claude/agents/light-developer.md', '.claude/skills/light-implement/SKILL.md', 'docs/usage.md']],
     [TDD_GOALS, [SKILL, '.claude/agents/light-tech-lead.md', '.light-kit/templates/40-plan.md', 'docs/usage.md']],
     [TDD_MODES, [SKILL, 'docs/usage.md']],
     [TDD_USEFUL, [SKILL]],

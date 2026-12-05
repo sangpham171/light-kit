@@ -62,7 +62,7 @@ Build each plan task test-first with the `light-tdd` skill when `TDD` under `## 
 
 The plan fixes what each task must achieve. For each task give its `goals:` (observable behaviours, each traced to an acceptance criterion), and add `tdd: n/a — <kind>` (docs, config, prose-instruction or spike) when no test can check its behaviour.
 
-The depth follows the task's difficulty, so a task does not pay one write-run-fix loop per test. By the task's `level`: easy — write the code and its tests, then run the new tests once with the source change set aside, and each must fail; medium — write all the task's tests and run them once, each must fail for the expected reason, then write the code and rerun until they pass; hard — as medium, then make the tests pass one goal at a time.
+The depth follows the task's difficulty, so a task does not pay one write-run-fix loop per test. By the task's `level`: easy — write the code and its tests, then run the new tests once with the source change set aside, and each must fail for the expected reason; medium — write all the task's tests and run them once, each must fail for the expected reason, then write the code and rerun until they pass; hard — as medium, then make the tests pass one goal at a time.
 
 The code is the least that makes the tests pass, a test seen failing is not weakened to pass, and the task is ticked only when every goal is checked. `50-implementation.md` records the red run and the goal check under `## Test-first cycles`; the reviewer checks that trail.
 
