@@ -5,7 +5,7 @@ How often each agent (`A:`) and skill (`S:`) ran for 065-skill-fork-agent. Writt
 Safe to delete.
 A command skill counts when it is run; a workflow step that does the same work counts under its agent.
 
-| Request | A: light-orchestrator |
-|---|---:|
-| 065-skill-fork-agent | 2 |
-| **Total** | 2 |
+| Request | A: light-orchestrator | A: light-tech-lead |
+|---|---:|---:|
+| 065-skill-fork-agent | 2 | 2 |
+| **Total** | 2 | 2 |
