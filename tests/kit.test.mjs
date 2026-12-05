@@ -152,6 +152,31 @@ test('earlier requests are checked before understanding and discovery, read from
   assert.match(read('.light-kit/templates/20-discovery.md'), /## Prior requests/);
 });
 
+// Canonical brainstorm-reuse sentences (R-012), request 061.
+const BS_REUSE = "When `00-request.md` references a brainstorm map, cite its sections instead of restating them, take only the options the user chose, verify each reused fact against the current code, and write only what is new or changed.";
+const BS_FRESH = "A reused map is checked with `git diff <Code at>..HEAD -- <files the map cites>`, and only the changed files are read again; a map without `Code at:`, or whose commit is no longer in the history, is verified in full.";
+const BS_DEPTH = "Score the request with the `light-triage` criteria first: a 2 in ambiguity, novelty or impact, or a `--questions` value, runs a full brainstorm; a 1 in any of them, when the scores do not point to `direct`, runs a quick one; otherwise none.";
+const BS_NO_BLOCK = "An automatic brainstorm never stops the request: the orchestrator adopts the proposed default of each open question and lists it in `10-understanding.md`.";
+const BS_LOOKUP = "Before running the brainstormer, look in `brainstorms/` for a map whose slug or title matches the request and reference it; when the match is uncertain, name the candidates in `10-understanding.md` and use none.";
+const BS_QUICK = "A quick brainstorm keeps the framing, 3–5 self-questions, only the directions the scores point to (ambiguity → Actors, Journey and lifecycle; novelty → Alternatives, Precedent; impact → Second-order effects, Scale and cost), the cases the user did not mention, and options only when more than one is plausible; a full brainstorm runs the whole method.";
+const BS_STAMP = "Each round records `Code at: <commit>`: the full hash of `HEAD` when the round is written, or `none` outside a git repository.";
+
+test('brainstorm reuse and depth sentences are written verbatim in every file that carries them', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lk-bs-'));
+  install(dir, ['claude']);
+  const read = (p) => (p.startsWith('docs/') ? readFileSync(new URL(`../${p}`, import.meta.url), 'utf8') : readFileSync(join(dir, p), 'utf8'));
+  const skill = '.claude/skills/light-brainstorm/SKILL.md';
+  const agent = '.claude/agents/light-brainstormer.md';
+  const carriers = [
+    [BS_QUICK, [skill, agent]],
+    [BS_STAMP, [skill, '.light-kit/templates/brainstorm.md']],
+    [BS_NO_BLOCK, [agent]],
+  ];
+  const missing = carriers.flatMap(([sentence, paths]) => paths.filter((path) => !read(path).includes(sentence)).map((path) => `${path}: ${sentence.slice(0, 40)}`));
+  assert.deepEqual(missing, []);
+  assert.match(read('.light-kit/templates/brainstorm.md'), /## Round 1 — <YYYY-MM-DD>\nCode at: <commit>/);
+});
+
 test('brainstorming diverges across directions before it converges, and never implements', () => {
   const dir = tmp();
   install(dir, ['claude']);

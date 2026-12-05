@@ -8,6 +8,8 @@ Request: <specs/NNN-slug, when one exists; otherwise omit this line>
 <the user's words>
 
 ## Round 1 — <YYYY-MM-DD>
+Code at: <commit>
+<!-- Each round records `Code at: <commit>`: the full hash of `HEAD` when the round is written, or `none` outside a git repository. -->
 ### Framing
 - Job:
 - Affected people:
