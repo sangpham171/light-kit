@@ -7,8 +7,8 @@ runs:
     thinking: unknown
     level: medium
 usage:
-  tokens: 40 input · 2,568,958 cache read · 40,832 cache write · 22,711 output · 2,632,541 total
-  time: 8m 8s
+  tokens: 46 input · 3,034,363 cache read · 45,891 cache write · 24,634 output · 3,104,934 total
+  time: 9m 42s
 ---
 
 # Implementation
@@ -52,12 +52,12 @@ usage:
 - T4: `node --test tests/kit.test.mjs` 37/37 pass; `npm test` 302/302 pass.
 
 ### Tester evidence (light-tester, commit 4ce72f1)
-- AC1 — CLI transcript — `node tools/install.mjs <scratch> --level project --clients claude,copilot,cursor,codex` then `grep -rlF` of each sentence S1–S7 over the install, `kit/` and `docs/usage.md` — 4ce72f1 — pass: every sentence found verbatim in each planned carrier for all four clients (S1 13 files, S2 8, S3 16, S4 11, S5 11, S6 11, S7 8; e.g. S1 in .claude/.github/.codex/.cursor orchestrator and discovery, .light-kit/templates/20-discovery.md).
-- AC1 — CLI transcript — `grep -rnE "vague, novel or high-impact|precise, familiar request|Ambiguity, Novelty or Impact is 2"` over install, kit/, docs/, README.md — 4ce72f1 — pass: no match (exit 1).
-- AC2 — test run — `node --test tests/kit.test.mjs` (carrier test: S6 in skill and brainstormer, S7 + `## Round 1 — <YYYY-MM-DD>\nCode at: <commit>` in template) — 4ce72f1 — pass: 37/37.
-- AC3 — test run — `npm test` — 4ce72f1 — pass: 302/302, exit 0.
-- AC1–AC3 (R-009) — mutation transcript — each edit applied alone, `node --test --test-name-pattern=brainstorm tests/kit.test.mjs`, then `git checkout -- <file>` — 4ce72f1 — pass: every mutation fails a test (exit 1): S2 removed from kit/templates/20-discovery.md → carrier test names that file; S3 removed from kit/skills/light-triage/SKILL.md → carrier test names triage; `Code at:` → `Code:` in kit/templates/brainstorm.md → carrier test fails; old "vague, novel or high-impact" re-added to kit/agents/light-orchestrator.md → "the orchestrator runs the brainstormer agent…" fails; "3–5" → "3-5" in docs/usage.md S6 → carrier test names docs/usage.md. After restore: `git status -- kit docs README.md tests` clean, 37/37 pass.
-- TDD trail — artifact check — 50-implementation.md `## Test-first cycles` — 4ce72f1 — pass: one red row per goal for tasks 1–4 with failure reasons.
+- AC1 — CLI transcript — `node tools/install.mjs <scratch> --level project --clients claude,copilot,cursor,codex` then `grep -rlF` of each sentence S1–S7 over the install, `kit/` and `docs/usage.md` — 4ce72f1 — pass: every sentence found verbatim in each planned carrier for all four clients (S1 13 files, S2 8, S3 16, S4 11, S5 11, S6 11, S7 8; e.g. S1 in .claude/.github/.codex/.cursor orchestrator and discovery, .light-kit/templates/20-discovery.md). — superseded by 0fca83d
+- AC1 — CLI transcript — `grep -rnE "vague, novel or high-impact|precise, familiar request|Ambiguity, Novelty or Impact is 2"` over install, kit/, docs/, README.md — 4ce72f1 — pass: no match (exit 1). — superseded by 0fca83d
+- AC2 — test run — `node --test tests/kit.test.mjs` (carrier test: S6 in skill and brainstormer, S7 + `## Round 1 — <YYYY-MM-DD>\nCode at: <commit>` in template) — 4ce72f1 — pass: 37/37. — superseded by 0fca83d
+- AC3 — test run — `npm test` — 4ce72f1 — pass: 302/302, exit 0. — superseded by 0fca83d
+- AC1–AC3 (R-009) — mutation transcript — each edit applied alone, `node --test --test-name-pattern=brainstorm tests/kit.test.mjs`, then `git checkout -- <file>` — 4ce72f1 — pass: every mutation fails a test (exit 1): S2 removed from kit/templates/20-discovery.md → carrier test names that file; S3 removed from kit/skills/light-triage/SKILL.md → carrier test names triage; `Code at:` → `Code:` in kit/templates/brainstorm.md → carrier test fails; old "vague, novel or high-impact" re-added to kit/agents/light-orchestrator.md → "the orchestrator runs the brainstormer agent…" fails; "3–5" → "3-5" in docs/usage.md S6 → carrier test names docs/usage.md. After restore: `git status -- kit docs README.md tests` clean, 37/37 pass. — superseded by 0fca83d
+- TDD trail — artifact check — 50-implementation.md `## Test-first cycles` — 4ce72f1 — pass: one red row per goal for tasks 1–4 with failure reasons. — superseded by 0fca83d
 
 ## Review round 1
 Reviewer verdict: changes requested (3 blockers, 5 should-fix, 4 nits). Fixed test-first: new carrier rows and assertions seen red (13 missing carriers), then the text.
@@ -78,3 +78,12 @@ Reviewer verdict: changes requested (3 blockers, 5 should-fix, 4 nits). Fixed te
 | F-1.12 wording slips | nit | triage: "the orchestrator applies this rule."; docs: "The orchestrator applies these rules, in order." |
 
 Verification: `node --test tests/kit.test.mjs` 37/37; `npm test` 302/302; mutations of F-1.7/F-1.8 sentences exit 1, files restored.
+
+### Tester evidence — after fix round 1 (light-tester, commit 0fca83d)
+- Staleness check — `git log 4ce72f1..HEAD -- kit docs/usage.md README.md tests/kit.test.mjs` (files of AC1–AC3, run for each of the 6 lines above) — 0fca83d — pass: reports 86718df for every line, so all 6 lines were captured again below; `git log 86718df..HEAD` over the same files is empty (0fca83d touches only .light-kit/rules.md).
+- AC1 — CLI transcript — `node tools/install.mjs <scratch> --level project --clients claude,copilot,cursor,codex` then `grep -rlF` of each canonical sentence (BS_* constants in tests/kit.test.mjs) over the install, `kit/` and `docs/usage.md` — 0fca83d — pass: every sentence in every planned source carrier and in each of the 4 clients (files: S1 13, S2 13, S3 16, S4 11, S5 11, S6 11, S7 8, S8 11; per client S1/S2/S4/S5/S6/S8 2, S3 3, S7 1, plus the shared .light-kit templates). S2 now also in the orchestrator (2 → per client), S8 in orchestrator, brainstormer, docs.
+- AC1 — CLI transcript — `grep -rnE "vague, novel or high-impact|precise, familiar request|Ambiguity, Novelty or Impact is 2|A reused map is checked with|Before running the brainstormer, look in|3–5 self-questions, only the directions"` over install, kit/, docs/, README.md — 0fca83d — pass: no match (exit 1); old S2, S5, S6 wordings gone.
+- AC2 — test run — `node --test tests/kit.test.mjs` (carrier test with S8 row, `Depth: <quick|full>` and `| quick 3-5 |` assertions) — 0fca83d — pass: 37/37, exit 0.
+- AC3 — test run — `npm test` — 0fca83d — pass: 302/302, exit 0.
+- AC1–AC3 (R-009) — mutation transcript — each edit applied alone, `node --test --test-name-pattern=brainstorm tests/kit.test.mjs`, file restored from its saved content — 0fca83d — pass: every mutation fails the carrier test (exit 1): `Depth: <quick|full>` line removed from kit/templates/brainstorm.md; `| quick 3-5 |` → `| quick 3–5 |` in kit/templates/brainstorm.md; S8 ending "or `unknown` when none was given" → "or the current HEAD" in kit/agents/light-brainstormer.md (failure names .claude/agents/light-brainstormer.md). After restore: `git status --short -- kit docs README.md tests` empty, focused run 3/3 pass.
+- TDD trail — artifact check — 50-implementation.md `## Test-first cycles` and `## Review round 1` — 0fca83d — pass: tasks 1–4 red rows unchanged; fix round 1 red run recorded as "13 missing carriers" (recorded by the developer, not rerun here).
