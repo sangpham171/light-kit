@@ -7,15 +7,16 @@ runs:
     thinking: unknown
     level: medium
 usage:
-  tokens: 6 input · 319,248 cache read · 4,921 cache write · 3,088 output · 327,263 total
-  time: 1m 2s
+  tokens: 16 input · 882,581 cache read · 11,654 cache write · 4,973 output · 899,224 total
+  time: 1m 55s
 ---
 
 # Implementation log
 
 ## Progress
 - Task 1 — 93688c6 feat(tdd): add light-tdd skill
-- Task 2 — (this commit) feat(tdd): add task goals to the plan and cycle tables to the log
+- Task 2 — 64893c4 feat(tdd): add task goals to the plan and cycle tables to the log
+- Task 3 — (this commit) feat(tdd): add the TDD switch to the project profile
 
 ## Test-first cycles
 | Task | Test | Goal | Failure reason |
@@ -23,6 +24,7 @@ usage:
 | 1 | kit.test: test-first sentences … carry them | skill carries each canonical sentence | `.claude/skills/light-tdd/SKILL.md` not generated (skill absent) |
 | 1 | same test, developer and implement carriers | developer and implement name the skill | `.claude/agents/light-developer.md` lacks the use sentence |
 | 2 | kit.test: test-first sentences (all carriers listed) | tech lead and plan template carry the goals sentence; log template carries both table headers | 4 carriers missing, listed by the test (source change set aside) |
+| 3 | init.test: TDD switch added and chosen value kept | an upgrade adds `TDD: on` to a profile without it | profile has no `TDD:` line (template change set aside) |
 
 | Task | Goal | Test or check | Result |
 |---|---|---|---|
@@ -33,6 +35,9 @@ usage:
 | 2 | goals sentence in tech lead and plan template | kit.test "test-first sentences …" | pass |
 | 2 | red and goal-check headers in the log template | same test | pass |
 | 2 | suite | `npm test` 300 pass | pass |
+| 3 | `TDD: on` merged into a profile lacking it | init.test "TDD switch …" | pass |
+| 3 | user `TDD: off` kept, one line | same test | pass |
+| 3 | suite | `npm test` 301 pass | pass |
 
 ## Technical debt
 ## Decisions and deviations

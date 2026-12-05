@@ -54,6 +54,21 @@ test('an update keeps a configured brainstorm question count', async () => {
   assert.ok(profile.includes('Questions: 5-8'));
 });
 
+test('an update adds the TDD switch to a testing policy without it and keeps a chosen value', async () => {
+  const dir = tmp();
+  install(dir, ['claude']);
+  write(dir, '.light-kit/project-profile.md', '# Project profile\n\n## Testing policy\n- Run the focused tests\n');
+  await mergeProject(dir);
+  const added = read(dir, '.light-kit/project-profile.md');
+  assert.ok(added.includes('- Run the focused tests'));
+  assert.match(added, /^TDD: on\b/m);
+  write(dir, '.light-kit/project-profile.md', '# Project profile\n\n## Testing policy\nTDD: off\n');
+  await mergeProject(dir);
+  const kept = read(dir, '.light-kit/project-profile.md');
+  assert.equal(kept.match(/^TDD:/gm).length, 1);
+  assert.match(kept, /^TDD: off$/m);
+});
+
 test('json merge keeps every existing value and adds only missing keys', () => {
   const merged = mergeJson({ a: { b: 1 } }, { a: { b: 2, c: 3 }, d: 4 });
   assert.deepEqual(merged.value, { a: { b: 1, c: 3 }, d: 4 });
