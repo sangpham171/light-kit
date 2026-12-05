@@ -4,6 +4,7 @@ import { resolve, relative, isAbsolute, dirname } from 'node:path';
 import { existsSync, statSync } from 'node:fs';
 import { locate } from './config.mjs';
 import { realish } from './paths.mjs';
+import { AGENT_ID, AGENT_NAME } from './subagents.mjs';
 
 const KINDS = {
   shell: ['bash', 'powershell', 'shell', 'sh', 'local_shell', 'run_terminal_cmd', 'terminal'],
@@ -14,6 +15,12 @@ const KINDS = {
 };
 const PATH_KEYS = ['file_path', 'filePath', 'path', 'target_file', 'notebook_path', 'filename'];
 const SKIP_TEXT = new Set([...PATH_KEYS, 'old_string', 'oldString', 'description', 'timeout']);
+
+// Claude Code names the subagent a hook fires in (agent_id, agent_type) and the run's effort
+// ({level} or a plain string). Each value is validated here, so an odd value reads as absent ('').
+const EFFORT = /^[A-Za-z0-9_.-]{1,32}$/;
+const valid = (v, re) => (typeof v === 'string' && re.test(v) ? v : '');
+const effortOf = (e) => valid(typeof e === 'string' ? e.trim() : typeof e?.level === 'string' ? e.level.trim() : '', EFFORT);
 
 const kindOf = (name) => {
   const n = String(name ?? '').toLowerCase();
@@ -75,6 +82,9 @@ export function normalize(client, event, p, installRoot) {
     text: kind === 'write' ? texts.join('\n') : '',
     output: allStrings(out).join('\n'),
     model: (() => { const m = p.model_id ?? p.model; return typeof m === 'string' ? m : (m?.id ?? m?.name ?? ''); })(),
+    agentId: valid(p.agent_id, AGENT_ID),
+    agentType: valid(p.agent_type, AGENT_NAME),
+    effort: effortOf(p.effort),
     prompt: p.prompt ?? p.initialPrompt ?? p.initial_prompt ?? '',
     stopActive: Boolean(p.stop_hook_active) || Number(p.loop_count) > 0,
   };

@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { activeRequests, currentRequest, listProjectDirs, listRequests } from '../lib/specs.mjs';
 import { runsOf } from '../lib/runs.mjs';
+import { subagentMetas, subagentsDir } from '../lib/subagents.mjs';
 import { blocksPrompt } from './redact-prompt-secrets.mjs';
 import { JSON_FILE, MD_FILE, NO_REQUEST, callOf, readStats, reconcileAgents, recordCall, recordFork, renderTable, saveRequestStats, saveStats, saveText } from '../lib/usage-stats.mjs';
 
@@ -177,16 +178,7 @@ const count = (ctx, call, request, at, id) => {
 // agent id (kept in `forks`), against the request its prompt names, else the working request.
 // Claude only; every path and value comes from the payload or the client's files, so each is checked
 // and anything unexpected is skipped silently.
-const META_FILE = /^agent-([A-Za-z0-9_-]+)\.meta\.json$/;
-const AGENT_NAME = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$/;
 const FIRST_LINE_BYTES = 64 * 1024;
-const META_BYTES = 64 * 1024;
-
-const subagentsDir = (ctx) => {
-  const path = ctx.payload?.transcript_path;
-  if (ctx.client !== 'claude' || typeof path !== 'string' || !isAbsolute(path) || !path.endsWith('.jsonl') || !existsSync(path)) return '';
-  return join(path.slice(0, -'.jsonl'.length), 'subagents');
-};
 
 // The fork's task: the first line of its transcript, read no further than 64 KB.
 const forkPrompt = (file) => {
@@ -202,29 +194,10 @@ const forkPrompt = (file) => {
   } catch { return ''; } finally { if (fd !== undefined) try { closeSync(fd); } catch { /* ignore */ } }
 };
 
-const forksOf = (ctx) => {
-  const dir = subagentsDir(ctx);
-  if (!dir) return [];
-  let names = [];
-  try { names = readdirSync(dir); } catch { return []; }
-  const found = [];
-  for (const name of names) {
-    const id = name.match(META_FILE)?.[1];
-    if (!id) continue;
-    // A regular file of at most 64 KB: a symlink, a directory or a huge record is not read.
-    let meta, mtime;
-    try {
-      const info = lstatSync(join(dir, name));
-      if (!info.isFile() || info.size > META_BYTES) continue;
-      mtime = info.mtimeMs;
-      meta = JSON.parse(readFileSync(join(dir, name), 'utf8'));
-    } catch { continue; }
-    if (!meta || typeof meta !== 'object' || Array.isArray(meta) || 'toolUseId' in meta) continue;
-    if (typeof meta.agentType !== 'string' || !AGENT_NAME.test(meta.agentType)) continue;
-    found.push({ id, name: meta.agentType, mtime, file: join(dir, `agent-${id}.jsonl`) });
-  }
-  return found;
-};
+// Agent-tool spawns carry a `toolUseId` and are counted by their call.
+const forksOf = (ctx) => subagentMetas(ctx)
+  .filter((m) => !('toolUseId' in m.meta))
+  .map((m) => ({ id: m.id, name: m.agentType, mtime: m.mtime, file: m.file }));
 
 const countFork = (ctx, fork, at) => {
   const request = namedRequest(ctx, { prompt: forkPrompt(fork.file) }) ?? workingRequest(ctx);

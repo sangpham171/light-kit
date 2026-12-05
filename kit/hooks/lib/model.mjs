@@ -46,7 +46,8 @@ export function modelFromCopilotChat(file) {
   return model;
 }
 
-// Claude Code writes the model on every assistant turn of the session transcript.
+// Claude Code writes the model on every assistant turn of the session transcript. A turn the client made
+// up itself (an error or an interruption) is marked `<synthetic>` and names no model.
 export function modelFromTranscript(file) {
   if (!file || !existsSync(file)) return '';
   try {
@@ -56,7 +57,7 @@ export function modelFromTranscript(file) {
       try { entry = JSON.parse(lines[i]); } catch { continue; }
       if (entry?.type !== 'assistant') continue;
       const model = scalar(entry.message?.model) || scalar(entry.model);
-      if (model) return model;
+      if (model && model !== '<synthetic>') return model;
     }
   } catch { /* missing or unreadable transcript */ }
   return '';
