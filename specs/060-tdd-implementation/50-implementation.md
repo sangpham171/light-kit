@@ -7,8 +7,8 @@ runs:
     thinking: unknown
     level: medium
 usage:
-  tokens: 24 input · 1,352,245 cache read · 15,562 cache write · 7,948 output · 1,375,779 total
-  time: 3m 28s
+  tokens: 34 input · 1,972,304 cache read · 27,889 cache write · 14,455 output · 2,014,682 total
+  time: 5m 58s
 ---
 
 # Implementation log
@@ -55,4 +55,26 @@ None. No code was added outside the skill text, templates, docs and tests; the c
 - Set-aside command fixed while running it: `git stash push -- <path>` refuses an untracked (new) file; the skill now says `--include-untracked`. Rule trigger, recorded at the rules step.
 - Task 2: the carrier test now collects every missing carrier before failing, so one red run shows them all (R-009: each carrier was seen failing).
 ## Verification (commands run and results)
+- AC1 — CLI transcript — `node --test tests/kit.test.mjs tests/init.test.mjs` (exit 0, 49 pass, 0 fail; output /private/tmp/claude-501/s/387512001647/scratchpad/kit-init.txt) — 44e2021 — pass: "test-first sentences are written verbatim in every file that carries them" passes; mutation in a scratch copy (one word changed in light-review-cycle) turns it red, naming the carrier (R-009)
+- AC2 — CLI transcript — `npm test` (exit 0, 301 pass, 0 fail; includes kit lint per project profile; output /private/tmp/claude-501/s/387512001647/scratchpad/npm-test.txt) — 44e2021 — pass: "every client produces agents and skills" and the lint/audit tests pass with `light-tdd` present
+- AC3 — CLI transcript — `node --test tests/init.test.mjs` test "an update adds the TDD switch …" — 44e2021 — pass; mutation in a scratch copy (`TDD: on` removed from kit/templates/project-profile.md) turns it red (R-009)
+- AC4 — CLI transcript — `npm test > /private/tmp/claude-501/s/387512001647/scratchpad/npm-test.txt` — 44e2021 — pass: exit 0, 301 tests, 0 fail
+- Skill coherence — command transcript — throwaway repo /private/tmp/claude-501/s/387512001647/scratchpad/tdd-stash: `git stash push -- <new file>` exit 1 (pathspec did not match); `git stash push --include-untracked -- old.mjs new.mjs` exit 0, tests and unrelated untracked files left in place, `git stash pop` restores (also with a staged new file) — 44e2021 — pass for the command; fail for the red run: a test importing the new module fails at load (ERR_MODULE_NOT_FOUND, 1 file failure, 0 per-test results), which the skill's "Expected reason" rule rejects — see F-1.1
+- Staleness check — `git log 44e2021..HEAD -- kit tests docs` — 44e2021 — pass: no later change
 ## Review rounds
+### Round 1 of 1
+Reviewer (light-reviewer) and tester (light-tester), merged.
+- F-1.1 [should-fix] kit/skills/light-tdd/SKILL.md:31 — `tdd: independent` cannot be triggered: not offered by the tech lead or plan template, no step calls light-tester first, the tester has no such duty (R-013) — suggested fix: wire it through tech lead, plan template, orchestrator, implement and tester — status: open
+- F-1.2 [should-fix] kit/skills/light-tdd/SKILL.md:36 — the developer cannot "escalate the model tier" (only the caller picks the model); per-task or per-test cap unclear — suggested fix: stop and report to the orchestrator, which escalates per `light-model-routing` — status: open
+- F-1.3 [should-fix] kit/skills/light-tdd/SKILL.md:30 — a task adding a new file cannot reach a valid red run (missing import does not count; easy mode checks no reason) — suggested fix: stub the new file's interface first; expected reason at every level — status: open
+- F-1.4 [should-fix] kit/skills/light-review-checklist/SKILL.md:11 — "every goal has a red line" contradicts the `n/a` path — suggested fix: red line only for tasks not marked `tdd: n/a` — status: open
+- F-1.5 [nit] kit/skills/light-tdd/SKILL.md:9,14 — the skill speaks to the tech lead and tells the reader to use itself — suggested fix: "The plan gives each task…", "Applies when…" — status: open
+- F-1.6 [nit] kit/skills/light-tdd/SKILL.md:29 — set-aside fails when tests share the code's file — suggested fix: use the medium cycle there — status: open
+- F-1.7 [nit] kit/skills/light-tdd/SKILL.md:32 — "the task's test file" assumes one file — suggested fix: the profile's focused test command — status: open
+- F-1.8 [nit] kit/agents/light-tech-lead.md:15 — brainstorm default "split a task with too many goals" missing — suggested fix: add it — status: open
+- F-1.9 [nit] 50-implementation.md Technical debt — "None." while the trial run recommended by the brainstorm (cost and speed) was skipped — suggested fix: record it as deferred — status: open
+- F-1.10 [should-fix] (tester) same defect as F-1.3, seen as ERR_MODULE_NOT_FOUND in a throwaway repo — status: duplicate of F-1.3
+- F-1.11 [should-fix] (tester) same as F-1.1 — status: duplicate of F-1.1
+- F-1.12 [should-fix] (tester) an `n/a` task has no goals to check — suggested fix: `n/a` tasks still list `goals:` — status: open
+- F-1.13 [nit] (tester) kit/skills/light-tdd/SKILL.md:47 — redaction points to a file the developer is not told to read (R-013) — suggested fix: state the rule inline — status: open
+Verdict: changes requested
