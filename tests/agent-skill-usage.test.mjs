@@ -712,3 +712,15 @@ test('a fork record older than forksSince is not counted, even when first seen a
   assert.deepEqual(agentsOf(d, '001-x'), { 'light-brainstormer': 1 });
   assert.deepEqual(statsOf(d).forks, ['new1']);
 });
+
+// F-1.3: a fork counted in one workspace project's stats is not counted again in another's.
+test('a fork id already in any project stats is not counted again', () => {
+  const d = project(); withSpec(d);
+  mkdirSync(join(d, 'api/.light-kit'), { recursive: true });
+  writeFileSync(join(d, 'api/.light-kit/agent-skill-usage.json'), JSON.stringify({ version: 1, recent: [], forks: ['f1'], forksSince: '2020-01-01T00:00:00.000Z', requests: {} }));
+  const s = session(d); begin(d, s);
+  fork(s, 'f1'); fork(s, 'f2');
+  stopWith(d, { transcript_path: s.transcript });
+  assert.deepEqual(agentsOf(d, '001-x'), { 'light-brainstormer': 1 });
+  assert.deepEqual(statsOf(d).forks, ['f2']);
+});
