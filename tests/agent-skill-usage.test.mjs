@@ -465,3 +465,40 @@ test('a command run before any request is counted under (no request)', () => {
   prompt(d, '/light-request add a page');
   assert.deepEqual(statsOf(d).requests['(no request)'].skills, { 'light-request': 1 });
 });
+
+
+// Request 062: a skill file read through the shell is a skill use like a Read of it.
+const shell = (dir, command, id) => run(dir, { tool_name: 'Bash', tool_input: { command }, tool_use_id: id });
+
+test('a shell command that reads an installed skill file counts the skill', () => {
+  const d = project(); withSpec(d);
+  shell(d, `sed -n 1,80p ${join(d, '.claude/skills/light-triage/SKILL.md')} 2>/dev/null || find . -name SKILL.md`, 'b1');
+  shell(d, 'cd /tmp && cat ~/.claude/skills/light-rules/SKILL.md | head -40', 'b2');
+  assert.deepEqual(skillsOf(d), { 'light-triage': 1, 'light-rules': 1 });
+});
+
+test('a shell read of the kit source is not a skill use', () => {
+  const d = project(); withSpec(d);
+  shell(d, 'sed -n 1,60p kit/skills/light-triage/SKILL.md', 'b1');
+  assert.equal(skillsOf(d), undefined);
+});
+
+test('a shell command that writes a skill file is not a read', () => {
+  const d = project(); withSpec(d);
+  const file = join(d, '.claude/skills/light-commit/SKILL.md');
+  shell(d, `echo x > ${file}`, 'b1');
+  shell(d, `sed -i '' s/a/b/ ${file}`, 'b2');
+  shell(d, `cat notes.md > ${file}`, 'b3');
+  shell(d, `cp ${file} /tmp/copy.md`, 'b4');
+  assert.equal(skillsOf(d), undefined);
+  shell(d, `cat ${file}`, 'b5');
+  assert.deepEqual(skillsOf(d), { 'light-commit': 1 });
+});
+
+test('one shell command counts each skill it reads once', () => {
+  const d = project(); withSpec(d);
+  shell(d, 'cat .claude/skills/light-plan/SKILL.md .github/skills/light-review/SKILL.md; head .claude/skills/light-plan/SKILL.md', 'b1');
+  assert.deepEqual(skillsOf(d), { 'light-plan': 1, 'light-review': 1 });
+  shell(d, 'cat .claude/skills/light-plan/SKILL.md .github/skills/light-review/SKILL.md', 'b1');
+  assert.deepEqual(skillsOf(d), { 'light-plan': 1, 'light-review': 1 });
+});
