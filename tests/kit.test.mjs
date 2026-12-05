@@ -48,17 +48,18 @@ test('test-first sentences are written verbatim in every file that carries them'
   const SKILL = '.claude/skills/light-tdd/SKILL.md';
   const carriers = [
     [TDD_USE, [SKILL, '.claude/agents/light-developer.md', '.claude/skills/light-implement/SKILL.md']],
-    [TDD_GOALS, [SKILL]],
+    [TDD_GOALS, [SKILL, '.claude/agents/light-tech-lead.md', '.light-kit/templates/40-plan.md']],
     [TDD_MODES, [SKILL]],
     [TDD_USEFUL, [SKILL]],
     [TDD_KISS, [SKILL]],
     [TDD_FROZEN, [SKILL]],
-    [TDD_RED_HEADER, [SKILL]],
-    [TDD_GOAL_HEADER, [SKILL]],
+    [TDD_RED_HEADER, [SKILL, '.light-kit/templates/50-implementation.md']],
+    [TDD_GOAL_HEADER, [SKILL, '.light-kit/templates/50-implementation.md']],
     [TDD_REVIEW_FIX, [SKILL]],
     [TDD_REVIEW_CHECK, [SKILL]],
   ];
-  for (const [sentence, paths] of carriers) for (const path of paths) assert.ok(read(path).includes(sentence), `${path}: ${sentence.slice(0, 40)}`);
+  const missing = carriers.flatMap(([sentence, paths]) => paths.filter((path) => !read(path).includes(sentence)).map((path) => `${path}: ${sentence.slice(0, 40)}`));
+  assert.deepEqual(missing, []);
 });
 
 test('token-saving sentences are written verbatim in every file that carries them', () => {

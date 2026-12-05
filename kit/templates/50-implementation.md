@@ -15,6 +15,14 @@ usage:
 
 ## Progress
 <!-- one line per task: task, short commit hash, subject -->
+## Test-first cycles
+<!-- With TDD on (see the `light-tdd` skill): one row per test of the red run, then one row per goal once the task passes. -->
+| Task | Test | Goal | Failure reason |
+|---|---|---|---|
+
+| Task | Goal | Test or check | Result |
+|---|---|---|---|
+
 ## Technical debt
 <!-- Written by the developer when implementation is done (see the `light-tech-debt` skill). One line per item:
 - TD-1 <where> — <what> — <why> — status: open | resolved (<hash>) | deferred (<reason, follow-up>) | noticed (pre-existing) -->
