@@ -7,8 +7,8 @@ runs:
     thinking: unknown
     level: medium
 usage:
-  tokens: 26 input · 1,578,479 cache read · 20,806 cache write · 13,465 output · 1,612,776 total
-  time: 4m 19s
+  tokens: 40 input · 2,568,958 cache read · 40,832 cache write · 22,711 output · 2,632,541 total
+  time: 8m 8s
 ---
 
 # Implementation
@@ -41,10 +41,40 @@ usage:
 | 3 | S2 command works on each state (R-016) | changed file: lists it; missing commit: exits non-zero ("bad revision") → full verification as S2 says; unchanged/missing file: empty output | pass |
 
 ## Technical debt
-- None introduced: no code, only instructions, templates, docs and tests. Old maps without `Code at:` are handled by S2 (verified in full); no migration needed.
+- Round 0 claimed none; the review showed F-1.1–F-1.3 and F-1.6 were debt (instructions their agents could not carry out, depth not recorded). All four fixed in review round 1.
+- Old maps without `Code at:` are verified in full (S2); no migration needed.
+- Not done, by choice: a "Brainstorm:" line in the `10-understanding.md` template — the orchestrator instruction already requires it; a template line would duplicate it.
 
 ## Verification (commands run and results)
 - T1: `node --test tests/kit.test.mjs` 37/37 pass; `npm test` 302/302 pass.
 - T2: `node --test tests/kit.test.mjs` 37/37 pass; `npm test` 302/302 pass.
 - T3: same, 37/37 and 302/302. S2 command: valid commit exit 0 ( 1 file changed, 1 insertion(+), 1 deletion(-)); unknown commit exit 128; absent file exit 0, empty output.
 - T4: `node --test tests/kit.test.mjs` 37/37 pass; `npm test` 302/302 pass.
+
+### Tester evidence (light-tester, commit 4ce72f1)
+- AC1 — CLI transcript — `node tools/install.mjs <scratch> --level project --clients claude,copilot,cursor,codex` then `grep -rlF` of each sentence S1–S7 over the install, `kit/` and `docs/usage.md` — 4ce72f1 — pass: every sentence found verbatim in each planned carrier for all four clients (S1 13 files, S2 8, S3 16, S4 11, S5 11, S6 11, S7 8; e.g. S1 in .claude/.github/.codex/.cursor orchestrator and discovery, .light-kit/templates/20-discovery.md).
+- AC1 — CLI transcript — `grep -rnE "vague, novel or high-impact|precise, familiar request|Ambiguity, Novelty or Impact is 2"` over install, kit/, docs/, README.md — 4ce72f1 — pass: no match (exit 1).
+- AC2 — test run — `node --test tests/kit.test.mjs` (carrier test: S6 in skill and brainstormer, S7 + `## Round 1 — <YYYY-MM-DD>\nCode at: <commit>` in template) — 4ce72f1 — pass: 37/37.
+- AC3 — test run — `npm test` — 4ce72f1 — pass: 302/302, exit 0.
+- AC1–AC3 (R-009) — mutation transcript — each edit applied alone, `node --test --test-name-pattern=brainstorm tests/kit.test.mjs`, then `git checkout -- <file>` — 4ce72f1 — pass: every mutation fails a test (exit 1): S2 removed from kit/templates/20-discovery.md → carrier test names that file; S3 removed from kit/skills/light-triage/SKILL.md → carrier test names triage; `Code at:` → `Code:` in kit/templates/brainstorm.md → carrier test fails; old "vague, novel or high-impact" re-added to kit/agents/light-orchestrator.md → "the orchestrator runs the brainstormer agent…" fails; "3–5" → "3-5" in docs/usage.md S6 → carrier test names docs/usage.md. After restore: `git status -- kit docs README.md tests` clean, 37/37 pass.
+- TDD trail — artifact check — 50-implementation.md `## Test-first cycles` — 4ce72f1 — pass: one red row per goal for tasks 1–4 with failure reasons.
+
+## Review round 1
+Reviewer verdict: changes requested (3 blockers, 5 should-fix, 4 nits). Fixed test-first: new carrier rows and assertions seen red (13 missing carriers), then the text.
+
+| Finding | Severity | Fix |
+|---|---|---|
+| F-1.1 brainstormer cannot read `HEAD` | blocker | S8: the orchestrator passes the `Code at:` commit; the brainstormer writes it, or `unknown` |
+| F-1.2 discovery agents cannot run `git diff` | blocker | S2 reworded: the orchestrator runs `git diff --name-only` and passes the changed files; `none`/`unknown` stamps verified in full |
+| F-1.3 brainstormer never gets the scores | blocker | S8 passes depth and ambiguity, novelty, impact scores |
+| F-1.4 reuse vs `--questions` | should-fix | S5: a referenced map is reused; `--questions` appends a new round to it |
+| F-1.5 lookup/reuse/score order | should-fix | S5 now "Before deciding on a brainstorm"; orchestrator, request, docs give the order: lookup, reuse, else score |
+| F-1.6 depth not recorded | should-fix | `Depth: <quick\|full>` under each round; count source `quick 3-5`; skill sentence |
+| F-1.7 "score twice" untested | should-fix | assertion added; mutation (text reverted) fails it, exit 1 |
+| F-1.8 routing sentence untested | should-fix | assertion added; mutation (sentence removed) fails it, exit 1 |
+| F-1.9 full brainstorm on `direct` | nit | accepted: a 2 in ambiguity, novelty or impact is a real signal even on a small change |
+| F-1.10 quick count vs profile | nit | S6: "never more than the `Questions` maximum" |
+| F-1.11 understanding without freshness check | nit | resolved by F-1.2: the orchestrator runs the diff in step 2, before understanding |
+| F-1.12 wording slips | nit | triage: "the orchestrator applies this rule."; docs: "The orchestrator applies these rules, in order." |
+
+Verification: `node --test tests/kit.test.mjs` 37/37; `npm test` 302/302; mutations of F-1.7/F-1.8 sentences exit 1, files restored.

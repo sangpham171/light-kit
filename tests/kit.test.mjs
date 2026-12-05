@@ -154,11 +154,12 @@ test('earlier requests are checked before understanding and discovery, read from
 
 // Canonical brainstorm-reuse sentences (R-012), request 061.
 const BS_REUSE = "When `00-request.md` references a brainstorm map, cite its sections instead of restating them, take only the options the user chose, verify each reused fact against the current code, and write only what is new or changed.";
-const BS_FRESH = "A reused map is checked with `git diff <Code at>..HEAD -- <files the map cites>`, and only the changed files are read again; a map without `Code at:`, or whose commit is no longer in the history, is verified in full.";
+const BS_FRESH = "For a reused map, the orchestrator runs `git diff --name-only <Code at>..HEAD -- <files the map cites>` and passes the changed files on; only those are read again, and a map whose `Code at:` is missing, `none`, `unknown` or no longer in the history is verified in full.";
 const BS_DEPTH = "Score the request with the `light-triage` criteria first: a 2 in ambiguity, novelty or impact, or a `--questions` value, runs a full brainstorm; a 1 in any of them, when the scores do not point to `direct`, runs a quick one; otherwise none.";
 const BS_NO_BLOCK = "An automatic brainstorm never stops the request: the orchestrator adopts the proposed default of each open question and lists it in `10-understanding.md`.";
-const BS_LOOKUP = "Before running the brainstormer, look in `brainstorms/` for a map whose slug or title matches the request and reference it; when the match is uncertain, name the candidates in `10-understanding.md` and use none.";
-const BS_QUICK = "A quick brainstorm keeps the framing, 3–5 self-questions, only the directions the scores point to (ambiguity → Actors, Journey and lifecycle; novelty → Alternatives, Precedent; impact → Second-order effects, Scale and cost), the cases the user did not mention, and options only when more than one is plausible; a full brainstorm runs the whole method.";
+const BS_LOOKUP = "Before deciding on a brainstorm, look in `brainstorms/` for a map whose slug or title matches the request and reference it; when the match is uncertain, name the candidates in `10-understanding.md` and use none. A referenced map is reused, not run again; a `--questions` value then appends a new round to it.";
+const BS_PASS = "The orchestrator passes the brainstormer the depth, the ambiguity, novelty and impact scores, the `Code at:` commit (`git rev-parse HEAD`, or `none` outside a git repository) and any `--questions` value; the brainstormer writes the commit it was given, or `unknown` when none was given.";
+const BS_QUICK = "A quick brainstorm keeps the framing, 3–5 self-questions (never more than the `Questions` maximum), only the directions the scores point to (ambiguity → Actors, Journey and lifecycle; novelty → Alternatives, Precedent; impact → Second-order effects, Scale and cost), the cases the user did not mention, and options only when more than one is plausible; a full brainstorm runs the whole method.";
 const BS_STAMP = "Each round records `Code at: <commit>`: the full hash of `HEAD` when the round is written, or `none` outside a git repository.";
 
 test('brainstorm reuse and depth sentences are written verbatim in every file that carries them', () => {
@@ -180,11 +181,15 @@ test('brainstorm reuse and depth sentences are written verbatim in every file th
     [BS_DEPTH, [orch, request, triage, docs]],
     [BS_LOOKUP, [orch, request, docs]],
     [BS_REUSE, [orch, discovery, discoveryTpl, docs]],
-    [BS_FRESH, [discovery, discoveryTpl, docs]],
+    [BS_FRESH, [orch, discovery, discoveryTpl, docs]],
+    [BS_PASS, [orch, agent, docs]],
   ];
   const missing = carriers.flatMap(([sentence, paths]) => paths.filter((path) => !read(path).includes(sentence)).map((path) => `${path}: ${sentence.slice(0, 40)}`));
   assert.deepEqual(missing, []);
-  assert.match(read('.light-kit/templates/brainstorm.md'), /## Round 1 — <YYYY-MM-DD>\nCode at: <commit>/);
+  assert.match(read('.light-kit/templates/brainstorm.md'), /## Round 1 — <YYYY-MM-DD>\nCode at: <commit>\nDepth: <quick\|full>/);
+  assert.match(read('.light-kit/templates/brainstorm.md'), /\| quick 3-5 \|/);
+  assert.match(read(triage), /that second score picks the workflow/);
+  assert.match(read('.claude/skills/light-model-routing/SKILL.md'), /Its reason names the depth and the scores that chose it, or `reused <path>`/);
   const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
   for (const doc of [readme, read(docs)]) assert.doesNotMatch(doc, /vague, novel or high-impact|precise, familiar request skips it/);
   assert.match(readme, /quick or full brainstorm chosen from the triage scores/);

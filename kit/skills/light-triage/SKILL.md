@@ -22,7 +22,7 @@ Read `00-request.md` (or, when the user describes the work instead, that descrip
 - **3–6 → `standard`**
 - **7+, or Ambiguity = 2, or Risk = 2 → `full`**
 
-The orchestrator scores a request twice. Before `10-understanding.md`, when `00-request.md` references no brainstorm map: Score the request with the `light-triage` criteria first: a 2 in ambiguity, novelty or impact, or a `--questions` value, runs a full brainstorm; a 1 in any of them, when the scores do not point to `direct`, runs a quick one; otherwise none. For a quick or full one it invokes `light-brainstormer` and adds the map's cases and open questions to `10-understanding.md`; triage then scores again with them, and that second score picks the workflow. The user can override with an explicit workflow.
+The orchestrator scores a request twice. Before `10-understanding.md`, when `00-request.md` references no brainstorm map, the orchestrator applies this rule. Score the request with the `light-triage` criteria first: a 2 in ambiguity, novelty or impact, or a `--questions` value, runs a full brainstorm; a 1 in any of them, when the scores do not point to `direct`, runs a quick one; otherwise none. For a quick or full one it invokes `light-brainstormer` and adds the map's cases and open questions to `10-understanding.md`; triage then scores again with them, and that second score picks the workflow. The user can override with an explicit workflow.
 
 ## Output
 Append to `10-understanding.md`:
