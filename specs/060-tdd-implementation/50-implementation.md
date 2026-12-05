@@ -7,8 +7,8 @@ runs:
     thinking: unknown
     level: medium
 usage:
-  tokens: 20 input · 1,115,490 cache read · 13,550 cache write · 6,194 output · 1,135,254 total
-  time: 2m 39s
+  tokens: 24 input · 1,352,245 cache read · 15,562 cache write · 7,948 output · 1,375,779 total
+  time: 3m 28s
 ---
 
 # Implementation log
@@ -17,7 +17,8 @@ usage:
 - Task 1 — 93688c6 feat(tdd): add light-tdd skill
 - Task 2 — 64893c4 feat(tdd): add task goals to the plan and cycle tables to the log
 - Task 3 — 64bd8f0 feat(tdd): add the TDD switch to the project profile
-- Task 4 — (this commit) feat(tdd): review the test-first trail
+- Task 4 — f7c6430 feat(tdd): review the test-first trail
+- Task 5 — (this commit) docs(tdd): document test-first implementation
 
 ## Test-first cycles
 | Task | Test | Goal | Failure reason |
@@ -27,6 +28,7 @@ usage:
 | 2 | kit.test: test-first sentences (all carriers listed) | tech lead and plan template carry the goals sentence; log template carries both table headers | 4 carriers missing, listed by the test (source change set aside) |
 | 3 | init.test: TDD switch added and chosen value kept | an upgrade adds `TDD: on` to a profile without it | profile has no `TDD:` line (template change set aside) |
 | 4 | kit.test: test-first sentences | checklist and review cycle carry the TDD sentences | 2 carriers missing, listed by the test |
+| 5 | kit.test: test-first sentences | usage doc carries the use, goals and modes sentences | docs/usage.md carriers missing, listed by the test |
 
 | Task | Goal | Test or check | Result |
 |---|---|---|---|
@@ -43,6 +45,8 @@ usage:
 | 4 | checklist checks red lines, goal checks, no unrequired code, frozen tests | kit.test "test-first sentences …" | pass |
 | 4 | behaviour findings fixed test-first | same test | pass |
 | 4 | suite | `npm test` 301 pass | pass |
+| 5 | usage section carries the canonical sentences | kit.test "test-first sentences …" | pass |
+| 5 | suite | `npm test` 301 pass | pass |
 
 ## Technical debt
 ## Decisions and deviations

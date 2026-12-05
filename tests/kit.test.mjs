@@ -47,9 +47,9 @@ test('test-first sentences are written verbatim in every file that carries them'
   const read = (p) => (p.startsWith('docs/') || p.startsWith('kit/') ? readFileSync(new URL(`../${p}`, import.meta.url), 'utf8') : readFileSync(join(dir, p), 'utf8'));
   const SKILL = '.claude/skills/light-tdd/SKILL.md';
   const carriers = [
-    [TDD_USE, [SKILL, '.claude/agents/light-developer.md', '.claude/skills/light-implement/SKILL.md']],
-    [TDD_GOALS, [SKILL, '.claude/agents/light-tech-lead.md', '.light-kit/templates/40-plan.md']],
-    [TDD_MODES, [SKILL]],
+    [TDD_USE, [SKILL, '.claude/agents/light-developer.md', '.claude/skills/light-implement/SKILL.md', 'docs/usage.md']],
+    [TDD_GOALS, [SKILL, '.claude/agents/light-tech-lead.md', '.light-kit/templates/40-plan.md', 'docs/usage.md']],
+    [TDD_MODES, [SKILL, 'docs/usage.md']],
     [TDD_USEFUL, [SKILL]],
     [TDD_KISS, [SKILL]],
     [TDD_FROZEN, [SKILL]],
