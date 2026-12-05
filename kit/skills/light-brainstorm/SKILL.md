@@ -9,7 +9,7 @@ purpose: compensation
 Goal: widen the idea before narrowing it. Do not accept the user's first framing and do not propose the first plausible solution.
 
 ## Depth
-Run at the depth you are given: `full` when the user runs this skill or no depth is given, `quick` when the orchestrator asks for it. A quick brainstorm keeps the framing, 3–5 self-questions, only the directions the scores point to (ambiguity → Actors, Journey and lifecycle; novelty → Alternatives, Precedent; impact → Second-order effects, Scale and cost), the cases the user did not mention, and options only when more than one is plausible; a full brainstorm runs the whole method. The `Questions` count below applies to a full brainstorm.
+Run at the depth you are given: `full` when the user runs this skill or no depth is given, `quick` when the orchestrator asks for it. A quick brainstorm keeps the framing, 3–5 self-questions (never more than the `Questions` maximum), only the directions the scores point to (ambiguity → Actors, Journey and lifecycle; novelty → Alternatives, Precedent; impact → Second-order effects, Scale and cost), the cases the user did not mention, and options only when more than one is plausible; a full brainstorm runs the whole method. The `Questions` count below applies to a full brainstorm.
 
 ## 1. Frame the idea
 Restate it as a problem, not a solution:
@@ -67,7 +67,7 @@ Only after divergence:
 Never present an option as obvious, and never rank a case as a risk without a concrete trigger and consequence.
 
 ## 4. Write the idea map
-Write the map to `brainstorms/<YYYY-MM-DD>-<slug>.md`, using `.light-kit/templates/brainstorm.md` as the skeleton: each round is a `## Round N — <date>` section with the map sections under it as `###`. Each round records `Code at: <commit>`: the full hash of `HEAD` when the round is written, or `none` outside a git repository. Create `brainstorms/` when it does not exist. Before writing, list `brainstorms/` and look for an existing file whose slug or title matches the idea, even from an earlier date; append a new round to that file instead of creating a second one. Always write the file before replying; never return the map only in the chat. In a multi-project workspace use the root of the project under discussion; for a cross-project idea use the workspace root.
+Write the map to `brainstorms/<YYYY-MM-DD>-<slug>.md`, using `.light-kit/templates/brainstorm.md` as the skeleton: each round is a `## Round N — <date>` section with the map sections under it as `###`. Each round records `Code at: <commit>`: the full hash of `HEAD` when the round is written, or `none` outside a git repository. Under it, `Depth: quick` or `Depth: full` says how much of the method the round ran. Create `brainstorms/` when it does not exist. Before writing, list `brainstorms/` and look for an existing file whose slug or title matches the idea, even from an earlier date; append a new round to that file instead of creating a second one. Always write the file before replying; never return the map only in the chat. In a multi-project workspace use the root of the project under discussion; for a cross-project idea use the workspace root.
 
 The map holds:
 - **Framing** — job, affected people, success, constraints.

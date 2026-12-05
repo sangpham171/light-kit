@@ -13,7 +13,7 @@ usage:
 
 # Discovery
 
-<!-- When `00-request.md` references a brainstorm map, cite its sections instead of restating them, take only the options the user chose, verify each reused fact against the current code, and write only what is new or changed. A reused map is checked with `git diff <Code at>..HEAD -- <files the map cites>`, and only the changed files are read again; a map without `Code at:`, or whose commit is no longer in the history, is verified in full. Start with one line: `Reused: <map path> <sections>, verified against <commit>`. -->
+<!-- When `00-request.md` references a brainstorm map, cite its sections instead of restating them, take only the options the user chose, verify each reused fact against the current code, and write only what is new or changed. For a reused map, the orchestrator runs `git diff --name-only <Code at>..HEAD -- <files the map cites>` and passes the changed files on; only those are read again, and a map whose `Code at:` is missing, `none`, `unknown` or no longer in the history is verified in full. Start with one line: `Reused: <map path> <sections>, verified against <commit>`. -->
 
 ## Prior requests
 <!-- Earlier folders checked in specs/, read from the end backwards (60, 50 when needed, 20), what was reused or contradicted; verified against the current code. -->

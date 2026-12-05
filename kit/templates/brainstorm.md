@@ -9,6 +9,7 @@ Request: <specs/NNN-slug, when one exists; otherwise omit this line>
 
 ## Round 1 — <YYYY-MM-DD>
 Code at: <commit>
+Depth: <quick|full>
 <!-- Each round records `Code at: <commit>`: the full hash of `HEAD` when the round is written, or `none` outside a git repository. -->
 ### Framing
 - Job:
@@ -17,7 +18,7 @@ Code at: <commit>
 - Constraints:
 
 ### Questions and answers
-Count: <N used> (setting <value> from <profile | --questions | default 10-20>)
+Count: <N used> (setting <value> from <profile | --questions | quick 3-5 | default 10-20>)
 
 | # | Question | Current behavior | Expected change | Security |
 |---|---|---|---|---|
