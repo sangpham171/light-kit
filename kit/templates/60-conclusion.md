@@ -3,7 +3,7 @@ step: <step>
 runs:
   - agent: <agent>
     part: <what this run produced>
-    model: <model id>
+    model: <model id or unknown>
     thinking: <reasoning setting or unknown>
     level: <easy|medium|hard|unknown>
 usage:

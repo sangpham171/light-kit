@@ -687,7 +687,7 @@ test('artifact headers: every artifact template starts with the runs header and 
   const labels = formatUsage({ input: 1, cacheRead: 2, cacheWrite: 3, output: 4 })
     .split(' · ').map((cell) => cell.replace(/^[\d,]+\s+/, ''));
   const placeholder = labels.map((label) => `<${label}> ${label}`).join(' · ');
-  const runEntry = '  - agent: <agent>\n    part: <what this run produced>\n    model: <model id>\n    thinking: <reasoning setting or unknown>\n    level: <easy\\|medium\\|hard\\|unknown>\n';
+  const runEntry = '  - agent: <agent>\n    part: <what this run produced>\n    model: <model id or unknown>\n    thinking: <reasoning setting or unknown>\n    level: <easy\\|medium\\|hard\\|unknown>\n';
   const headerStart = new RegExp(`^---\\nstep: <step>\\nruns:\\n${runEntry}usage:\\n`);
   const conclusionStart = new RegExp(`^---\\nstep: <step>\\nruns:\\n${runEntry}usage:\\n  - step: <step>\\n`);
   for (const t of ['00-request', '10-understanding', '20-discovery', '30-design', '40-plan', '50-implementation', '60-conclusion']) {
@@ -915,4 +915,25 @@ const FORK_CHANNEL = "On Claude Code, a skill run as a fork (`/light-brainstorm`
 test('the fork counting channel is documented with the same sentence in both hook docs', () => {
   for (const p of ['../docs/safety-hooks.md', '../kit/hooks/README.md'])
     assert.ok(readFileSync(new URL(p, import.meta.url), 'utf8').includes(FORK_CHANNEL), p);
+});
+
+// 066: one wording of rule 12's model/thinking sentence, everywhere it is written (R-012).
+const RUNS_FILL_RULE = 'Write the model and the reasoning setting when you know them, otherwise `unknown`, never a guess; in Claude Code the `runs-fill` hook replaces an `unknown` or empty value with the run\'s model and effort from the session record.';
+const repoText = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const repoFiles = (dir) => readdirSync(new URL(`../${dir}`, import.meta.url), { withFileTypes: true })
+  .flatMap((e) => (e.isDirectory() ? repoFiles(`${dir}/${e.name}`) : [`${dir}/${e.name}`]));
+
+test('rule 12: the runs-fill sentence is the same in the core rules, the usage guide and the hook README', () => {
+  for (const p of ['kit/instructions/core.md', 'docs/usage.md', 'kit/hooks/README.md']) assert.ok(repoText(p).includes(RUNS_FILL_RULE), p);
+});
+
+test('rule 12: no kit source keeps the old "reported by the client" wording', () => {
+  const OLD = /when the client or the session context reports them/;
+  // The pattern matches the old rule text, so a file still holding it fails.
+  assert.match('Write only what you know (the model and the reasoning setting when the client or the session context reports them); otherwise', OLD);
+  for (const p of [...repoFiles('kit'), ...repoFiles('docs')].filter((f) => /\.(md|mjs|json)$/.test(f))) assert.doesNotMatch(repoText(p), OLD, p);
+});
+
+test('orchestrator: passes no model or thinking values for a subagent\'s runs header', () => {
+  assert.ok(repoText('kit/agents/light-orchestrator.md').includes('Do not pass model or thinking values for the `runs:` header in a subagent\'s task; the agent writes what it knows and the hook fills the rest.'));
 });

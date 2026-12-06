@@ -18,7 +18,7 @@ runs:
     level: hard
 usage:
   tokens: 20 input · 753,717 cache read · 85,206 cache write · 3,252 output · 842,195 total
-  time: 9m 25s
+  time: 11m 2s
 ---
 
 # Implementation log
@@ -26,7 +26,8 @@ usage:
 ## Progress
 - Task 1 — fa94feb — refactor(hooks): share the subagent record locator and hook identity fields
 - Task 2 — 2bb8aff — feat(hooks): fill model and thinking of the writing run from the Claude session record
-- Task 3 — this commit — fix(hooks): charge a subagent's artifact write with its own usage record
+- Task 3 — 1aa9839 — fix(hooks): charge a subagent's artifact write with its own usage record
+- Task 4 — this commit — docs(kit): tell agents the runs-fill hook fills model and thinking in Claude Code
 
 ## Test-first cycles
 | Task | Test | Goal | Failure reason |
@@ -47,6 +48,11 @@ usage:
 | 3 | two subagents keep separate baselines | c | no `s1:a1`/`s1:a2` keys; tokens from the main record |
 | 3 | invalid agent_id or missing record → artifact and state unchanged | d | the main record's usage was written |
 | 3 | version 3 state without per-agent keys | e | passed before the change (regression guard, not a red test) |
+| 4 | tests/kit.test.mjs: canonical sentence in core.md, docs/usage.md, hook README | a | sentence absent in all three |
+| 4 | tests/hooks.test.mjs: artifact-header warning names `unknown` and runs-fill | b | old message "write `unknown` for what you cannot tell" |
+| 4 | tests/kit.test.mjs: template pin `model: <model id or unknown>` | c | templates held `<model id>` |
+| 4 | tests/kit.test.mjs: orchestrator line | d | line absent |
+| 4 | tests/kit.test.mjs: old wording absent from kit/ and docs/ (pattern first proven on the old text) | e | core.md still held it |
 
 | Task | Goal | Test or check | Result |
 |---|---|---|---|
@@ -66,6 +72,11 @@ usage:
 | 3 | c | tests/hooks.test.mjs (a1 and a2 records differ; a1 growth only) | pass |
 | 3 | d | tests/hooks.test.mjs (`../x` with a record at the target, `nope`, `a/b`) | pass |
 | 3 | e | tests/hooks.test.mjs (v3 state with `s1` only) | pass |
+| 4 | a | tests/kit.test.mjs | pass |
+| 4 | b | tests/hooks.test.mjs | pass |
+| 4 | c | tests/kit.test.mjs (all 7 templates) | pass |
+| 4 | d | tests/kit.test.mjs | pass |
+| 4 | e | tests/kit.test.mjs (every .md/.mjs/.json under kit/ and docs/) | pass |
 
 ## Technical debt
 
@@ -78,11 +89,14 @@ usage:
 - Task 2: the check skips the whole entry when the record has no model or the hook input has no effort (the tests require no partial fill in those cases).
 - Task 1: `lib/subagents.mjs` also exports `subagentMetas` (all valid metas, with `toolUseId` kept on `meta`) and `readMeta`; agent-skill-usage filters forks from it, so meta validation exists once (R-019).
 - Task 3: a payload with any `agent_id` (valid or not) is a subagent write; only a valid id with a regular record is charged, so an odd id never falls back to the main record (D6, D8).
+- Task 4: `kit/hooks/checks/session-context.mjs` and `kit/skills/light-model-routing/SKILL.md` §6 left unchanged: neither repeats the rule-12 sentence (session-context only reports the values; the skill only lists the header fields).
+- Task 4: in the hook README the canonical sentence sits in the `artifact-header` row; task 5 adds the `runs-fill` row.
 
 ## Verification (commands run and results)
 - Task 1 — test — `node --test tests/subagents.test.mjs tests/agent-skill-usage.test.mjs tests/model.test.mjs` — fa94feb — pass (73/73)
 - Task 1 — test — `npm test` (shared libs, R-015) — fa94feb — pass (395 tests, 394 pass, 0 fail, 1 skipped)
 - Task 2 — test — `node --test tests/runs-fill.test.mjs`, `node --test tests/hooks.test.mjs`, `npm test` (lib/runs.mjs shared, R-015) — 2bb8aff — pass (21/21, 80/80; 416 tests, 415 pass, 0 fail, 1 skipped)
-- Task 3 — test — `node --test tests/hooks.test.mjs`, `npm test` (R-015) — this commit — pass (84/84; 420 tests, 419 pass, 0 fail, 1 skipped)
+- Task 3 — test — `node --test tests/hooks.test.mjs`, `npm test` (R-015) — 1aa9839 — pass (84/84; 420 tests, 419 pass, 0 fail, 1 skipped)
+- Task 4 — test — `node --test tests/kit.test.mjs tests/hooks.test.mjs` — this commit — pass (130/130)
 
 ## Review rounds

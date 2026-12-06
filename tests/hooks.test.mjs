@@ -700,6 +700,13 @@ test('artifact-header: warns when a request artifact or kit document lacks the r
   }
 });
 
+test('artifact-header: the warning says to write unknown when not known and that Claude Code fills it', () => {
+  const d = project(); withSpec(d);
+  writeFile(d, 'specs/001-x/40-plan.md', '# Plan');
+  const text = JSON.parse(run(d, 'claude', 'post-tool', write('specs/001-x/40-plan.md')).out).hookSpecificOutput.additionalContext;
+  assert.match(text, /write `unknown` for a value you do not know; in Claude Code the `runs-fill` hook fills the model and thinking/);
+});
+
 test('artifact-header: quiet with a complete header, accepts unknown, ignores other files', () => {
   const d = project(); withSpec(d);
   writeFile(d, 'specs/001-x/40-plan.md', HEADER());
