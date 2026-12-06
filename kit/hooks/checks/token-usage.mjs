@@ -69,6 +69,18 @@ const timeOf = (u) => (u.timed ? formatDuration(u.timeMs) : 'unknown');
 
 const headerUsage = (text) => headerOf(text).split('\n').some((line) => /^usage:\s*$/.test(line));
 
+// The header lines of the `usage:` entry: from its line to the next unindented key or the end, without the
+// blank lines before that key. A list item at column 0 belongs to the entry; only a mapping key ends it.
+function usageSpan(lines) {
+  const start = lines.findIndex((line) => /^usage:\s*$/.test(line));
+  if (start === -1) return null;
+  const isKey = (line) => /^\S/.test(line) && !/^-\s/.test(line);
+  let end = start + 1;
+  while (end < lines.length && !isKey(lines[end])) end++;
+  while (end > start + 1 && !lines[end - 1].trim()) end--;
+  return { start, end };
+}
+
 // Replace the header's `usage:` entry, from its line to the next unindented key or the closing `---`,
 // and leave every other header line and the body exactly as they were. Blank lines before the next key
 // stay where they are, so only the entry itself changes.
@@ -76,13 +88,9 @@ const rewriteUsage = (text, block) => {
   const match = text.match(/^---\n([\s\S]*?)\n---/);
   if (!match) return null;
   const header = match[1].split('\n');
-  const start = header.findIndex((line) => /^usage:\s*$/.test(line));
-  if (start === -1) return null;
-  // A list item at column 0 belongs to the entry; only an unindented mapping key ends it.
-  const isKey = (line) => /^\S/.test(line) && !/^-\s/.test(line);
-  let end = start + 1;
-  while (end < header.length && !isKey(header[end])) end++;
-  while (end > start + 1 && !header[end - 1].trim()) end--;
+  const span = usageSpan(header);
+  if (!span) return null;
+  const { start, end } = span;
   const at = match.index + 4;
   return text.slice(0, at)
     + [...header.slice(0, start), ...block, ...header.slice(end)].join('\n')
@@ -180,12 +188,9 @@ const fieldOf = (block, key) => block.match(new RegExp(`^\\s*(?:-\\s+)?${key}:[ 
 // has no `usage:` entry. A single unnamed block (the step form) holds no round and yields no rows.
 function mapRows(text) {
   const lines = headerOf(text).split('\n');
-  const start = lines.findIndex((line) => /^usage:\s*$/.test(line));
-  if (start === -1) return null;
-  const isKey = (line) => /^\S/.test(line) && !/^-\s/.test(line);
-  let end = start + 1;
-  while (end < lines.length && !isKey(lines[end])) end++;
-  while (end > start + 1 && !lines[end - 1].trim()) end--;
+  const span = usageSpan(lines);
+  if (!span) return null;
+  const { start, end } = span;
   const blocks = [];
   for (const line of lines.slice(start + 1, end)) {
     if (/^\s*- /.test(line)) blocks.push([line]);
