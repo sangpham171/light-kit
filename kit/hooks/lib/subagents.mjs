@@ -43,6 +43,13 @@ export const subagentMetas = (ctx) => {
   return found;
 };
 
+// The hook fired inside a subagent: Claude Code sent an agent_id, valid or not. An invalid id still means a
+// subagent write, so callers skip it instead of falling back to the main session's record.
+export const inSubagent = (ctx) => ctx?.client === 'claude' && ctx?.payload?.agent_id !== undefined && ctx?.payload?.agent_id !== null;
+
+// A runs entry's agent is the subagent's type, or the part after its last ':' for a namespaced plugin agent.
+export const sameAgent = (agentType, agent) => typeof agentType === 'string' && Boolean(agent) && (agentType === agent || agentType.split(':').pop() === agent);
+
 // The agent types that ran as subagents in this session.
 export const subagentAgents = (ctx) => [...new Set(subagentMetas(ctx).map((m) => m.agentType))];
 
