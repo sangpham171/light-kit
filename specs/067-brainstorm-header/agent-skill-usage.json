@@ -3,9 +3,10 @@
   "requests": {
     "067-brainstorm-header": {
       "first": "2026-12-06T08:21:42.706Z",
-      "last": "2026-12-06T08:21:42.706Z",
+      "last": "2026-12-06T08:24:51.632Z",
       "agents": {
-        "light-orchestrator": 1
+        "light-orchestrator": 2,
+        "light-tech-lead": 1
       },
       "skills": {}
     }

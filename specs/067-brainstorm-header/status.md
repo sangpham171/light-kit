@@ -7,7 +7,7 @@ base_commit: b02ca7e7ca31f65ad7da82d4fba2e8892589af03
 work_branch: feat/067-brainstorm-header
 review_turns: 1
 review_round: 0
-step: understand
+step: implement
 state: in-progress
 version_bump: minor
 ---
