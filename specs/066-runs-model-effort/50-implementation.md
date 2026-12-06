@@ -18,14 +18,15 @@ runs:
     level: hard
 usage:
   tokens: 20 input · 753,717 cache read · 85,206 cache write · 3,252 output · 842,195 total
-  time: 7m 43s
+  time: 9m 25s
 ---
 
 # Implementation log
 
 ## Progress
 - Task 1 — fa94feb — refactor(hooks): share the subagent record locator and hook identity fields
-- Task 2 — this commit — feat(hooks): fill model and thinking of the writing run from the Claude session record
+- Task 2 — 2bb8aff — feat(hooks): fill model and thinking of the writing run from the Claude session record
+- Task 3 — this commit — fix(hooks): charge a subagent's artifact write with its own usage record
 
 ## Test-first cycles
 | Task | Test | Goal | Failure reason |
@@ -42,6 +43,10 @@ usage:
 | 2 | mode off (f) | f | control fill does not happen |
 | 2 | runs before artifact-header (g) | g | empty entry not filled |
 | 2 | setRunFields unit | a | setRunFields is not exported from lib/runs.mjs |
+| 3 | tests/hooks.test.mjs: subagent write charged with its own record, main baseline untouched | a, b | header got the main record's delta (0), not 7/3 |
+| 3 | two subagents keep separate baselines | c | no `s1:a1`/`s1:a2` keys; tokens from the main record |
+| 3 | invalid agent_id or missing record → artifact and state unchanged | d | the main record's usage was written |
+| 3 | version 3 state without per-agent keys | e | passed before the change (regression guard, not a red test) |
 
 | Task | Goal | Test or check | Result |
 |---|---|---|---|
@@ -57,6 +62,10 @@ usage:
 | 2 | e | tests/runs-fill.test.mjs (14 negative cases, each after a positive control) | pass |
 | 2 | f | tests/runs-fill.test.mjs (mode off) | pass |
 | 2 | g | tests/runs-fill.test.mjs (empty entry filled, no header warning; warning without record) | pass |
+| 3 | a, b | tests/hooks.test.mjs (main 100/20 vs subagent 7/3; next main write charged 50/10 only) | pass |
+| 3 | c | tests/hooks.test.mjs (a1 and a2 records differ; a1 growth only) | pass |
+| 3 | d | tests/hooks.test.mjs (`../x` with a record at the target, `nope`, `a/b`) | pass |
+| 3 | e | tests/hooks.test.mjs (v3 state with `s1` only) | pass |
 
 ## Technical debt
 
@@ -68,10 +77,12 @@ usage:
 - Task 2: the artifact path patterns moved to `lib/runs.mjs` (`RUNS_ARTIFACT`), used by artifact-header and runs-fill (R-019).
 - Task 2: the check skips the whole entry when the record has no model or the hook input has no effort (the tests require no partial fill in those cases).
 - Task 1: `lib/subagents.mjs` also exports `subagentMetas` (all valid metas, with `toolUseId` kept on `meta`) and `readMeta`; agent-skill-usage filters forks from it, so meta validation exists once (R-019).
+- Task 3: a payload with any `agent_id` (valid or not) is a subagent write; only a valid id with a regular record is charged, so an odd id never falls back to the main record (D6, D8).
 
 ## Verification (commands run and results)
 - Task 1 — test — `node --test tests/subagents.test.mjs tests/agent-skill-usage.test.mjs tests/model.test.mjs` — fa94feb — pass (73/73)
 - Task 1 — test — `npm test` (shared libs, R-015) — fa94feb — pass (395 tests, 394 pass, 0 fail, 1 skipped)
-- Task 2 — test — `node --test tests/runs-fill.test.mjs`, `node --test tests/hooks.test.mjs`, `npm test` (lib/runs.mjs shared, R-015) — this commit — pass (21/21, 80/80; 416 tests, 415 pass, 0 fail, 1 skipped)
+- Task 2 — test — `node --test tests/runs-fill.test.mjs`, `node --test tests/hooks.test.mjs`, `npm test` (lib/runs.mjs shared, R-015) — 2bb8aff — pass (21/21, 80/80; 416 tests, 415 pass, 0 fail, 1 skipped)
+- Task 3 — test — `node --test tests/hooks.test.mjs`, `npm test` (R-015) — this commit — pass (84/84; 420 tests, 419 pass, 0 fail, 1 skipped)
 
 ## Review rounds
