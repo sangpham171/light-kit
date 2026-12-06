@@ -27,17 +27,21 @@ export function setRunFields(text, index, fields) {
   if (!match) return src;
   const nl = match[1];
   const lines = match[2].split(nl);
-  let entry = -1;
+  // The list's blocks as line ranges; like runsOf, only a block with an `agent:` line is an entry.
+  const blocks = [];
   let inRuns = false;
-  let started = false;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (/^runs:/.test(line)) { inRuns = true; continue; }
     if (!inRuns) continue;
     if (/^\S/.test(line) && !/^-\s/.test(line)) break; // next top-level key (usage:, …) ends the list
-    if (/^\s*- /.test(line)) { entry++; started = true; }
-    if (!started || entry !== index) continue;
-    const m = line.match(/^(\s*(?:-\s+)?)(model|thinking):.*$/);
+    if (/^\s*- /.test(line)) blocks.push({ from: i, to: i });
+    else if (blocks.length) blocks[blocks.length - 1].to = i;
+  }
+  const entries = blocks.filter((b) => lines.slice(b.from, b.to + 1).some((l) => /\bagent:/.test(l)));
+  const block = entries[index];
+  for (let i = block ? block.from : 0; block && i <= block.to; i++) {
+    const m = lines[i].match(/^(\s*(?:-\s+)?)(model|thinking):.*$/);
     if (m && typeof fields[m[2]] === 'string' && fields[m[2]]) lines[i] = `${m[1]}${m[2]}: ${fields[m[2]]}`;
   }
   const at = match.index + 3 + nl.length;
