@@ -13,6 +13,7 @@ export const DEFAULT_MODES = {
   'clean-commit-message': 'block',
   'audit-reminder': 'warn',
   'artifact-header': 'warn',
+  'runs-fill': 'warn',
   'token-usage': 'warn',
   'require-spec': 'warn',
   'capture-discussion': 'warn',

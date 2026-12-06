@@ -1,9 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { headerOf, runsOf } from '../lib/runs.mjs';
+import { RUNS_ARTIFACT as ARTIFACT, headerOf, runsOf } from '../lib/runs.mjs';
 
 // Documents the kit's agents write must start with a `step:` line and a `runs:` header (see the templates).
-const ARTIFACT = [/(^|\/)specs\/[^/]+\/\d\d-[^/]+\.md$/, /(^|\/)\.light-kit\/(codebase-map|assessment|standardization-backlog)\.md$/, /(^|\/)\.light-kit\/audits\/[^/]+\.md$/];
 const REQUEST_ARTIFACT = /(^|\/)specs\/[^/]+\/\d\d-[^/]+\.md$/;
 const workflowDirs = (ctx) => [join(ctx.root, '.light-kit', 'workflows'), join(ctx.kitHome, '.light-kit', 'workflows')];
 

@@ -42,7 +42,10 @@ function post(dir, payload, { client = 'claude', file = REL, content } = {}) {
   const r = spawnSync('node', [join(dir, '.light-kit/hooks/run.mjs'), '--client', client, '--event', 'post-tool'], {
     cwd: dir, input: JSON.stringify({ cwd: dir, tool_name: 'Write', tool_input: { file_path: file }, session_id: 's1', ...payload }), encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: '' },
   });
-  return { code: r.status, text: (r.stdout || '') + (r.stderr || ''), file: readFileSync(abs, 'utf8') };
+  // Claude's post-tool output is JSON: the message is read from its decoded additionalContext as well as raw.
+  let context = '';
+  try { context = JSON.parse(r.stdout).hookSpecificOutput?.additionalContext ?? ''; } catch { /* not JSON: raw text only */ }
+  return { code: r.status, text: (r.stdout || '') + (r.stderr || '') + context, file: readFileSync(abs, 'utf8') };
 }
 const subCall = (transcript, extra = {}) => ({ transcript_path: transcript, agent_id: 'a1', agent_type: 'light-developer', effort: { level: 'high' }, ...extra });
 

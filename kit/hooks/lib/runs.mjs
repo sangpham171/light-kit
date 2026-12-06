@@ -7,9 +7,39 @@ export const headerOf = (text) => String(text ?? '').match(/^---\r?\n([\s\S]*?)\
 
 // A field may share the `- ` line with the agent or sit on an indented line below it.
 const value = (block, key) => {
-  const raw = block.match(new RegExp(`(?:^|\\n)\\s*(?:-\\s+)?${key}:\\s*(.*)`))?.[1] ?? '';
+  // Horizontal space only: an empty value must not read the next line as its own.
+  const raw = block.match(new RegExp(`(?:^|\\n)[ \\t]*(?:-[ \\t]+)?${key}:[ \\t]*(.*)`))?.[1] ?? '';
   return raw.trim().replace(/^"(.*)"$/, '$1');
 };
+
+// Document types whose header carries a `runs:` list (see the templates).
+export const RUNS_ARTIFACT = [/(^|\/)specs\/[^/]+\/\d\d-[^/]+\.md$/, /(^|\/)\.light-kit\/(codebase-map|assessment|standardization-backlog)\.md$/, /(^|\/)\.light-kit\/audits\/[^/]+\.md$/];
+
+// Rewrite the `model:`/`thinking:` lines of the run entry at `index` (as numbered by runsOf), inline on
+// the `- ` line or indented below it. Only those lines of the header change; anything else, the body
+// included, stays byte-identical. No such entry or no header: the text is returned unchanged.
+export function setRunFields(text, index, fields) {
+  const src = String(text ?? '');
+  const match = src.match(/^---(\r?\n)([\s\S]*?)\r?\n---/);
+  if (!match) return src;
+  const nl = match[1];
+  const lines = match[2].split(nl);
+  let entry = -1;
+  let inRuns = false;
+  let started = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (/^runs:/.test(line)) { inRuns = true; continue; }
+    if (!inRuns) continue;
+    if (/^\S/.test(line) && !/^-\s/.test(line)) break; // next top-level key (usage:, …) ends the list
+    if (/^\s*- /.test(line)) { entry++; started = true; }
+    if (!started || entry !== index) continue;
+    const m = line.match(/^(\s*(?:-\s+)?)(model|thinking):.*$/);
+    if (m && typeof fields[m[2]] === 'string' && fields[m[2]]) lines[i] = `${m[1]}${m[2]}: ${fields[m[2]]}`;
+  }
+  const at = match.index + 3 + nl.length;
+  return src.slice(0, at) + lines.join(nl) + src.slice(at + match[2].length);
+}
 
 export function runsOf(text) {
   const header = headerOf(text);
