@@ -1,20 +1,21 @@
 ---
 step: plan
 runs:
-  - agent: light-tech-lead
+  - agent: light-orchestrator
+    part: plan (tech-lead step done by the orchestrator; recorded in 50-implementation)
     model: claude-opus-5-5
     thinking: medium
     level: medium
 usage:
-  tokens: 0 input · 0 cache read · 0 cache write · 0 output · 0 total
-  time: 0s
+  tokens: 32 input · 821,901 cache read · 87,153 cache write · 7,552 output · 916,638 total
+  time: 1m 42s
 ---
 
 # Plan
 
 TDD on: each task writes its failing test first (`tests/hooks.test.mjs`, `tests/runs-fill.test.mjs`, `tests/kit.test.mjs`), then the code. Focused test file per task, `npm test` before each commit (R-015).
 
-- [ ] T1 Template + pattern (AC1, AC2, AC3) — level: easy
+- [x] T1 Template + pattern (AC1, AC2, AC3) — level: easy
   - `kit/templates/brainstorm.md`: front-matter header (step: brainstorm; runs entry `agent: light-brainstormer`, `part: round 1`, placeholders as in `10-understanding.md` template; `usage:` list with `- step: round-1` and `- step: total` rows using the conclusion row placeholders). Add `Request: <specs/NNN-slug or none>` line after `Depth:` in the round. Keep the `## Round 1 — <YYYY-MM-DD>\nCode at: <commit>\nDepth: <quick|full>` sequence.
   - `kit/hooks/lib/runs.mjs` RUNS_ARTIFACT += `/(^|\/)brainstorms\/\d{4}-\d\d-\d\d-[^/]+\.md$/`.
   - Check: artifact-header warns on a dated map without header, silent with complete header, silent on `brainstorms/notes.md`; runs-fill fills the last entry of a map written in the main session.

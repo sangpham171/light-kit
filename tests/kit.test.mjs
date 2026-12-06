@@ -678,6 +678,17 @@ test('upgrade removes obsolete generated files but never your own', () => {
   assert.equal(install(dir, ['claude']).removed.length, 0); // idempotent
 });
 
+test('brainstorm template: a signed header with one runs entry and one usage row per round, plus total', () => {
+  const dir = tmp();
+  install(dir, ['claude']);
+  const text = readFileSync(join(dir, '.light-kit/templates/brainstorm.md'), 'utf8');
+  const placeholder = '<input> input · <cache read> cache read · <cache write> cache write · <output> output · <total> total';
+  assert.ok(text.startsWith('---\nstep: brainstorm\nruns:\n  - agent: light-brainstormer\n    part: round 1\n    model: <model id or unknown>\n    thinking: <reasoning setting or unknown>\n    level: <easy|medium|hard|unknown>\n'
+    + `usage:\n  - step: round-1\n    tokens: ${placeholder}\n    time: <time spent or unknown>\n  - step: total\n    tokens: ${placeholder}\n    time: <time spent or unknown>\n---\n`), text.slice(0, 600));
+  // Each round names the request it was run for, right after its depth; the pinned round lines stay as they were.
+  assert.match(text, /## Round 1 — <YYYY-MM-DD>\nCode at: <commit>\nDepth: <quick\|full>\nRequest: <specs\/NNN-slug or none>\n/);
+});
+
 test('artifact headers: every artifact template starts with the runs header and the rule is global', () => {
   const dir = tmp();
   install(dir, ['claude']);

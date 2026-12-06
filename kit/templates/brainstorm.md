@@ -1,3 +1,20 @@
+---
+step: brainstorm
+runs:
+  - agent: light-brainstormer
+    part: round 1
+    model: <model id or unknown>
+    thinking: <reasoning setting or unknown>
+    level: <easy|medium|hard|unknown>
+usage:
+  - step: round-1
+    tokens: <input> input · <cache read> cache read · <cache write> cache write · <output> output · <total> total
+    time: <time spent or unknown>
+  - step: total
+    tokens: <input> input · <cache read> cache read · <cache write> cache write · <output> output · <total> total
+    time: <time spent or unknown>
+---
+
 # Brainstorm — <idea>
 
 Date: <YYYY-MM-DD>
@@ -10,6 +27,7 @@ Request: <specs/NNN-slug, when one exists; otherwise omit this line>
 ## Round 1 — <YYYY-MM-DD>
 Code at: <commit>
 Depth: <quick|full>
+Request: <specs/NNN-slug or none>
 <!-- Each round records `Code at: <commit>`: the full hash of `HEAD` when the round is written, or `none` outside a git repository. -->
 ### Framing
 - Job:

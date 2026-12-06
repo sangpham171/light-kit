@@ -736,6 +736,19 @@ test('artifact-header: quiet with a complete header, accepts unknown, ignores ot
   assert.equal(run(d, 'claude', 'post-tool', write('.light-kit/project-profile.md')).out, ''); // the user's own file
 });
 
+test('artifact-header: a dated brainstorm map needs the header; other files in brainstorms/ are ignored', () => {
+  const d = project(); withSpec(d);
+  const map = 'brainstorms/2026-12-06-some-idea.md';
+  writeFile(d, map, '# Brainstorm — idea\n\n## Round 1 — 2026-12-06\n');
+  assert.match(JSON.parse(run(d, 'claude', 'post-tool', write(map)).out).hookSpecificOutput.additionalContext, /brainstorms\/2026-12-06-some-idea\.md must start with a `step:` line/);
+  writeFile(d, map, '---\nstep: brainstorm\nruns:\n  - agent: light-brainstormer\n    part: round 1\n    model: m\n    thinking: t\n    level: medium\nusage:\n  - step: round-1\n    tokens: unknown\n    time: unknown\n---\n# Brainstorm — idea\n');
+  assert.equal(run(d, 'claude', 'post-tool', write(map)).out, '');
+  for (const f of ['brainstorms/notes.md', 'brainstorms/old/2026-12-06-x.md']) {
+    writeFile(d, f, '# no header');
+    assert.equal(run(d, 'claude', 'post-tool', write(f)).out, '', f);
+  }
+});
+
 test('artifact-header: each required field matters, several runs are fine, mode can be off', () => {
   const d = project(); withSpec(d);
   const header = (fields, step = 'step: plan\n') => `---\n${step}runs:\n  - ${fields.join('\n    ')}\n---\n# x`;
