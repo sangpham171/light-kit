@@ -103,12 +103,25 @@
     "repl_733cbc8b-730b-47d1-9059-2863e8e9b2c8",
     "repl_cc101a74-99c4-47ea-b903-59f32754111d#light-review-cycle",
     "repl_7958a752-3069-46fb-b22b-e25fd2c5dac7",
-    "repl_9b2335cc-ebc3-4716-9b6c-edb48fb1aec7"
+    "repl_9b2335cc-ebc3-4716-9b6c-edb48fb1aec7",
+    "repl_d9a908f8-5fb5-44be-836d-5daa079a5caa",
+    "repl_c9f411a5-3ca3-42fd-a07d-30c04ba0410a",
+    "repl_997109c8-585a-44e1-9c69-f431f5eaed80",
+    "repl_c1f401a8-b9bc-43e0-8e0d-487c242a2caa#light-commit",
+    "repl_a7f4295a-951b-4934-a4cc-0bc2913d776c",
+    "repl_4859f8aa-9f54-4e8e-b781-80bf3235e0f4",
+    "repl_229837a0-3e25-4086-9a5a-0ed39cea8e4a#light-tech-debt",
+    "repl_24ddff7f-bedd-4961-ae7b-db38f8b433ff",
+    "repl_c01e400c-ece3-4c4c-9250-5c32afb9d02c",
+    "repl_00931d81-9372-4033-b17a-85e7dfeffe98",
+    "repl_b4d571df-417b-4826-b599-34f1cd0ab33d"
   ],
+  "forks": [],
+  "forksSince": "2026-12-05T21:33:56.402Z",
   "requests": {
     "(no request)": {
       "first": "2026-11-22T14:56:26.370Z",
-      "last": "2026-12-05T21:02:24.859Z",
+      "last": "2026-12-05T21:49:16.359Z",
       "agents": {
         "light-reviewer": 2,
         "light-tester": 4,
@@ -116,11 +129,11 @@
       },
       "skills": {
         "light-hooks-config": 1,
-        "light-request": 6,
+        "light-request": 7,
         "light-triage": 2,
         "light-request-branch": 2,
         "light-rules": 1,
-        "light-brainstorm": 7,
+        "light-brainstorm": 8,
         "light-model-routing": 2,
         "light-conversation-capture": 1,
         "light-commit": 3,
@@ -533,6 +546,22 @@
       "skills": {
         "light-tdd": 1,
         "light-review-cycle": 1
+      }
+    },
+    "066-runs-model-effort": {
+      "first": "2026-12-05T21:50:01.713Z",
+      "last": "2026-12-06T01:53:59.363Z",
+      "agents": {
+        "light-orchestrator": 2,
+        "light-tech-lead": 2,
+        "light-developer": 3,
+        "light-tester": 3,
+        "light-reviewer": 1,
+        "light-tech-writer": 1
+      },
+      "skills": {
+        "light-commit": 1,
+        "light-tech-debt": 1
       }
     }
   }
