@@ -2,12 +2,13 @@
 step: implement
 runs:
   - agent: light-developer
+    part: tasks T1–T5, technical-debt pass and review round 1 fixes
     model: claude-opus-5-5
     thinking: medium
     level: hard
 usage:
-  tokens: 6 input · 447,128 cache read · 4,944 cache write · 4,628 output · 456,706 total
-  time: 1m 40s
+  tokens: 50 input · 3,183,626 cache read · 80,983 cache write · 28,694 output · 3,293,353 total
+  time: 12m 5s
 ---
 
 # Implementation log
@@ -43,7 +44,7 @@ usage:
 
 ## Technical debt
 - TD-1 kit/hooks/checks/token-usage.mjs — `mapRows` copied the end-of-entry scan of `rewriteUsage` — written in T2 — status: resolved (3785c70, shared `usageSpan`)
-- TD-2 kit/hooks/checks/token-usage.mjs — the round is the body's last `## Round N` heading, not proven to be the one the write touched (R-024): an edit to an earlier round is charged to the latest — accepted in 10-understanding Assumptions — status: deferred (needs the edit's offsets as runs-fill uses; follow-up only if maps get edited across rounds)
+- TD-2 kit/hooks/checks/token-usage.mjs — the round is the body's last `## Round N` heading, not proven to be the one the write touched (R-024): an edit to an earlier round was charged to the latest — status: resolved (01067b1, review F-1.1: a map write is charged only when it landed in the last round's section; shared `wroteRange` in lib/runs.mjs, also used by runs-fill)
 - TD-3 kit/hooks/usage-report.mjs — keeps its own `TOKENS` regex although `parseUsage` now exists in lib/usage.mjs — status: noticed (pre-existing; the report also reads rows without the total figure)
 - Earlier debt (R-001): 066 TD-3 (a whole-file Write fills the last `unknown` entry) now also applies to maps — still open; 066 TD-4 (transcript read twice per write) applies to map writes too — still open; 066 TD-5 (state rows never pruned) — still open, maps add a small `brainstorms` object.
 
@@ -58,6 +59,7 @@ usage:
 - The usage-report Brainstorms section carries one line saying request rounds are already in the totals.
 
 ## Verification (commands run and results)
+- Review round 1 — command — `npm test` — 4dbd1c8 — pass (453 tests: 452 pass, 0 fail, 1 skipped)
 - AC1 — test — tests/kit.test.mjs (template + sentences) — e87c94f — pass
 - AC2 — test — tests/hooks.test.mjs artifact-header map test — ffacfea — pass
 - AC3 — test — tests/runs-fill.test.mjs map test — ffacfea — pass
@@ -67,3 +69,39 @@ usage:
 - AC7 — command — `npm test` — 3785c70 — pass (450 tests: 449 pass, 0 fail, 1 skipped)
 
 ## Review rounds
+
+## Review round 1 fixes
+| Finding | Severity | Status | Commit | Test |
+|---|---|---|---|---|
+| F-1.1 | should-fix | fixed (closes TD-2) | 01067b1 | tests/hooks.test.mjs `a map edit is charged only when its new text lands in the last round…` (preamble, earlier round, ambiguous text → nothing; last round → round-2 + request) and `an untouched map write leaves its delta to the next artifact`; red before the fix |
+| F-1.2 | should-fix | fixed | d3a7ad2 | tests/usage-report.test.mjs Brainstorms test: a round for 001-a joins its totals (10,338) when the conclusion has no brainstorm row, and is not added again once it has one; README and docs reworded to match |
+| F-1.3 | nit | fixed | 2380304 | tests/hooks.test.mjs `a malformed requests record never throws on a map write` (`requests`: 5, `brainstorm`: 5, `steps`: 7, `__proto__` key); red before the fix |
+| F-1.4 | nit | documented | 4dbd1c8 | — (kit/hooks/README.md and docs/usage.md: recovered figures go to the map row only; In a request counts the whole row) |
+| F-1.5 | nit | fixed | d3a7ad2 | usage-report reads round rows with `parseUsage`; same Brainstorms test |
+| Tester defect (low) | — | known limitation, no fix | 4dbd1c8 | — after a state reset the first write (map round or artifact) absorbs the session's earlier use; documented |
+
+## Verification (tester)
+
+runs:
+  - agent: light-tester
+    part: independent verification of AC1-AC7 and edge cases
+    model: claude-sonnet-5-5
+    thinking: unknown
+    level: unknown
+
+Commit: HEAD (ab61685). Driver: scratchpad script installing the kit into a temp project and calling `.light-kit/hooks/run.mjs` with a fake transcript.
+
+| AC | Evidence | Result |
+|---|---|---|
+| AC1 | npm test (kit.test template + pinned sentences) | pass |
+| AC2 | dated map without header warns; `brainstorms/notes.md` silent | pass |
+| AC3 | runs-fill map test in npm test | pass |
+| AC4 | round 1 fills round-1 + total; round 2 keeps round-1 row, adds round-2; state reset keeps earlier rows | pass |
+| AC5 | round with `Request: specs/001-x` adds `request: 001-x` and a `brainstorm` row in the conclusion; standalone, missing-folder rounds add nothing | pass |
+| AC6 | usage-report prints `## Brainstorms`; totals count the request round once | pass |
+| AC7 | `npm test`: 450 tests, 449 pass, 0 fail, 1 skipped | pass |
+
+Edge cases: map without a Round heading counts into round-1, no crash. Missing request folder: map only. `__proto__` slug and `__proto__` keys in state: no crash, no pollution. CRLF map: header not parsed, a message is printed, file untouched (safe fallback, no CRLF support).
+
+Findings:
+- low: after a state reset, the current round's row is seeded from its header row plus the whole session total since zero, so round 2 became 207 input (header 50 + the full session 157, which includes round 1's use). Repro: write round 1, round 2 (Request specs/001-x), delete .light-kit/usage.json, append transcript, write the map again. Same limitation as artifacts after a reset (066 TD-4/TD-5 area); not fixed.
