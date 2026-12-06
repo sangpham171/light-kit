@@ -162,6 +162,31 @@ const BS_PASS = "The orchestrator passes the brainstormer the depth, the ambigui
 const BS_QUICK = "A quick brainstorm keeps the framing, 3–5 self-questions (never more than the `Questions` maximum), only the directions the scores point to (ambiguity → Actors, Journey and lifecycle; novelty → Alternatives, Precedent; impact → Second-order effects, Scale and cost), the cases the user did not mention, and options only when more than one is plausible; a full brainstorm runs the whole method.";
 const BS_STAMP = "Each round records `Code at: <commit>`: the full hash of `HEAD` when the round is written, or `none` outside a git repository.";
 
+// Canonical brainstorm-header sentences (R-012), request 067.
+const MAP_HEADER = "A brainstorm map in `brainstorms/` carries the same header: its `runs:` list has one entry per round (`part: round N`) and its `usage:` list one `- step: round-N` row per round plus a `total` row; each round records `Request: specs/<NNN-slug>` or `Request: none`, and a round run for a request also counts in that request's `brainstorm` step.";
+const MAP_APPEND = "Appending a round adds its `runs:` entry and its `round-N` row and keeps the earlier ones as written; a map written before maps had a header gets one when its next round is written, with `unknown` model and thinking for the earlier rounds.";
+
+test('brainstorm maps carry the signed header: the same sentences in the rule, the skill, the agent, the hooks README and the docs', () => {
+  const dir = tmp();
+  install(dir, ['claude']);
+  const read = (p) => (/^(docs|kit)\//.test(p) ? readFileSync(new URL(`../${p}`, import.meta.url), 'utf8') : readFileSync(join(dir, p), 'utf8'));
+  const skill = '.claude/skills/light-brainstorm/SKILL.md';
+  const agent = '.claude/agents/light-brainstormer.md';
+  const carriers = [
+    [MAP_HEADER, ['CLAUDE.md', skill, agent, 'kit/hooks/README.md', 'docs/usage.md']],
+    [MAP_APPEND, [skill, agent, 'docs/usage.md']],
+  ];
+  const missing = carriers.flatMap(([sentence, paths]) => paths.filter((p) => !read(p).includes(sentence)).map((p) => `${p}: ${sentence.slice(0, 40)}`));
+  assert.deepEqual(missing, []);
+  // Rule 12 names maps among the documents it covers; the hooks README rows and the docs list them too.
+  assert.match(read('CLAUDE.md'), /audit reports and brainstorm maps in `brainstorms\/`, starts with a header/);
+  const hooks = read('kit/hooks/README.md');
+  for (const id of ['runs-fill', 'artifact-header', 'token-usage']) assert.match(hooks.split('\n').find((l) => l.startsWith(`| \`${id}\``)) ?? '', /brainstorm maps?/, id);
+  assert.match(hooks, /usage-report[\s\S]*a Brainstorms section/);
+  assert.match(read('docs/usage.md'), /plus the codebase map, assessment, backlog, audit reports and dated brainstorm maps/);
+  assert.match(read('docs/usage.md'), /a Brainstorms section/);
+});
+
 test('brainstorm reuse and depth sentences are written verbatim in every file that carries them', () => {
   const dir = mkdtempSync(join(tmpdir(), 'lk-bs-'));
   install(dir, ['claude']);

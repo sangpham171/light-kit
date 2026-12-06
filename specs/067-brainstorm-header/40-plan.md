@@ -7,8 +7,8 @@ runs:
     thinking: medium
     level: medium
 usage:
-  tokens: 68 input · 2,737,223 cache read · 134,723 cache write · 35,185 output · 2,907,199 total
-  time: 8m 21s
+  tokens: 80 input · 3,559,605 cache read · 152,161 cache write · 41,721 output · 3,753,567 total
+  time: 10m 20s
 ---
 
 # Plan
@@ -31,7 +31,7 @@ TDD on: each task writes its failing test first (`tests/hooks.test.mjs`, `tests/
 - [x] T4 usage-report (AC6) — level: medium
   - Read `brainstorms/*.md` dated maps: rows `round-*`. Section `## Brainstorms`: Map | Rounds | Tokens | Weighted | In a request (tokens of rows with `request:`). Totals section unchanged (requests only), so nothing is counted twice. No `brainstorms/` → no section.
   - Check: test in the existing usage-report tests.
-- [ ] T5 Instructions and docs (AC1, R-012) — level: easy
+- [x] T5 Instructions and docs (AC1, R-012) — level: easy
   - Rule 12 in `kit/instructions/core.md`: add "brainstorm maps in `brainstorms/`" to the list, and that a map's `runs:` has one entry per round and its `usage:` one row per round plus `total`. Same scope in every copy the tests pin.
   - `kit/hooks/README.md` rows/paragraphs of artifact-header, runs-fill, token-usage, usage-report; `docs/safety-hooks.md`, `docs/usage.md` where they list header files.
   - `light-brainstorm` SKILL §4 and `light-brainstormer` agent step 3: write the header; appending a round adds a `runs:` entry and a `round-N` row; an old map without header gets it with `unknown` entries for earlier rounds; record `Request:` per round.
