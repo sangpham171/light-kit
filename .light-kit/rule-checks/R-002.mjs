@@ -1,0 +1,2 @@
+// R-002: Sanitize every nested row when reading a best-effort state file, not only the top-level shape; a malformed value must be dropped or restart the file empty, never throw.
+export const manual = 'Which reader is best-effort and which nested shapes it must tolerate is a judgment no generic file scan can make; this repository pins each state reader with malformed-state fixtures (tests/hooks.test.mjs token-usage, tests/agent-skill-usage.test.mjs), and reviewers check new readers by hand.';
