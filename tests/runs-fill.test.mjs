@@ -174,7 +174,7 @@ for (const [name, act] of NEGATIVE) {
     assert.equal(r.code, 0);
     assert.doesNotMatch(r.text, /runs-fill|Error|at .*\.mjs/);
     const file = name === 'a file that is not an artifact' ? readFileSync(join(c.dir, 'docs/notes.md'), 'utf8') : readFileSync(join(c.dir, REL), 'utf8');
-    assert.equal(file, name === 'a file that is not an artifact' ? before : before);
+    assert.equal(file, before);
   });
 }
 
