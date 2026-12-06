@@ -273,6 +273,38 @@
       "cacheWrite": 167059,
       "calls": 114,
       "timeMs": 3148566
+    },
+    "8bf0f3af-7273-4245-bf65-b1050b12ab06": {
+      "input": 26,
+      "output": 15333,
+      "cacheRead": 830448,
+      "cacheWrite": 91852,
+      "calls": 55,
+      "timeMs": 1082590
+    },
+    "8bf0f3af-7273-4245-bf65-b1050b12ab06:add68465b77442154": {
+      "input": 12,
+      "output": 10556,
+      "cacheRead": 159263,
+      "cacheWrite": 45753,
+      "calls": 29,
+      "timeMs": 103899
+    },
+    "8bf0f3af-7273-4245-bf65-b1050b12ab06:aee6a242c602956ea": {
+      "input": 114,
+      "output": 62465,
+      "cacheRead": 6469807,
+      "cacheWrite": 186462,
+      "calls": 232,
+      "timeMs": 1256410
+    },
+    "8bf0f3af-7273-4245-bf65-b1050b12ab06:abe2265c87b9a3220": {
+      "input": 14,
+      "output": 7185,
+      "cacheRead": 175406,
+      "cacheWrite": 42222,
+      "calls": 16,
+      "timeMs": 80368
     }
   },
   "requests": {
@@ -2448,6 +2480,46 @@
           "cacheWrite": 4993,
           "calls": 12,
           "timeMs": 40596,
+          "timed": true
+        }
+      }
+    },
+    "067-brainstorm-header": {
+      "steps": {
+        "00-request": {
+          "input": 24,
+          "output": 16630,
+          "cacheRead": 394480,
+          "cacheWrite": 108118,
+          "calls": 59,
+          "timeMs": 989122,
+          "timed": true
+        },
+        "10-understanding": {
+          "input": 12,
+          "output": 8494,
+          "cacheRead": 497213,
+          "cacheWrite": 25027,
+          "calls": 19,
+          "timeMs": 188906,
+          "timed": true
+        },
+        "40-plan": {
+          "input": 80,
+          "output": 41721,
+          "cacheRead": 3559605,
+          "cacheWrite": 152161,
+          "calls": 158,
+          "timeMs": 620065,
+          "timed": true
+        },
+        "50-implementation": {
+          "input": 50,
+          "output": 28694,
+          "cacheRead": 3183626,
+          "cacheWrite": 80983,
+          "calls": 96,
+          "timeMs": 725174,
           "timed": true
         }
       }
