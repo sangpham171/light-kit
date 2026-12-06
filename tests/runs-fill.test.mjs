@@ -258,7 +258,8 @@ test('brainstorm map written in the main session: the last round\'s entry is fil
   const map = (last) => '---\nstep: brainstorm\nruns:\n  - agent: light-brainstormer\n    part: round 1\n    model: claude-old\n    thinking: low\n    level: medium\n'
     + '  - agent: light-brainstormer\n    part: round 2\n' + last + '    level: medium\nusage:\n  - step: round-1\n    tokens: unknown\n    time: unknown\n---\n\n# Brainstorm — x\n';
   const r = post(dir, { transcript_path: transcript, effort: { level: 'medium' } }, { file: 'brainstorms/2026-12-06-x.md', content: map('    model: unknown\n    thinking: unknown\n') });
-  assert.equal(r.file, map(`    model: ${MAIN}\n    thinking: medium\n`));
+  const runsPart = (text) => text.split('usage:')[0]; // token-usage fills the usage rows in the same run
+  assert.equal(runsPart(r.file), runsPart(map(`    model: ${MAIN}\n    thinking: medium\n`)));
   // Not a dated map: never touched.
   const other = post(dir, { transcript_path: transcript, effort: { level: 'medium' } }, { file: 'brainstorms/notes.md', content: map('    model: unknown\n    thinking: unknown\n') });
   assert.equal(other.file, map('    model: unknown\n    thinking: unknown\n'));

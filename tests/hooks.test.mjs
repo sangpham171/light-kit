@@ -1380,3 +1380,109 @@ test('token-usage: a write failure falls back to the message', () => {
   assert.equal(readFileSync(p, 'utf8'), usageArtifact()); // the artifact keeps the agent's text
   assert.equal(JSON.parse(readFileSync(join(d, '.light-kit/usage.json'), 'utf8')).requests['001-x'].steps['50-implementation'].input, 10); // state was saved first
 });
+
+// ---------- token-usage on brainstorm maps ----------
+const MAP = 'brainstorms/2026-12-06-idea.md';
+const mapRun = (n) => `  - agent: light-brainstormer\n    part: round ${n}\n    model: m\n    thinking: high\n    level: medium\n`;
+const mapRow = (n, tokens = 'unknown', time = 'unknown') => `  - step: round-${n}\n    tokens: ${tokens}\n    time: ${time}\n`;
+const mapText = (rounds, rows, body = '') => `---\nstep: brainstorm\nruns:\n${Array.from({ length: rounds }, (_, i) => mapRun(i + 1)).join('')}usage:\n${rows}---\n\n# Brainstorm — idea\n\n`
+  + Array.from({ length: rounds }, (_, i) => `## Round ${i + 1} — 2026-12-06\nCode at: abc\nDepth: quick\nRequest: none\n\n### Framing\n- Job: j${i + 1}\n\n`).join('') + body;
+const T1 = '100 input · 300 cache read · 40 cache write · 20 output · 460 total';
+const mapCall = (f, session = 's1') => ({ ...write(MAP), transcript_path: f, session_id: session });
+
+test('token-usage: a map\'s first round fills round-1 and total; state keeps the round under brainstorms', () => {
+  const d = project(); withSpec(d);
+  const f = join(d, 'session.jsonl');
+  writeFileSync(f, usageEntry(100, 20, '2026-01-01T00:00:00Z', 'm1', 300, 40) + usageEntry(0, 0, '2026-01-01T00:00:05Z', 'm2'));
+  writeFile(d, MAP, mapText(1, mapRow(1, '<input> input · <cache read> cache read · <cache write> cache write · <output> output · <total> total', '<time spent or unknown>') + mapRow('total').replace('round-total', 'total')));
+  assert.equal(run(d, 'claude', 'post-tool', mapCall(f)).out, '');
+  assert.equal(readFileSync(join(d, MAP), 'utf8'), mapText(1, mapRow(1, T1, '5s') + `  - step: total\n    tokens: ${T1}\n    time: 5s\n`));
+  const state = JSON.parse(readFileSync(join(d, '.light-kit/usage.json'), 'utf8'));
+  assert.deepEqual(state.brainstorms['2026-12-06-idea'].rounds['1'], { input: 100, output: 20, cacheRead: 300, cacheWrite: 40, calls: 2, timeMs: 5000, timed: true });
+  assert.deepEqual(state.requests, {}); // a standalone map adds nothing to any request
+});
+
+test('token-usage: a second round keeps round-1\'s row byte for byte, adds round-2 and sums the total from the rows', () => {
+  const d = project(); withSpec(d);
+  const f = join(d, 'session.jsonl');
+  writeFileSync(f, usageEntry(100, 20, '2026-01-01T00:00:00Z', 'm1', 300, 40));
+  writeFile(d, MAP, mapText(1, mapRow(1)));
+  assert.equal(run(d, 'claude', 'post-tool', mapCall(f)).out, '');
+  // Round 1's row as written by hand (differs from the state): the header is authoritative, so it is kept.
+  const row1 = '  - step: round-1\n    tokens: 1,000 input · 0 cache read · 0 cache write · 10 output · 1,010 total\n    time: 1m 5s\n';
+  writeFileSync(f, usageEntry(5, 1, '2026-01-01T00:00:10Z', 'm2'), { flag: 'a' });
+  writeFile(d, MAP, mapText(2, row1 + `  - step: total\n    tokens: old\n    time: old\n`));
+  assert.equal(run(d, 'claude', 'post-tool', mapCall(f)).out, '');
+  assert.equal(readFileSync(join(d, MAP), 'utf8'), mapText(2, row1
+    + mapRow(2, '5 input · 0 cache read · 0 cache write · 1 output · 6 total', '10s')
+    + '  - step: total\n    tokens: 1,005 input · 0 cache read · 0 cache write · 11 output · 1,016 total\n    time: 1m 15s\n'));
+});
+
+test('token-usage: a map\'s rows survive a state reset; rows with unknown add nothing to the total', () => {
+  const d = project(); withSpec(d);
+  const f = join(d, 'session.jsonl');
+  writeFileSync(f, usageEntry(100, 20, '2026-01-01T00:00:00Z', 'm1', 300, 40));
+  const rows = mapRow(1, T1, '2m') + mapRow(2) + mapRow(10, '1 input · 0 cache read · 0 cache write · 0 output · 1 total', '1s');
+  writeFile(d, MAP, mapText(3, rows));
+  rmSync(join(d, '.light-kit/usage.json'), { force: true });
+  assert.equal(run(d, 'claude', 'post-tool', mapCall(f)).out, '');
+  // Round 3 is the last heading of the body; rounds are listed in numeric order (2 before 3 before 10).
+  assert.equal(readFileSync(join(d, MAP), 'utf8'), mapText(3, mapRow(1, T1, '2m') + mapRow(2) + mapRow(3, T1, '0s')
+    + mapRow(10, '1 input · 0 cache read · 0 cache write · 0 output · 1 total', '1s')
+    + '  - step: total\n    tokens: 201 input · 600 cache read · 80 cache write · 40 output · 921 total\n    time: 2m 1s\n'));
+});
+
+test('token-usage: a map\'s current round row is seeded from the header when the state has no record of it', () => {
+  const d = project(); withSpec(d);
+  const f = join(d, 'session.jsonl');
+  writeFileSync(f, usageEntry(5, 1, '2026-01-01T00:00:00Z', 'm1'));
+  writeFile(d, MAP, mapText(1, mapRow(1, T1, '1m')));
+  assert.equal(run(d, 'claude', 'post-tool', mapCall(f)).out, '');
+  assert.match(readFileSync(join(d, MAP), 'utf8'), /- step: round-1\n    tokens: 105 input · 300 cache read · 40 cache write · 21 output · 466 total\n    time: 1m\n/);
+});
+
+test('token-usage: a map\'s other header lines and body stay byte for byte; unchanged totals do not write', () => {
+  const d = project(); withSpec(d);
+  const f = join(d, 'session.jsonl');
+  writeFileSync(f, usageEntry(100, 20, '2026-01-01T00:00:00Z', 'm1', 300, 40));
+  const text = mapText(1, mapRow(1), '## Notes\n  - step: round-9\n<!-- keep -->\n');
+  writeFile(d, MAP, text);
+  assert.equal(run(d, 'claude', 'post-tool', mapCall(f)).out, '');
+  const written = readFileSync(join(d, MAP), 'utf8');
+  assert.equal(written, mapText(1, mapRow(1, T1, '0s') + `  - step: total\n    tokens: ${T1}\n    time: 0s\n`, '## Notes\n  - step: round-9\n<!-- keep -->\n'));
+  const p = join(d, MAP);
+  const stamp = new Date('2020-01-01T00:00:00Z');
+  utimesSync(p, stamp, stamp);
+  assert.equal(run(d, 'claude', 'post-tool', mapCall(f)).out, '');
+  assert.equal(statSync(p).mtimeMs, stamp.getTime()); // nothing new: no write
+});
+
+test('token-usage: a map without a usage entry gets the rows as a message and is left untouched; other files are ignored', () => {
+  const d = project(); withSpec(d);
+  const f = join(d, 'session.jsonl');
+  writeFileSync(f, usageEntry(100, 20, '2026-01-01T00:00:00Z', 'm1', 300, 40));
+  const text = '# Brainstorm — idea\n\n## Round 1 — 2026-12-06\n';
+  writeFile(d, MAP, text);
+  const out = run(d, 'claude', 'post-tool', mapCall(f)).out;
+  assert.match(out, /usage:/);
+  assert.match(out, /- step: round-1/);
+  assert.equal(readFileSync(join(d, MAP), 'utf8'), text);
+  writeFile(d, 'brainstorms/notes.md', mapText(1, mapRow(1)));
+  assert.equal(run(d, 'claude', 'post-tool', { ...write('brainstorms/notes.md'), transcript_path: f, session_id: 's1' }).out, '');
+  assert.equal(readFileSync(join(d, 'brainstorms/notes.md'), 'utf8'), mapText(1, mapRow(1)));
+});
+
+test('token-usage: malformed brainstorm rows in the state file are dropped, never a crash or a prototype key', () => {
+  const d = project(); withSpec(d);
+  writeFileSync(join(d, '.light-kit/usage.json'), '{"version":3,"sessions":{},"requests":{},"brainstorms":{"__proto__":{"rounds":{"1":{"input":5}}},"2026-12-06-idea":{"rounds":{"1":"x","a":{"input":9},"2":{"input":"7","output":null}}},"2026-12-06-bad":null}}');
+  const f = join(d, 'session.jsonl');
+  writeFileSync(f, usageEntry(100, 20, '2026-01-01T00:00:00Z', 'm1', 300, 40));
+  writeFile(d, MAP, mapText(1, mapRow(1)));
+  const r = run(d, 'claude', 'post-tool', mapCall(f));
+  assert.equal(r.code, 0, r.err);
+  assert.match(readFileSync(join(d, MAP), 'utf8'), new RegExp(`round-1\\n    tokens: ${T1}`));
+  const raw = readFileSync(join(d, '.light-kit/usage.json'), 'utf8');
+  assert.doesNotMatch(raw, /__proto__|"a":|"x"|2026-12-06-bad/);
+  const state = JSON.parse(raw);
+  assert.deepEqual(state.brainstorms['2026-12-06-idea'].rounds['2'], { input: 7, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0, timeMs: 0, timed: false });
+});

@@ -7,8 +7,8 @@ runs:
     thinking: medium
     level: medium
 usage:
-  tokens: 32 input · 821,901 cache read · 87,153 cache write · 7,552 output · 916,638 total
-  time: 1m 42s
+  tokens: 48 input · 1,572,407 cache read · 111,556 cache write · 25,923 output · 1,709,934 total
+  time: 5m 45s
 ---
 
 # Plan
@@ -19,7 +19,7 @@ TDD on: each task writes its failing test first (`tests/hooks.test.mjs`, `tests/
   - `kit/templates/brainstorm.md`: front-matter header (step: brainstorm; runs entry `agent: light-brainstormer`, `part: round 1`, placeholders as in `10-understanding.md` template; `usage:` list with `- step: round-1` and `- step: total` rows using the conclusion row placeholders). Add `Request: <specs/NNN-slug or none>` line after `Depth:` in the round. Keep the `## Round 1 — <YYYY-MM-DD>\nCode at: <commit>\nDepth: <quick|full>` sequence.
   - `kit/hooks/lib/runs.mjs` RUNS_ARTIFACT += `/(^|\/)brainstorms\/\d{4}-\d\d-\d\d-[^/]+\.md$/`.
   - Check: artifact-header warns on a dated map without header, silent with complete header, silent on `brainstorms/notes.md`; runs-fill fills the last entry of a map written in the main session.
-- [ ] T2 token-usage: maps (AC4) — level: hard
+- [x] T2 token-usage: maps (AC4) — level: hard
   - Match `brainstorms/(<date>-<slug>).md`; same delta/baseline code as artifacts (factor it, no copy). Round = last `^## Round (\d+)` heading of the body; none → round 1.
   - State: `brainstorms[slug].rounds[N]` totals (same fields as a step); `readState` keeps `brainstorms`, sanitising nested rows (R-002, R-020: no `__proto__` keys).
   - Header: parse existing `usage:` rows (list or single block). Replace/insert only `round-N` (with `request: <slug>` line when attributed), keep every other row's text as is, sort rounds numerically, recompute `total` from all rows' parsed tokens/time (rows with `unknown` add nothing; time `unknown` when no row has one). Add `parseUsage`/`parseDuration` to `lib/usage.mjs` as the inverse of `formatUsage`/`formatDuration`.
