@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -79,11 +79,18 @@ test('usage-report: a Brainstorms section lists each dated map; rounds already c
   const before = snapshot(root);
   const r = run('--root', root);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /## Brainstorms\n\n.*already in that request's `brainstorm` step.*\n\n\| Map \| Rounds \| Tokens \| Weighted \| In a request \|/);
+  assert.match(r.stdout, /## Brainstorms\n\n.*counted in that request's `brainstorm` step and in the totals above, once.*\n\n\| Map \| Rounds \| Tokens \| Weighted \| In a request \|/);
   assert.match(r.stdout, /\| 2026-12-01-a \| 2 \| 110 \| 150 \| 10 \|/);
   assert.doesNotMatch(r.stdout, /\| notes|2026-12-02-b/);
-  assert.match(r.stdout, /\| 10,328 \| 1,805 \| 115 \| 10,000 \| 100 \| 113 \|/); // the requests' totals are unchanged
+  // Round 2 ran for 001-a, whose conclusion has no brainstorm row: it joins 001-a's totals; round 1 stays out (review F-1.2).
+  assert.match(r.stdout, /\| 10,338 \| 1,855 \| 115 \| 10,000 \| 100 \| 123 \|/);
+  assert.match(r.stdout, /\| 001-a \| standard \| 10,220 \| 1,685 \|/);
+  assert.match(r.stdout, /\| brainstorm \| 10 \|/);
   assert.equal(snapshot(root), before); // read-only
+  // Once the conclusion lists the brainstorm step, the round is not added a second time.
+  const conclusion = join(root, 'specs/001-a/60-conclusion.md');
+  writeFileSync(conclusion, readFileSync(conclusion, 'utf8').replace('  - step: total', `  - step: brainstorm\n    ${block(0, 0, 0, 10)}\n    time: 1s\n  - step: total`));
+  assert.match(run('--root', root).stdout, /\| 10,338 \| 1,855 \| 115 \| 10,000 \| 100 \| 123 \|/);
 });
 
 
