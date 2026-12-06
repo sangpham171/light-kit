@@ -18,7 +18,7 @@ runs:
     level: hard
 usage:
   tokens: 20 input · 753,717 cache read · 85,206 cache write · 3,252 output · 842,195 total
-  time: 13m 7s
+  time: 14m 3s
 ---
 
 # Implementation log
@@ -29,7 +29,7 @@ usage:
 - Task 3 — 1aa9839 — fix(hooks): charge a subagent's artifact write with its own usage record
 - Task 4 — d5f3e33 — docs(kit): tell agents the runs-fill hook fills model and thinking in Claude Code
 - Task 5 — be34582 — docs(hooks): document runs-fill and per-subagent usage
-- Task 6 — this commit — fix(kit): keep the orchestrator's fixed-agent sentence beside the routing line
+- Task 6 — 0e46055 — fix(kit): keep the orchestrator's fixed-agent sentence beside the routing line
 
 ## Test-first cycles
 | Task | Test | Goal | Failure reason |
@@ -88,6 +88,10 @@ usage:
 | 6 | install | `npm run install-kit -- <scratch>`: `.light-kit/hooks/checks/runs-fill.mjs`, Claude `post-tool` registration and `runs-fill` in `hooks.config.json` present | pass |
 
 ## Technical debt
+- TD-1 kit/hooks/checks/runs-fill.mjs, token-usage.mjs — "is this a subagent write" re-derived in both checks, and the namespaced agent match written twice in runs-fill — written per task — status: resolved (eae211d: `inSubagent` and `sameAgent` in lib/subagents.mjs, R-019; `npm test` pass, 424 tests, 423 pass, 0 fail, 1 skipped)
+- TD-2 kit/hooks/checks/runs-fill.mjs — a template placeholder left in the header (`<model id or unknown>`) is treated as a written value: not filled, reported as a mismatch — the plan fills only `unknown` or empty values (D9) — status: deferred (behaviour change beyond the plan's requirement; suggested follow-up: treat a `<…>` placeholder as unset, with a test)
+- TD-3 kit/hooks/checks/runs-fill.mjs — D4 leaves `unknown` in a main-session entry whose agent also ran as a subagent in the same session — accepted design trade-off (plan Risks) — status: deferred (needs a way to tell which run signed the entry; suggested follow-up only if users report unfilled entries)
+- noticed: kit/hooks/checks/token-usage.mjs keeps its own `headerOf` beside `lib/runs.mjs` `headerOf` (pre-existing duplicate, not this change).
 
 ## Decisions and deviations
 - Probe fact (orchestrator, 2026-12-05): inside a subagent launched with effort high while the main session ran medium, the hook input carried effort {level:"high"}, equal to the subagent's meta effort and its record's per-entry effort. So hook-input effort is the subagent's own; the plan's assumption is confirmed.
@@ -110,6 +114,6 @@ usage:
 - Task 3 — test — `node --test tests/hooks.test.mjs`, `npm test` (R-015) — 1aa9839 — pass (84/84; 420 tests, 419 pass, 0 fail, 1 skipped)
 - Task 4 — test — `node --test tests/kit.test.mjs tests/hooks.test.mjs` — d5f3e33 — pass (130/130)
 - Task 5 — check — `grep -n runs-fill kit/hooks/README.md docs/usage.md`, both files read — be34582 — pass (README:16 row, docs/usage.md:60)
-- Task 6 — test — `npm test`; `npm run install-kit -- <scratch dir>` and checks of the installed files — this commit — pass (424 tests, 423 pass, 0 fail, 1 skipped; installed copy holds runs-fill)
+- Task 6 — test — `npm test`; `npm run install-kit -- <scratch dir>` and checks of the installed files — 0e46055 — pass (424 tests, 423 pass, 0 fail, 1 skipped; installed copy holds runs-fill)
 
 ## Review rounds
