@@ -927,6 +927,11 @@ test('rule 12: the runs-fill sentence is the same in the core rules, the usage g
   for (const p of ['kit/instructions/core.md', 'docs/usage.md', 'kit/hooks/README.md']) assert.ok(repoText(p).includes(RUNS_FILL_RULE), p);
 });
 
+test('the runs-fill README row says what happens to an entry several runs share (review F-1.10)', () => {
+  const row = repoText('kit/hooks/README.md').split('\n').find((l) => l.startsWith('| `runs-fill`'));
+  assert.match(row, /An entry several runs share \(`light-model-routing` allows it for tasks on the same model and level\) gets the effort of the run whose write filled it; a later run with another effort that writes it again gets a mismatch message\./);
+});
+
 test('rule 12: no kit source keeps the old "reported by the client" wording', () => {
   const OLD = /when the client or the session context reports them/;
   // The pattern matches the old rule text, so a file still holding it fails.
