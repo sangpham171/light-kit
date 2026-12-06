@@ -14,7 +14,7 @@
 // Exit 0 on a report, 2 when the command itself fails.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { formatCount } from './lib/usage.mjs';
+import { formatCount, parseUsage } from './lib/usage.mjs';
 
 const fail = (message) => { console.error(`usage-report: ${message}`); process.exit(2); };
 const args = process.argv.slice(2);
@@ -114,26 +114,17 @@ function callsOf(slug) {
   return { calls, perCall: context / calls };
 }
 
-const requests = [];
-let folders = 0;
 const list = (dir, opts) => { try { return readdirSync(dir, opts); } catch (e) { fail(`cannot read ${dir}: ${e.message}`); } };
-for (const entry of list(join(root, 'specs'), { withFileTypes: true })) {
-  if (!entry.isDirectory()) continue;
-  folders += 1;
-  const dir = join(root, 'specs', entry.name);
-  const files = list(dir);
-  const steps = stepsOf(dir, files);
-  const total = Object.values(steps).reduce(add, ZERO());
-  if (!tokens(total)) continue;
-  const workflow = read(join(dir, 'status.md')).match(/^workflow:\s*([\w-]+)/m)?.[1] ?? 'unknown';
-  requests.push({ slug: entry.name, workflow, steps, total, calls: callsOf(entry.name) });
-}
 
-// Brainstorm maps: one row per dated map with recorded rounds. The `total` row is recomputed, never read.
-function brainstormLines() {
+// Brainstorm maps: one entry per dated map with recorded rounds. The `total` row is recomputed, never read.
+// A round run for a request (`request: <slug>` on its row) is also summed per request: a request whose
+// headers list no `brainstorm` step gets it from here, so the round counts once in the totals (F-1.2).
+const roundUsage = (row) => parseUsage(row.match(/^\s*tokens:[ \t]*(.*)$/m)?.[1]);
+function readMaps() {
   const dir = join(root, 'brainstorms');
-  if (!existsSync(dir)) return [];
   const maps = [];
+  const byRequest = {};
+  if (!existsSync(dir)) return { maps, byRequest };
   for (const f of list(dir).filter((name) => /^\d{4}-\d\d-\d\d-.+\.md$/.test(name)).sort()) {
     const header = headerOf(read(join(dir, f)));
     countUnreadable(header);
@@ -141,19 +132,40 @@ function brainstormLines() {
     let usage = ZERO();
     let inRequest = ZERO();
     for (const row of rows) {
-      const m = row.match(TOKENS);
-      if (!m) continue;
-      usage = add(usage, toUsage(m));
-      if (/^\s*request:\s*\S/m.test(row)) inRequest = add(inRequest, toUsage(m));
+      const u = roundUsage(row);
+      if (!u) continue;
+      usage = add(usage, u);
+      const request = row.match(/^\s*request:[ \t]*([\w.-]+)[ \t]*$/m)?.[1];
+      if (!request) continue;
+      inRequest = add(inRequest, u);
+      byRequest[request] = add(Object.hasOwn(byRequest, request) ? byRequest[request] : ZERO(), u);
     }
     if (tokens(usage)) maps.push({ name: f.replace(/\.md$/, ''), rounds: rows.length, usage, inRequest });
   }
-  if (!maps.length) return [];
-  return ['## Brainstorms', '', 'Rounds run for a request (`request:` on the row) are already in that request\'s `brainstorm` step and in the totals above; the rest is counted only here.', '',
-    '| Map | Rounds | Tokens | Weighted | In a request |', '|---|---|---|---|---|',
-    ...maps.map((m) => `| ${m.name} | ${m.rounds} | ${k(tokens(m.usage))} | ${k(weighted(m.usage))} | ${k(tokens(m.inRequest))} |`), ''];
+  return { maps, byRequest };
 }
-const brainstorms = brainstormLines();
+const { maps, byRequest } = readMaps();
+
+const requests = [];
+let folders = 0;
+for (const entry of list(join(root, 'specs'), { withFileTypes: true })) {
+  if (!entry.isDirectory()) continue;
+  folders += 1;
+  const dir = join(root, 'specs', entry.name);
+  const files = list(dir);
+  const steps = stepsOf(dir, files);
+  if (!steps.brainstorm && Object.hasOwn(byRequest, entry.name)) steps.brainstorm = byRequest[entry.name];
+  const total = Object.values(steps).reduce(add, ZERO());
+  if (!tokens(total)) continue;
+  const workflow = read(join(dir, 'status.md')).match(/^workflow:\s*([\w-]+)/m)?.[1] ?? 'unknown';
+  requests.push({ slug: entry.name, workflow, steps, total, calls: callsOf(entry.name) });
+}
+
+const brainstorms = maps.length
+  ? ['## Brainstorms', '', 'Rounds run for a request (`request:` on the row) are counted in that request\'s `brainstorm` step and in the totals above, once: from the request\'s own `brainstorm` row when its headers have one, otherwise from these rows; the rest is counted only here.', '',
+    '| Map | Rounds | Tokens | Weighted | In a request |', '|---|---|---|---|---|',
+    ...maps.map((m) => `| ${m.name} | ${m.rounds} | ${k(tokens(m.usage))} | ${k(weighted(m.usage))} | ${k(tokens(m.inRequest))} |`), '']
+  : [];
 
 const out = [];
 out.push(`# Token usage report`, '');
