@@ -28,7 +28,7 @@ runs:
     level: unknown
 usage:
   tokens: 36 input · 1,498,563 cache read · 96,388 cache write · 5,870 output · 1,600,857 total
-  time: 18m 58s
+  time: 27m 25s
 ---
 
 # Implementation log
@@ -98,9 +98,11 @@ usage:
 | 6 | install | `npm run install-kit -- <scratch>`: `.light-kit/hooks/checks/runs-fill.mjs`, Claude `post-tool` registration and `runs-fill` in `hooks.config.json` present | pass |
 
 ## Technical debt
-- TD-1 kit/hooks/checks/runs-fill.mjs, token-usage.mjs — "is this a subagent write" re-derived in both checks, and the namespaced agent match written twice in runs-fill — written per task — status: resolved (eae211d: `inSubagent` and `sameAgent` in lib/subagents.mjs, R-019; `npm test` pass, 424 tests, 423 pass, 0 fail, 1 skipped)
-- TD-2 kit/hooks/checks/runs-fill.mjs — a template placeholder left in the header (`<model id or unknown>`) is treated as a written value: not filled, reported as a mismatch — the plan fills only `unknown` or empty values (D9) — status: deferred (behaviour change beyond the plan's requirement; suggested follow-up: treat a `<…>` placeholder as unset, with a test)
-- TD-3 kit/hooks/checks/runs-fill.mjs — D4 leaves `unknown` in a main-session entry whose agent also ran as a subagent in the same session — accepted design trade-off (plan Risks) — status: deferred (needs a way to tell which run signed the entry; suggested follow-up only if users report unfilled entries)
+- TD-1 kit/hooks/checks/runs-fill.mjs, token-usage.mjs — "is this a subagent write" re-derived in both checks, and the namespaced agent match written twice in runs-fill — written per task — status: resolved (eae211d, completed by 6da2048 after review F-1.3: one `writerOf` decision used by both checks; `inSubagent` and `sameAgent` in lib/subagents.mjs, R-019; `npm test` pass, 424 tests, 423 pass, 0 fail, 1 skipped)
+- TD-2 kit/hooks/checks/runs-fill.mjs — a template placeholder left in the header (`<model id or unknown>`) is treated as a written value: not filled, reported as a mismatch — the plan fills only `unknown` or empty values (D9) — status: resolved (dccd2a6, review F-1.2: a `<…>` placeholder reads as unset in runs-fill and artifact-header)
+- TD-3 kit/hooks/checks/runs-fill.mjs — D4 leaves `unknown` in a main-session entry whose agent also ran as a subagent in the same session — accepted design trade-off (plan Risks) — status: deferred (needs a way to tell which run signed the entry; suggested follow-up only if users report unfilled entries); after F-1.1 the cross-session case narrows to a whole-file Write: an Edit fills only the entry it touches, but a Write counts every entry as written, so a main-session Write in a later session still fills the last entry of another run when it is `unknown` and no subagent of that agent ran in the session (the hook cannot see the file before the write)
+- TD-4 kit/hooks/checks/runs-fill.mjs, token-usage.mjs — every main-session artifact write reads the whole main transcript twice (`modelFromTranscript`, `usageFromTranscript`) — review F-1.6 — status: deferred (no measured cost yet; suggested follow-up: read the transcript once per hook run, or only its tail for the model)
+- TD-5 kit/hooks/checks/token-usage.mjs — `state.sessions` keeps one `<session>:<agent_id>` row per subagent and never prunes it, so the committed `.light-kit/usage.json` grows each request — review F-1.7 — status: deferred (each row is six numbers; pruning needs a decision on when a session's rows may go, for main-session rows too; suggested follow-up with that decision)
 - noticed: kit/hooks/checks/token-usage.mjs keeps its own `headerOf` beside `lib/runs.mjs` `headerOf` (pre-existing duplicate, not this change).
 
 ## Decisions and deviations
@@ -124,6 +126,7 @@ usage:
 - Task 3 — test — `node --test tests/hooks.test.mjs`, `npm test` (R-015) — 1aa9839 — pass (84/84; 420 tests, 419 pass, 0 fail, 1 skipped)
 - Task 4 — test — `node --test tests/kit.test.mjs tests/hooks.test.mjs` — d5f3e33 — pass (130/130)
 - Task 5 — check — `grep -n runs-fill kit/hooks/README.md docs/usage.md`, both files read — be34582 — pass (README:16 row, docs/usage.md:60)
+- Review round 1 — test — `npm test` after the last fix — e1e7c93 — pass (435 tests, 434 pass, 0 fail, 1 skipped)
 - Task 6 — test — `npm test`; `npm run install-kit -- <scratch dir>` and checks of the installed files — 0e46055 — pass (424 tests, 423 pass, 0 fail, 1 skipped; installed copy holds runs-fill)
 
 ## Review rounds
@@ -198,8 +201,24 @@ I had no shell here (only Read, Glob and Grep), so I could not run `git diff 898
 - **Technical debt:** TD-1 is only partly resolved (F-1.3). The TD-2 deferral is weak (F-1.2). TD-3 is a fair deferral but should name the cross-session case once F-1.1 is fixed. F-1.6 and F-1.7 are missing from the list.
 
 #### Fixes (light-developer)
-| Finding | Severity | Status | Commit | Test |
+| Finding | Severity | Status | Commit | Test (red first) |
 |---|---|---|---|---|
+| F-1.1 | blocker | fixed | 6333d45 | tests/runs-fill.test.mjs: main-session and subagent edits leave an untouched older unset entry and a differing value silent; an edit of the entry, a MultiEdit and a Write fill it; a new text found twice counts for none |
+| F-1.2 | should-fix | fixed (closes TD-2) | dccd2a6 | tests/runs-fill.test.mjs placeholder fill; tests/hooks.test.mjs artifact-header warns on `<agent>`, `<model id or unknown>`, `<reasoning setting or unknown>` |
+| F-1.3 | should-fix | fixed (closes TD-1) | 6da2048 | tests/subagents.test.mjs `writerOf`; tests/runs-fill.test.mjs `agent_type` without `agent_id`; tests/hooks.test.mjs token-usage charges the main record (regression guard, green before) |
+| F-1.4 | should-fix | fixed | 4df4b4b | tests/runs-fill.test.mjs negative cases: model with a newline, model with a space |
+| F-1.5 | nit | fixed | 8586ecc | tests/runs-fill.test.mjs setRunFields with a block without `agent:` before the target |
+| F-1.6 | nit | deferred as TD-4 | — | — |
+| F-1.7 | nit | deferred as TD-5 | — | — |
+| F-1.8 | nit | fixed | 08a49b5 | test-only change |
+| F-1.9 | nit | fixed | bc1c9ba | tests/hooks.test.mjs warning wording |
+| F-1.10 | nit | fixed (README row) | e1e7c93 | tests/kit.test.mjs README row sentence |
+
+- F-1.1 decision: an Edit's new text counts when it lands on the entry's lines (offsets from `runsOf`), not when the text merely contains `model: unknown`; a text found more than once (without `replace_all`) counts for none, so the body test cannot fill by coincidence. A Write wrote every entry: see TD-3.
+- F-1.2 side effect: a raw template written as is now draws the artifact-header warning; the token-usage placeholder test asserts no token-usage message instead of empty output.
+- F-1.3 decision: `writerOf(ctx)` in lib/subagents.mjs: `agent_id` sent means a subagent write; `agent_type` without `agent_id` is a main-session write by that agent (runs-fill takes the last entry of that agent, D4 guard kept); an invalid `agent_type` there names no entry.
+- Tester note (the tester's own entry, added by an Edit, stayed `model: unknown`, `thinking: unknown`): the hooks this repository's sessions run are the user-level install `~/.light-kit/hooks/`, which holds neither `checks/runs-fill.mjs` nor `lib/subagents.mjs`; the request's code was never installed there, so no fill could happen on any path. F-1.1 does not cause or cure that. Once installed, that Edit's new text held the tester's own entry, so the fix fills it (covered by the subagent-edit control in tests/runs-fill.test.mjs). Installing the kit at user level is left to the user.
+- Rules: R-009 count 5 (F-1.1), R-019 count 2 (F-1.3), R-020 count 2 (F-1.4).
 
 ## Verification (light-tester, base c6f130e)
 Evidence: `AC n — type — artifact or command — commit — result`.
