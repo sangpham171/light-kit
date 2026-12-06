@@ -1,16 +1,16 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
-import { RUNS_ARTIFACT, runsOf, setRunFields } from '../lib/runs.mjs';
+import { RUNS_ARTIFACT, isPlaceholder, runsOf, setRunFields } from '../lib/runs.mjs';
 import { modelFromTranscript } from '../lib/model.mjs';
 import { AGENT_NAME, inSubagent, sameAgent, subagentAgents, subagentRecord } from '../lib/subagents.mjs';
 
 // Claude Code only. After an artifact write, fill the writing run's `model:` and `thinking:` in the
-// `runs:` header when they are `unknown` or empty: the model from the run's own session record (the
+// `runs:` header when they are `unknown`, empty or a template placeholder: the model from the run's own session record (the
 // subagent's record inside a subagent, the main record otherwise) and the thinking from the hook input's
 // effort. A value the agent wrote is never changed; when it differs from the record, one message says so.
 // Any missing or odd input leaves the file untouched and silent.
 
-const UNSET = (v) => !v || /^unknown$/i.test(v);
+const UNSET = (v) => !v || /^unknown$/i.test(v) || isPlaceholder(v);
 
 // Whether this tool call wrote the entry (F-1.1): only then is it this run's entry. A Write wrote the whole
 // file. An Edit or MultiEdit wrote its new texts: one counts when it sits on the entry's lines, found once in

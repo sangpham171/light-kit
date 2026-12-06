@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { RUNS_ARTIFACT as ARTIFACT, headerOf, runsOf } from '../lib/runs.mjs';
+import { RUNS_ARTIFACT as ARTIFACT, headerOf, isPlaceholder, runsOf } from '../lib/runs.mjs';
 
 // Documents the kit's agents write must start with a `step:` line and a `runs:` header (see the templates).
 const REQUEST_ARTIFACT = /(^|\/)specs\/[^/]+\/\d\d-[^/]+\.md$/;
@@ -39,7 +39,8 @@ export default {
       // One block-sequence entry per run; its fields may share the `- ` line or follow on indented lines.
       // Stop at the usage block: its `- step:` rows are not runs.
       const entries = runsOf(text);
-      const complete = (r) => r.agent && r.model && r.thinking;
+      // A template placeholder left in a field is not a value.
+      const complete = (r) => [r.agent, r.model, r.thinking].every((v) => v && !isPlaceholder(v));
       const hasPart = (r) => r.part;
       // The step sits at the top of the header; headers written before it moved there carry it on each run.
       const step = /^step:\s*\S/m.test(header) || entries.some((r) => /^\s*(?:-\s+)?step:\s*\S/m.test(r.block));

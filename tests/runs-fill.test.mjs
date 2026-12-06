@@ -224,6 +224,15 @@ test('subagent edit: the earlier run\'s unset entry the edit does not touch stay
   assert.equal(own.file, artifact(entry('light-developer', OBSERVED, 'high')));
 });
 
+test('a template placeholder left in model or thinking reads as unset: filled, no mismatch message (review F-1.2)', () => {
+  const dir = project();
+  const transcript = session(dir, { subagents: { a1: subRecord }, metas: { a1: 'light-developer' } });
+  const before = artifact(entry('light-developer', '<model id or unknown>', '<reasoning setting or unknown>'));
+  const r = post(dir, subCall(transcript), { content: before });
+  assert.equal(r.file, artifact(entry('light-developer', OBSERVED, 'high')));
+  assert.doesNotMatch(r.text, /runs-fill/);
+});
+
 test('mode off: no fill and no message, where the default fills', () => {
   const on = control();
   assert.ok(on.dir);
