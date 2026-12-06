@@ -75,3 +75,28 @@ export function runsOf(text) {
       level: value(block, 'level'),
     }));
 }
+
+// Whether this tool call wrote text on [start, end) of the file as it is now (F-1.1 of requests 066 and 067):
+// only then does a hook charge or fill what sits there. A whole-file write (`content`, no edit pieces) wrote
+// everything. An edit wrote its new texts (Claude Code `new_string`, `edits[]`; Copilot `newString`,
+// `replacements[]`): one counts when it overlaps the range and is found once in the file (or was replaced
+// everywhere); a text found more than once cannot say where it went, so it counts for none.
+export function wroteRange(input, text, start, end) {
+  const isEdit = ['new_string', 'edits', 'newString', 'replacements'].some((k) => input?.[k] !== undefined);
+  if (!isEdit) return typeof input?.content === 'string';
+  const pieces = [
+    { piece: input.new_string, all: input.replace_all === true },
+    { piece: input.newString, all: false },
+    ...(Array.isArray(input.edits) ? input.edits : []).map((e) => ({ piece: e?.new_string, all: e?.replace_all === true })),
+    ...(Array.isArray(input.replacements) ? input.replacements : []).map((r) => ({ piece: r?.newString, all: false })),
+  ];
+  const src = String(text ?? '');
+  for (const { piece, all } of pieces) {
+    if (typeof piece !== 'string' || !piece) continue;
+    const spots = [];
+    for (let at = src.indexOf(piece); at >= 0; at = src.indexOf(piece, at + 1)) spots.push(at);
+    if (spots.length > 1 && !all) continue;
+    if (spots.some((at) => at < end && at + piece.length > start)) return true;
+  }
+  return false;
+}

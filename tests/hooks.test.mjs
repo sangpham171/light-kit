@@ -1388,7 +1388,8 @@ const mapRow = (n, tokens = 'unknown', time = 'unknown') => `  - step: round-${n
 const mapText = (rounds, rows, body = '') => `---\nstep: brainstorm\nruns:\n${Array.from({ length: rounds }, (_, i) => mapRun(i + 1)).join('')}usage:\n${rows}---\n\n# Brainstorm — idea\n\n`
   + Array.from({ length: rounds }, (_, i) => `## Round ${i + 1} — 2026-12-06\nCode at: abc\nDepth: quick\nRequest: none\n\n### Framing\n- Job: j${i + 1}\n\n`).join('') + body;
 const T1 = '100 input · 300 cache read · 40 cache write · 20 output · 460 total';
-const mapCall = (f, session = 's1') => ({ ...write(MAP), transcript_path: f, session_id: session });
+// A Write carries the whole file it wrote: the content on disk (the session record sits beside it in the project).
+const mapCall = (f, session = 's1') => ({ ...write(MAP, readFileSync(join(dirname(f), MAP), 'utf8')), transcript_path: f, session_id: session });
 
 test('token-usage: a map\'s first round fills round-1 and total; state keeps the round under brainstorms', () => {
   const d = project(); withSpec(d);
@@ -1524,4 +1525,35 @@ test('token-usage: a standalone round, a missing request or a request named only
     assert.ok(state.brainstorms['2026-12-06-idea'].rounds['2'], name); // the map itself is still counted
     assert.doesNotMatch(readFileSync(join(d, MAP), 'utf8'), /request:/, name);
   }
+});
+
+test('token-usage: a map edit is charged only when its new text lands in the last round; otherwise the baseline stays (review F-1.1)', () => {
+  const d = project(); withSpec(d);
+  const f = join(d, 'session.jsonl');
+  writeFileSync(f, usageEntry(100, 20, '2026-01-01T00:00:00Z', 'm1', 300, 40));
+  const text = mapText(2, mapRow(1, T1, '0s')).replace('Status', 'Status').replace('# Brainstorm — idea\n', '# Brainstorm — idea\n\nStatus: decided\n').replace(/Request: none/g, 'Request: specs/001-x');
+  const edit = (new_string) => ({ tool_name: 'Edit', tool_input: { file_path: MAP, old_string: 'x', new_string }, transcript_path: f, session_id: 's1' });
+  // Not in the last round: the preamble, an earlier round, a text found twice (one copy in the last round).
+  for (const [name, piece] of [['preamble', 'Status: decided'], ['earlier round', '- Job: j1'], ['ambiguous', 'Code at: abc']]) {
+    writeFile(d, MAP, text);
+    assert.equal(run(d, 'claude', 'post-tool', edit(piece)).out, '', name);
+    assert.equal(readFileSync(join(d, MAP), 'utf8'), text, name);
+    assert.equal(existsSync(join(d, '.light-kit/usage.json')), false, name); // nothing charged, the baseline not advanced
+  }
+  // In the last round: charged to round 2 and to the request it names.
+  assert.equal(run(d, 'claude', 'post-tool', edit('- Job: j2')).out, '');
+  assert.match(readFileSync(join(d, MAP), 'utf8'), new RegExp(`  - step: round-2\\n    request: 001-x\\n    tokens: ${T1}\\n`));
+  const state = JSON.parse(readFileSync(join(d, '.light-kit/usage.json'), 'utf8'));
+  assert.equal(state.requests['001-x'].steps.brainstorm.input, 100);
+});
+
+test('token-usage: an untouched map write leaves its delta to the next artifact (review F-1.1)', () => {
+  const d = project(); withSpec(d);
+  const f = join(d, 'session.jsonl');
+  writeFileSync(f, usageEntry(100, 20, '2026-01-01T00:00:00Z', 'm1', 300, 40));
+  writeFile(d, MAP, mapText(1, mapRow(1)).replace('# Brainstorm — idea\n', '# Brainstorm — idea\n\nStatus: decided\n'));
+  run(d, 'claude', 'post-tool', { tool_name: 'Edit', tool_input: { file_path: MAP, old_string: 'x', new_string: 'Status: decided' }, transcript_path: f, session_id: 's1' });
+  writeFile(d, 'specs/001-x/50-implementation.md', usageArtifact());
+  assert.equal(run(d, 'claude', 'post-tool', { ...write('specs/001-x/50-implementation.md'), transcript_path: f, session_id: 's1' }).out, '');
+  assert.equal(readFileSync(join(d, 'specs/001-x/50-implementation.md'), 'utf8'), usageArtifact(T1, '0s'));
 });
