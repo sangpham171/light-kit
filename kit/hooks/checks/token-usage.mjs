@@ -125,11 +125,26 @@ const cleanBrainstorms = (value) => {
   return out;
 };
 
+// Requests: an entry that is not an object, or a name that reaches the prototype, is dropped; its steps are
+// kept only when they are objects, so adding a delta can never write into a number or a string (F-1.3).
+const UNSAFE = new Set(['__proto__', 'constructor', 'prototype']);
+const cleanRequests = (value) => {
+  const out = {};
+  if (!isObject(value)) return out;
+  for (const [name, entry] of Object.entries(value)) {
+    if (UNSAFE.has(name) || !isObject(entry)) continue;
+    const steps = {};
+    for (const [step, row] of Object.entries(isObject(entry.steps) ? entry.steps : {})) if (!UNSAFE.has(step) && isObject(row)) steps[step] = row;
+    out[name] = { ...entry, steps };
+  }
+  return out;
+};
+
 const readState = (file) => {
   try {
     const s = JSON.parse(readFileSync(file, 'utf8'));
     if (s.version !== STATE_VERSION) return { sessions: {}, requests: {}, brainstorms: {} };
-    return { sessions: s.sessions ?? {}, requests: s.requests ?? {}, brainstorms: cleanBrainstorms(s.brainstorms), ...(typeof s.callsSince === 'string' ? { callsSince: s.callsSince } : {}) };
+    return { sessions: isObject(s.sessions) ? s.sessions : {}, requests: cleanRequests(s.requests), brainstorms: cleanBrainstorms(s.brainstorms), ...(typeof s.callsSince === 'string' ? { callsSince: s.callsSince } : {}) };
   } catch { return { sessions: {}, requests: {}, brainstorms: {} }; }
 };
 

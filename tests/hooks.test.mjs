@@ -1557,3 +1557,20 @@ test('token-usage: an untouched map write leaves its delta to the next artifact 
   assert.equal(run(d, 'claude', 'post-tool', { ...write('specs/001-x/50-implementation.md'), transcript_path: f, session_id: 's1' }).out, '');
   assert.equal(readFileSync(join(d, 'specs/001-x/50-implementation.md'), 'utf8'), usageArtifact(T1, '0s'));
 });
+
+test('token-usage: a malformed requests record never throws on a map write (review F-1.3)', () => {
+  for (const requests of ['5', '{"001-x":{"steps":{"brainstorm":5}}}', '{"001-x":{"steps":7}}', '{"001-x":"x","__proto__":{"steps":{}}}']) {
+    const d = project(); withSpec(d);
+    writeFileSync(join(d, '.light-kit/usage.json'), `{"version":3,"sessions":{},"requests":${requests}}`);
+    const f = join(d, 'session.jsonl');
+    writeFileSync(f, usageEntry(100, 20, '2026-01-01T00:00:00Z', 'm1', 300, 40));
+    writeFile(d, MAP, mapText(1, mapRow(1)).replace('Request: none', 'Request: specs/001-x'));
+    const r = run(d, 'claude', 'post-tool', mapCall(f));
+    assert.equal(r.code, 0, requests);
+    assert.equal(r.err, '', requests);
+    assert.match(readFileSync(join(d, MAP), 'utf8'), new RegExp(`round-1\\n    request: 001-x\\n    tokens: ${T1}`), requests);
+    const raw = readFileSync(join(d, '.light-kit/usage.json'), 'utf8');
+    assert.equal(JSON.parse(raw).requests['001-x'].steps.brainstorm.input, 100, requests);
+    assert.doesNotMatch(raw, /__proto__/, requests);
+  }
+});
