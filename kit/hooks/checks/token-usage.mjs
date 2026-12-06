@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join } from 'node:path';
-import { inSubagent, subagentRecord } from '../lib/subagents.mjs';
+import { subagentRecord, writerOf } from '../lib/subagents.mjs';
 import { deltaUsage, formatCount, formatDuration, formatUsage, totalUsage, usageFromCopilot, usageFromTranscript } from '../lib/usage.mjs';
 
 // Request artifacts carry a `usage:` entry in their header. After an artifact is written, read how much
@@ -122,7 +122,7 @@ export default {
     const transcript = payload.transcript_path ?? payload.transcriptPath ?? '';
     // Inside a subagent Claude Code names it (agent_id): the write is charged from that subagent's own record,
     // never the main one. An id that is invalid or has no record leaves the header unfilled.
-    const subagent = inSubagent(ctx);
+    const { subagent } = writerOf(ctx); // agent_type without agent_id: a main-session write
     let current;
     if (subagent) {
       const record = subagentRecord(ctx);

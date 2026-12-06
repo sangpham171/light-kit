@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { subagentAgents, subagentRecord } from '../kit/hooks/lib/subagents.mjs';
+import { subagentAgents, subagentRecord, writerOf } from '../kit/hooks/lib/subagents.mjs';
 import { normalize } from '../kit/hooks/lib/normalize.mjs';
 import { modelFromTranscript } from '../kit/hooks/lib/model.mjs';
 
@@ -75,4 +75,13 @@ test('modelFromTranscript skips a <synthetic> last turn', () => {
   assert.equal(modelFromTranscript(s.transcript), 'claude-opus-5-5');
   writeFileSync(s.transcript, line({ type: 'assistant', message: { model: '<synthetic>' } }));
   assert.equal(modelFromTranscript(s.transcript), '');
+});
+
+test('writerOf: agent_id makes a subagent write; agent_type without agent_id is a main-session write by that agent (review F-1.3)', () => {
+  const ctx = (payload) => ({ client: 'claude', payload, agentId: /^[A-Za-z0-9_-]+$/.test(payload.agent_id ?? '') ? payload.agent_id : '', agentType: /^[A-Za-z0-9][A-Za-z0-9_.:-]*$/.test(payload.agent_type ?? '') ? payload.agent_type : '' });
+  assert.deepEqual(writerOf(ctx({ agent_id: 'a1', agent_type: 'light-x' })), { subagent: true, agentType: 'light-x' });
+  assert.deepEqual(writerOf(ctx({ agent_id: '../x' })), { subagent: true, agentType: '' });
+  assert.deepEqual(writerOf(ctx({ agent_type: 'light-x' })), { subagent: false, agentType: 'light-x' });
+  assert.deepEqual(writerOf(ctx({ agent_type: 'bad\nshape' })), { subagent: false, agentType: null });
+  assert.deepEqual(writerOf(ctx({})), { subagent: false, agentType: '' });
 });

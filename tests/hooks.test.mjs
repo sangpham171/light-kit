@@ -910,6 +910,15 @@ test('token-usage: a subagent write is charged with its own record; the main bas
   assert.equal(tokensOf(d, 'specs/001-x/40-plan.md'), '150 input · 0 cache read · 0 cache write · 30 output · 180 total');
 });
 
+test('token-usage: agent_type without agent_id is a main-session write, charged from the main record (review F-1.3)', () => {
+  const d = project(); withSpec(d);
+  const f = subSession(d, { a1: usageEntry(7, 3) });
+  writeFile(d, 'specs/001-x/50-implementation.md', usageArtifact());
+  run(d, 'claude', 'post-tool', { ...write('specs/001-x/50-implementation.md'), transcript_path: f, session_id: 's1', agent_type: 'light-developer' });
+  assert.equal(tokensOf(d, 'specs/001-x/50-implementation.md'), '100 input · 0 cache read · 0 cache write · 20 output · 120 total');
+  assert.equal(usageState(d).sessions['s1:'], undefined);
+});
+
 test('token-usage: two subagents keep separate baselines', () => {
   const d = project(); withSpec(d);
   const f = subSession(d, { a1: usageEntry(7, 3), a2: usageEntry(40, 4) });
