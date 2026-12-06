@@ -39,8 +39,11 @@ const subRecord = turn('claude-sub-1') + turn(OBSERVED);
 function post(dir, payload, { client = 'claude', file = REL, content } = {}) {
   const abs = join(dir, file);
   if (content !== undefined) { mkdirSync(dirname(abs), { recursive: true }); writeFileSync(abs, content); }
+  // A Write carries the whole file it wrote: the content on disk.
+  let written = '';
+  try { written = readFileSync(abs, 'utf8'); } catch { /* no file */ }
   const r = spawnSync('node', [join(dir, '.light-kit/hooks/run.mjs'), '--client', client, '--event', 'post-tool'], {
-    cwd: dir, input: JSON.stringify({ cwd: dir, tool_name: 'Write', tool_input: { file_path: file }, session_id: 's1', ...payload }), encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: '' },
+    cwd: dir, input: JSON.stringify({ cwd: dir, tool_name: 'Write', tool_input: { file_path: file, content: written }, session_id: 's1', ...payload }), encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: '' },
   });
   // Claude's post-tool output is JSON: the message is read from its decoded additionalContext as well as raw.
   let context = '';
@@ -166,6 +169,60 @@ for (const [name, act] of NEGATIVE) {
     assert.equal(file, name === 'a file that is not an artifact' ? before : before);
   });
 }
+
+// Review F-1.1: only an entry this tool call wrote is filled or reported. An Edit names its new text; an
+// older entry the edit does not touch belongs to an earlier run (another session, an earlier subagent).
+const BODY = 'Body mentions model: unknown and thinking: unknown and stays as it is.';
+const editCall = (newStrings, extra = {}) => ({
+  tool_name: newStrings.length > 1 ? 'MultiEdit' : 'Edit',
+  tool_input: newStrings.length > 1
+    ? { file_path: REL, edits: newStrings.map((n) => ({ old_string: 'x', new_string: n })) }
+    : { file_path: REL, old_string: 'x', new_string: newStrings[0] },
+  ...extra,
+});
+const OWN = '    thinking: unknown\n    level: medium';
+
+test('main-session edit: an older unset entry the edit does not touch stays as it is, silent; an edit of that entry fills it', () => {
+  const dir = project();
+  const transcript = session(dir);
+  const main = { transcript_path: transcript, effort: { level: 'medium' } };
+  const before = artifact(entry('light-tester', 'claude-t', 'low'), entry('light-developer', 'unknown', 'unknown'));
+  const body = post(dir, { ...main, ...editCall([BODY]) }, { content: before });
+  assert.equal(body.file, before);
+  assert.doesNotMatch(body.text, /runs-fill/);
+  // A new text that occurs more than once (here also in the body) cannot tell which place it was written to.
+  const loose = post(dir, { ...main, ...editCall(['model: unknown']) }, { content: before });
+  assert.equal(loose.file, before);
+  // Control: the same file, the edit wrote the entry's lines.
+  const own = post(dir, { ...main, ...editCall([OWN]) }, { content: before });
+  assert.equal(own.file, artifact(entry('light-tester', 'claude-t', 'low'), entry('light-developer', MAIN, 'medium')));
+  // A MultiEdit counts each of its new texts.
+  const multi = post(dir, { ...main, ...editCall([BODY, OWN]) }, { content: before });
+  assert.equal(multi.file, own.file);
+});
+
+test('main-session edit: a differing value in an entry the edit does not touch raises no mismatch message', () => {
+  const dir = project();
+  const transcript = session(dir);
+  const main = { transcript_path: transcript, effort: { level: 'medium' } };
+  const before = artifact(entry('light-developer', 'x-old', 'low'));
+  const body = post(dir, { ...main, ...editCall([BODY]) }, { content: before });
+  assert.equal(body.file, before);
+  assert.doesNotMatch(body.text, /runs-fill/);
+  const own = post(dir, { ...main, ...editCall(['    thinking: low\n    level: medium']) }, { content: before });
+  assert.match(own.text, /runs-fill: .* model is "x-old"/); // control: the touched entry is reported
+});
+
+test('subagent edit: the earlier run\'s unset entry the edit does not touch stays as it is; an edit of it fills it', () => {
+  const dir = project();
+  const transcript = session(dir, { subagents: { a1: subRecord }, metas: { a1: 'light-developer' } });
+  const before = artifact(entry('light-developer', 'unknown', 'unknown'));
+  const body = post(dir, { ...subCall(transcript), ...editCall([BODY]) }, { content: before });
+  assert.equal(body.file, before);
+  assert.doesNotMatch(body.text, /runs-fill/);
+  const own = post(dir, { ...subCall(transcript), ...editCall([OWN]) }, { content: before });
+  assert.equal(own.file, artifact(entry('light-developer', OBSERVED, 'high')));
+});
 
 test('mode off: no fill and no message, where the default fills', () => {
   const on = control();

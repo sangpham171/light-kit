@@ -41,13 +41,25 @@ export function setRunFields(text, index, fields) {
   return src.slice(0, at) + lines.join(nl) + src.slice(at + match[2].length);
 }
 
+// Each entry also carries its block's offsets in the whole text (start, end), so a caller can tell
+// whether a write touched it.
 export function runsOf(text) {
-  const header = headerOf(text);
+  const src = String(text ?? '');
+  const header = headerOf(src);
+  const base = header ? src.indexOf(header) : 0;
+  let cursor = 0;
   return header.split(/\nusage:/)[0]
     .split(/\n(?=\s*- )/)
-    .filter((block) => /^\s*- /.test(block) && /\bagent:/.test(block))
-    .map((block) => ({
+    .map((block) => {
+      const at = header.indexOf(block, cursor);
+      cursor = at + block.length;
+      return { block, start: base + at, end: base + at + block.length };
+    })
+    .filter(({ block }) => /^\s*- /.test(block) && /\bagent:/.test(block))
+    .map(({ block, start, end }) => ({
       block,
+      start,
+      end,
       agent: value(block, 'agent'),
       part: value(block, 'part'),
       model: value(block, 'model'),
