@@ -707,6 +707,17 @@ test('artifact-header: the warning says to write unknown when not known and that
   assert.match(text, /write `unknown` for a value you do not know; in Claude Code the `runs-fill` hook fills the model and thinking/);
 });
 
+test('artifact-header: a template placeholder left in agent, model or thinking is not a complete entry (review F-1.2)', () => {
+  const d = project(); withSpec(d);
+  const head = (agent, model, thinking) => '---\nstep: plan\nruns:\n  - agent: ' + agent + '\n    model: ' + model + '\n    thinking: ' + thinking + '\n    level: medium\n---\n# Plan\n';
+  writeFile(d, 'specs/001-x/40-plan.md', head('light-tech-lead', 'unknown', 'unknown'));
+  assert.ok(!warns(run(d, 'copilot', 'post-tool', write('specs/001-x/40-plan.md'))), 'control: unknown is complete');
+  for (const h of [head('<agent>', 'unknown', 'unknown'), head('light-tech-lead', '<model id or unknown>', 'unknown'), head('light-tech-lead', 'unknown', '<reasoning setting or unknown>')]) {
+    writeFile(d, 'specs/001-x/40-plan.md', h);
+    assert.ok(warns(run(d, 'copilot', 'post-tool', write('specs/001-x/40-plan.md'))), h);
+  }
+});
+
 test('artifact-header: quiet with a complete header, accepts unknown, ignores other files', () => {
   const d = project(); withSpec(d);
   writeFile(d, 'specs/001-x/40-plan.md', HEADER());
@@ -848,7 +859,8 @@ test('token-usage: the template placeholder is replaced by the step totals', () 
   writeFileSync(f, usageEntry(10, 1, '2026-01-01T00:00:00Z'));
   writeFile(d, 'specs/001-x/50-implementation.md',
     readFileSync(new URL('../kit/templates/50-implementation.md', import.meta.url), 'utf8'));
-  assert.equal(run(d, 'claude', 'post-tool', { ...write('specs/001-x/50-implementation.md'), transcript_path: f, session_id: 's6' }).out, '');
+  // The raw template's runs placeholders draw an artifact-header warning (review F-1.2); token-usage stays silent.
+  assert.doesNotMatch(run(d, 'claude', 'post-tool', { ...write('specs/001-x/50-implementation.md'), transcript_path: f, session_id: 's6' }).out, /token-usage/);
   const written = readFileSync(join(d, 'specs/001-x/50-implementation.md'), 'utf8');
   assert.match(written, /usage:\n  tokens: 10 input · 0 cache read · 0 cache write · 1 output · 11 total\n  time: 0s\n---/);
   assert.doesNotMatch(written, /<input>/);
