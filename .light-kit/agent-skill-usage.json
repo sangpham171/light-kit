@@ -114,22 +114,26 @@
     "repl_24ddff7f-bedd-4961-ae7b-db38f8b433ff",
     "repl_c01e400c-ece3-4c4c-9250-5c32afb9d02c",
     "repl_00931d81-9372-4033-b17a-85e7dfeffe98",
-    "repl_b4d571df-417b-4826-b599-34f1cd0ab33d"
+    "repl_b4d571df-417b-4826-b599-34f1cd0ab33d",
+    "repl_af21105a-8fc5-45a5-8580-ba4a321da406",
+    "repl_a2ac6511-de7f-4659-893c-455664ea48b3",
+    "repl_16711954-4ef3-4a81-bea1-cf2e31a000d2"
   ],
   "forks": [],
   "forksSince": "2026-12-05T21:33:56.402Z",
   "requests": {
     "(no request)": {
       "first": "2026-11-22T14:56:26.370Z",
-      "last": "2026-12-05T21:49:16.359Z",
+      "last": "2026-12-06T08:21:48.812Z",
       "agents": {
         "light-reviewer": 2,
         "light-tester": 4,
-        "claude-code-guide": 1
+        "claude-code-guide": 1,
+        "light-brainstormer": 1
       },
       "skills": {
         "light-hooks-config": 1,
-        "light-request": 7,
+        "light-request": 8,
         "light-triage": 2,
         "light-request-branch": 2,
         "light-rules": 1,
@@ -563,6 +567,17 @@
         "light-commit": 1,
         "light-tech-debt": 1
       }
+    },
+    "067-brainstorm-header": {
+      "first": "2026-12-06T08:21:42.706Z",
+      "last": "2026-12-06T08:37:47.280Z",
+      "agents": {
+        "light-orchestrator": 3,
+        "light-tech-lead": 1,
+        "light-developer": 1,
+        "light-tester": 1
+      },
+      "skills": {}
     }
   }
 }
