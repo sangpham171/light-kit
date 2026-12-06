@@ -287,4 +287,8 @@ test('setRunFields: rewrites only that entry\'s model and thinking lines, inline
   assert.equal(setRunFields(inline, 0, { model: 'M', thinking: 'T' }),
     '---\nstep: plan\nruns:\n  - model: M\n    agent: light-a\n    thinking: T\n---\n\nmodel: unknown\n');
   assert.equal(setRunFields(indented, 5, { model: 'M' }), indented); // no such entry: unchanged
+  // Review F-1.5: a block without `agent:` is no entry for runsOf, so it is not counted here either.
+  const orphan = '  - part: orphan\n    model: unknown\n';
+  assert.equal(setRunFields(artifact(orphan, entry('light-a', 'unknown', 'unknown')), 0, { model: 'M' }),
+    artifact(orphan, entry('light-a', 'M', 'unknown')));
 });
