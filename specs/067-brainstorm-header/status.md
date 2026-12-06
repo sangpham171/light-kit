@@ -6,9 +6,9 @@ base_branch: feat/066-runs-model-effort
 base_commit: b02ca7e7ca31f65ad7da82d4fba2e8892589af03
 work_branch: feat/067-brainstorm-header
 review_turns: 1
-review_round: 0
-step: implement
-state: in-progress
+review_round: 1
+step: done
+state: done
 version_bump: minor
 ---
 
