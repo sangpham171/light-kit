@@ -7,8 +7,8 @@ runs:
     thinking: medium
     level: medium
 usage:
-  tokens: 58 input · 2,125,286 cache read · 118,845 cache write · 31,119 output · 2,275,308 total
-  time: 7m 11s
+  tokens: 68 input · 2,737,223 cache read · 134,723 cache write · 35,185 output · 2,907,199 total
+  time: 8m 21s
 ---
 
 # Plan
@@ -28,7 +28,7 @@ TDD on: each task writes its failing test first (`tests/hooks.test.mjs`, `tests/
 - [x] T3 Request attribution (AC5) — level: medium
   - Current round's `Request: specs/<slug>` line (inside that round section) naming an existing `specs/<slug>/` folder → also add the delta to `requests[slug].steps.brainstorm`; `none`, missing or non-existent → map only.
   - Check: conclusion written after a request-attributed round lists `- step: brainstorm`; a standalone round adds nothing to any request.
-- [ ] T4 usage-report (AC6) — level: medium
+- [x] T4 usage-report (AC6) — level: medium
   - Read `brainstorms/*.md` dated maps: rows `round-*`. Section `## Brainstorms`: Map | Rounds | Tokens | Weighted | In a request (tokens of rows with `request:`). Totals section unchanged (requests only), so nothing is counted twice. No `brainstorms/` → no section.
   - Check: test in the existing usage-report tests.
 - [ ] T5 Instructions and docs (AC1, R-012) — level: easy

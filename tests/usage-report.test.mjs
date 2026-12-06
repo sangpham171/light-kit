@@ -66,6 +66,27 @@ test('usage-report: totals, weighted cost, shares, medians and calls from a fixt
   assert.equal(snapshot(root), before); // read-only
 });
 
+test('usage-report: a Brainstorms section lists each dated map; rounds already counted in a request are not added to the totals', () => {
+  const root = fixture();
+  assert.doesNotMatch(run('--root', root).stdout, /## Brainstorms/); // no brainstorms/ folder: no section
+  put(root, 'brainstorms/2026-12-01-a.md', ['---', 'step: brainstorm', 'usage:',
+    '  - step: round-1', `    ${block(100, 0, 0, 0)}`, '    time: 1s',
+    '  - step: round-2', '    request: 001-a', `    ${block(0, 0, 0, 10)}`, '    time: 1s',
+    '  - step: total', `    ${block(999, 999, 999, 999)}`, '    time: 2s', // ignored: recomputed from the rounds
+    '---', '', '# Brainstorm — a', ''].join('\n'));
+  put(root, 'brainstorms/notes.md', ['---', 'usage:', '  - step: round-1', `    ${block(7, 0, 0, 0)}`, '---', ''].join('\n')); // not a map
+  put(root, 'brainstorms/2026-12-02-b.md', '# Brainstorm — b, written before maps had a header\n');
+  const before = snapshot(root);
+  const r = run('--root', root);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /## Brainstorms\n\n.*already in that request's `brainstorm` step.*\n\n\| Map \| Rounds \| Tokens \| Weighted \| In a request \|/);
+  assert.match(r.stdout, /\| 2026-12-01-a \| 2 \| 110 \| 150 \| 10 \|/);
+  assert.doesNotMatch(r.stdout, /\| notes|2026-12-02-b/);
+  assert.match(r.stdout, /\| 10,328 \| 1,805 \| 115 \| 10,000 \| 100 \| 113 \|/); // the requests' totals are unchanged
+  assert.equal(snapshot(root), before); // read-only
+});
+
+
 test('usage-report: --weights changes the weighted cost; a bad value fails with exit 2', () => {
   const root = fixture();
   assert.match(run('--root', root, '--weights', '1,1,1,1').stdout, /\| 001-a \| standard \| 10,210 \| 10,210 \|/);

@@ -6,6 +6,8 @@
 // `.light-kit/usage.json` (only the project's own state: a user-level install that keeps it under
 // `~/.light-kit/state/` reports no calls). A step's model calls are the calls the client recorded since the
 // previous artifact write in the session; context per call is (input + cache read + cache write) ÷ calls.
+// Brainstorm maps (`brainstorms/<date>-<slug>.md`) get their own section from their `round-N` rows; a round
+// run for a request is already in that request's `brainstorm` step, so the totals count requests only.
 // Prints Markdown on stdout and writes nothing. The weighted cost is in
 // input-token equivalents: by default input 1, cache read 0.1, cache write 1.25, output 5 (Anthropic
 // list-price ratios); a client with other prices passes its own with --weights.
@@ -127,11 +129,37 @@ for (const entry of list(join(root, 'specs'), { withFileTypes: true })) {
   requests.push({ slug: entry.name, workflow, steps, total, calls: callsOf(entry.name) });
 }
 
+// Brainstorm maps: one row per dated map with recorded rounds. The `total` row is recomputed, never read.
+function brainstormLines() {
+  const dir = join(root, 'brainstorms');
+  if (!existsSync(dir)) return [];
+  const maps = [];
+  for (const f of list(dir).filter((name) => /^\d{4}-\d\d-\d\d-.+\.md$/.test(name)).sort()) {
+    const header = headerOf(read(join(dir, f)));
+    countUnreadable(header);
+    const rows = header.split(/\n(?=\s*- step:)/).filter((b) => /^\s*- step:\s*round-\d+\b/.test(b));
+    let usage = ZERO();
+    let inRequest = ZERO();
+    for (const row of rows) {
+      const m = row.match(TOKENS);
+      if (!m) continue;
+      usage = add(usage, toUsage(m));
+      if (/^\s*request:\s*\S/m.test(row)) inRequest = add(inRequest, toUsage(m));
+    }
+    if (tokens(usage)) maps.push({ name: f.replace(/\.md$/, ''), rounds: rows.length, usage, inRequest });
+  }
+  if (!maps.length) return [];
+  return ['## Brainstorms', '', 'Rounds run for a request (`request:` on the row) are already in that request\'s `brainstorm` step and in the totals above; the rest is counted only here.', '',
+    '| Map | Rounds | Tokens | Weighted | In a request |', '|---|---|---|---|---|',
+    ...maps.map((m) => `| ${m.name} | ${m.rounds} | ${k(tokens(m.usage))} | ${k(weighted(m.usage))} | ${k(tokens(m.inRequest))} |`), ''];
+}
+const brainstorms = brainstormLines();
+
 const out = [];
 out.push(`# Token usage report`, '');
 out.push(`Requests with recorded usage: ${requests.length} of ${folders}. Weighted cost is in input-token equivalents: input ${W.input} · cache read ${W.cacheRead} · cache write ${W.cacheWrite} · output ${W.output}.`, '');
 if (unreadable) out.push(`Usage rows in an older format, not counted: ${unreadable}.`, '');
-if (!requests.length) { console.log(out.join('\n')); process.exit(0); }
+if (!requests.length) { console.log([...out, ...brainstorms].join('\n')); process.exit(0); }
 
 const all = requests.reduce((a, r) => add(a, r.total), ZERO());
 const allW = weighted(all);
@@ -171,4 +199,5 @@ out.push('## Top requests by weighted cost', '', '| Request | Workflow | Tokens 
 for (const r of [...requests].sort((a, b) => weighted(b.total) - weighted(a.total)).slice(0, 10)) {
   out.push(`| ${r.slug} | ${r.workflow} | ${k(tokens(r.total))} | ${k(weighted(r.total))} | ${r.calls ? k(r.calls.calls) : '—'} | ${r.calls ? k(r.calls.perCall) : '—'} |`);
 }
+if (brainstorms.length) out.push('', ...brainstorms);
 console.log(out.join('\n'));
