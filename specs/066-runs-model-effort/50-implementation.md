@@ -21,9 +21,14 @@ runs:
     model: unknown
     thinking: unknown
     level: hard
+  - agent: light-developer
+    part: review round 1 fixes
+    model: claude-opus-5-5
+    thinking: unknown
+    level: unknown
 usage:
-  tokens: 26 input · 1,021,017 cache read · 88,692 cache write · 4,155 output · 1,113,890 total
-  time: 15m 30s
+  tokens: 36 input · 1,498,563 cache read · 96,388 cache write · 5,870 output · 1,600,857 total
+  time: 18m 58s
 ---
 
 # Implementation log
@@ -122,6 +127,79 @@ usage:
 - Task 6 — test — `npm test`; `npm run install-kit -- <scratch dir>` and checks of the installed files — 0e46055 — pass (424 tests, 423 pass, 0 fail, 1 skipped; installed copy holds runs-fill)
 
 ## Review rounds
+
+### Round 1 (light-reviewer)
+Copied in full from the reviewer's report (the reviewer had no write tool).
+
+**Verdict: changes requested.** There is 1 blocker, 3 should-fix and 6 nits.
+
+I had no shell here (only Read, Glob and Grep), so I could not run `git diff 898b81a..HEAD` or `npm test`. I reviewed the current state of every file named in `40-plan.md` and the `50-implementation.md` log against 00/10/40 instead. The test results below come from the log; I did not rerun them.
+
+#### Findings
+
+**F-1.1 — blocker — `kit/hooks/checks/runs-fill.mjs:16-27`, `:52`**
+- **Problem:** the hook fills the wrong run's entry. It only checks that a field says `unknown` or is empty. It never checks that the current write is the run that signed the entry. The D4 guard only looks at this session's `subagents/*.meta.json` files.
+- **Scenario 1, main session:** after `/clear` or in any new session, the orchestrator edits a file such as `specs/066-runs-model-effort/50-implementation.md` (for example to add `## Review rounds`). The last entry there is `light-developer` with `thinking: unknown`. No meta file in the new session names `light-developer`, so the orchestrator's effort (and its model, wherever the model was left unknown) is written into the developer's entry.
+- The same thing happens to any older request's artifact edited later, e.g. `specs/065-skill-fork-agent/60-conclusion.md`, whose tech-writer entry has `model: unknown`. That breaks the "no back-fill of old specs" constraint in 00-request, with wrong values.
+- **Scenario 2, subagent:** a later `light-developer` run (a fix round, or the parallel tasks 2 and 3 the plan allows) edits 50-implementation without adding its own entry. The earlier developer run's last entry gets this run's effort and model.
+- **Scenario 3, mismatch message:** when such an older entry holds a value that differs from the current run, the message reports a false mismatch. It invites the agent to "correct" a value that was right.
+- **Why it matters:** this is the misattribution that D4 and the rejected option D were meant to prevent ("a wrong value is not" truthful). The tests have no fixture for a pre-existing entry, so it ships uncaught (R-009).
+- **Fix:** fill an entry only if this tool call wrote it. For a `Write`, the entry must be in the written content. For an `Edit` or `MultiEdit`, the new text (`ctx.text`) must contain that entry's `agent:` line or its `model:`/`thinking:` lines. Apply the same test before sending a mismatch message. Add fixtures: an older unset entry plus an edit that does not touch the header, in both the main-session and subagent paths. Each should leave the file unchanged and print nothing.
+
+**F-1.2 — should-fix — `kit/hooks/checks/runs-fill.mjs:13`; Technical debt TD-2**
+- **Problem:** a template placeholder counts as a written value. An agent that keeps `model: <model id or unknown>` from the template gets no fill and a "mismatch" message. `artifact-header` also counts the placeholder as complete (`complete = r.agent && r.model && r.thinking`), so the header keeps the placeholder with no warning.
+- **Why the deferral reason is weak:** task 4 of this request rewrote those placeholders, and the fix is one regex.
+- **Fix:** make `UNSET` also match `^<.*>$`, and add a fixture holding the template placeholder. Then close TD-2.
+
+**F-1.3 — should-fix — `kit/hooks/checks/runs-fill.mjs:17` vs `kit/hooks/checks/token-usage.mjs:125`**
+- **Problem:** TD-1 is resolved in name only (R-019). `runs-fill` treats a payload with `agent_type` but no `agent_id` as a subagent write and skips it. `token-usage` treats the same payload as a main-session write. The two checks now disagree on the shared `inSubagent` decision.
+- **Possible impact (my recollection of the Claude Code hook docs; not verified in this repo, so a hypothesis per R-014):** Claude Code may also send `agent_type` in the main session of a `claude --agent <name>` run. If so, `runs-fill` never fills anything in such sessions, which contradicts the canonical sentence ("in Claude Code the `runs-fill` hook replaces…").
+- **Fix:** decide this once in `lib/subagents.mjs` and use it in both checks. When `agent_type` comes without `agent_id`, treat the write as a main-session write and match the last entry whose agent equals `agent_type`. Add a payload fixture for that case.
+
+**F-1.4 — should-fix — `kit/hooks/checks/runs-fill.mjs:45-46`; `kit/hooks/lib/model.mjs` (`scalar`)**
+- **Problem:** the model id goes into the artifact header unvalidated. `scalar` trims the ends but keeps inner newlines. The log says the effort was validated for exactly this reason ("a newline … must never reach it", R-020); the model, which goes into the same header, was not.
+- **Scenario:** a record whose `message.model` contains a newline injects extra header lines.
+- **Fix:** validate the model with a pattern (e.g. `^[A-Za-z0-9_.:\[\]@/-]{1,128}$`). Otherwise skip the entry. Add a fixture with a newline in the model.
+
+**F-1.5 — nit — `kit/hooks/lib/runs.mjs:35` vs `:48`**
+- **Problem:** `setRunFields` counts every `- ` line under `runs:`, but `runsOf` drops blocks that have no `agent:` line. With a malformed entry before the target, the two indexes differ and the wrong entry's lines are rewritten.
+- **Fix:** number entries the same way in both (skip blocks without `agent:` in `setRunFields`), and add one fixture for it.
+
+**F-1.6 — nit, debt missing from the list — `kit/hooks/checks/runs-fill.mjs:46` and `token-usage.mjs`**
+- **Problem:** every main-session artifact write now reads the whole main transcript twice: `modelFromTranscript` in `runs-fill` and `usageFromTranscript` in `token-usage`. Long sessions have large transcripts.
+- **Fix:** record this in Technical debt, or read only the tail for the model.
+
+**F-1.7 — nit, debt missing from the list — `kit/hooks/checks/token-usage.mjs:152`**
+- **Problem:** `state.sessions` now gains one `<session>:<agent_id>` row per subagent and is never pruned, so `.light-kit/usage.json`, which is committed, grows each request.
+- **Fix:** record it as debt, or prune subagent rows whose record no longer exists.
+
+**F-1.8 — nit — `tests/runs-fill.test.mjs:166`**
+- **Problem:** `name === 'a file that is not an artifact' ? before : before` gives the same value on both branches.
+- **Fix:** compare with `before` directly.
+
+**F-1.9 — nit — `kit/hooks/checks/artifact-header.mjs:47`**
+- **Problem:** the message says the hook "fills the model and thinking" without the scope of the decided rule: only `unknown` or empty values, and only when the record and an effort exist. Plan goal (b) accepts this wording, so it is not an R-012 violation, but an agent may read it as "always filled".
+- **Fix:** say "fills an `unknown` or empty model and thinking".
+
+**F-1.10 — nit — `kit/skills/light-model-routing/SKILL.md:64`**
+- **Problem:** "Tasks run on the same model and level may share an entry" (pre-existing) clashes with `runs-fill`. A shared entry gets the effort of whichever run wrote first, and a later run with a different effort triggers a mismatch message.
+- **Fix:** mention it in the `runs-fill` README row, or drop the sharing allowance.
+
+#### What passed
+- **Plan decisions:** D1 to D3 and D5 to D10 are implemented as written. The shared lib (`kit/hooks/lib/subagents.mjs`) is used by `agent-skill-usage`, `runs-fill`, `token-usage` and `normalize`. Traversal and symlinked records are rejected.
+- **Confirmed rules:**
+  - R-012: the canonical sentence is identical in `kit/instructions/core.md:22`, `docs/usage.md:60` and `kit/hooks/README.md:17`, and pinned in `tests/kit.test.mjs:921`. The old wording is gone from `kit/` and `docs/`.
+  - R-013: the orchestrator line asks agents only for what they know.
+  - R-006: the README says per-subagent baselines begin at install.
+  - R-009: the negative cases each have a positive control and fixtures holding the forbidden state, except the gap in F-1.1.
+- **Pending rules:**
+  - R-010: `runs-fill` has a single entry point, the hook, and the `off` switch is tested.
+  - R-015: the full suite was run after each shared-module task, and the miss in task 4 was recorded.
+- **Technical debt:** TD-1 is only partly resolved (F-1.3). The TD-2 deferral is weak (F-1.2). TD-3 is a fair deferral but should name the cross-session case once F-1.1 is fixed. F-1.6 and F-1.7 are missing from the list.
+
+#### Fixes (light-developer)
+| Finding | Severity | Status | Commit | Test |
+|---|---|---|---|---|
 
 ## Verification (light-tester, base c6f130e)
 Evidence: `AC n — type — artifact or command — commit — result`.
