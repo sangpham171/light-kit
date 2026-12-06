@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { RUNS_ARTIFACT, runsOf, setRunFields } from '../lib/runs.mjs';
 import { modelFromTranscript } from '../lib/model.mjs';
-import { AGENT_NAME, subagentAgents, subagentRecord } from '../lib/subagents.mjs';
+import { AGENT_NAME, inSubagent, sameAgent, subagentAgents, subagentRecord } from '../lib/subagents.mjs';
 
 // Claude Code only. After an artifact write, fill the writing run's `model:` and `thinking:` in the
 // `runs:` header when they are `unknown` or empty: the model from the run's own session record (the
@@ -11,23 +11,20 @@ import { AGENT_NAME, subagentAgents, subagentRecord } from '../lib/subagents.mjs
 // Any missing or odd input leaves the file untouched and silent.
 
 const UNSET = (v) => !v || /^unknown$/i.test(v);
-const present = (v) => v !== undefined && v !== null;
 
 // The entry this write belongs to, or -1.
 function target(ctx, entries) {
-  const p = ctx.payload ?? {};
-  if (present(p.agent_id) || present(p.agent_type)) {
+  if (inSubagent(ctx) || (ctx.payload?.agent_type !== undefined && ctx.payload?.agent_type !== null)) {
     // A subagent write: both identity fields must be valid, never fall back to the main record (D6).
     if (!ctx.agentId || !ctx.agentType) return -1;
-    const short = ctx.agentType.split(':').pop();
-    for (let i = entries.length - 1; i >= 0; i--) if (entries[i].agent === ctx.agentType || entries[i].agent === short) return i;
+    for (let i = entries.length - 1; i >= 0; i--) if (sameAgent(ctx.agentType, entries[i].agent)) return i;
     return -1;
   }
   // A main-session write: the last entry, unless that agent ran as a subagent here and may own the entry (D4).
   const last = entries.length - 1;
   if (last < 0 || !AGENT_NAME.test(entries[last].agent)) return -1;
   const ran = subagentAgents(ctx);
-  return ran.some((t) => t === entries[last].agent || t.split(':').pop() === entries[last].agent) ? -1 : last;
+  return ran.some((t) => sameAgent(t, entries[last].agent)) ? -1 : last;
 }
 
 export default {
