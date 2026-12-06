@@ -27,8 +27,8 @@ runs:
     thinking: unknown
     level: unknown
 usage:
-  tokens: 36 input · 1,498,563 cache read · 96,388 cache write · 5,870 output · 1,600,857 total
-  time: 27m 25s
+  tokens: 38 input · 1,599,491 cache read · 96,388 cache write · 6,484 output · 1,702,401 total
+  time: 29m 37s
 ---
 
 # Implementation log
@@ -232,3 +232,15 @@ Evidence: `AC n — type — artifact or command — commit — result`.
 - Suite — CLI — `npm test` — c6f130e — pass (424 tests, 423 pass, 0 fail, 1 skipped)
 - End to end — CLI — `claude -p ... --allowedTools "Write,Agent"` in a scratch dir with the kit installed by `npm run install-kit`; the light-tester subagent wrote `specs/001-e2e/50-implementation.md` with `model: unknown`, `thinking: unknown` — c6f130e — pass: header became `model: claude-sonnet-5-5`, `thinking: medium`; matches the subagent's meta (`model` claude-sonnet-5-5) and the agent file (`effort: medium`); main session ran another model and the entry was not filled from it. The hook also warned on the missing `usage:` block of that minimal file (expected).
 - Not run: namespaced plugin agent in a real session (unit-tested only).
+
+## Verification (re-verification after fix round 1, part: re-verification, light-tester)
+Evidence base c6f130e; `git log c6f130e..HEAD -- <files>` was run for each line below and reported changes (6333d45..e1e7c93) for every file set, so every line was captured again at HEAD d4cdf5a.
+- AC 1 — test — `git log c6f130e..HEAD -- runs-fill.mjs lib/subagents.mjs lib/runs.mjs tests/runs-fill.test.mjs tests/subagents.test.mjs` (6 commits); `npm test` — d4cdf5a — pass
+- AC 2 — test — same files, 6 commits; `npm test` — d4cdf5a — pass
+- AC 3 — test — same files plus lib/model.mjs, 6 commits; `npm test` — d4cdf5a — pass
+- AC 4 — test — same files, 6 commits; `npm test` — d4cdf5a — pass
+- AC 5 — test — token-usage.mjs, lib, tests/hooks.test.mjs, 6 commits; `npm test` — d4cdf5a — pass
+- AC 6 — test — kit templates/agents/skills, tests/kit.test.mjs, 4 commits; `npm test` — d4cdf5a — pass
+- AC 7 — doc — kit/hooks/README.md, docs/usage.md, 5 commits; both files read earlier, rows updated in e1e7c93 — d4cdf5a — pass
+- Suite — CLI — `npm test` — d4cdf5a — pass (435 tests, 434 pass, 0 fail, 1 skipped)
+- End to end, new case (F-1.1) — CLI — kit reinstalled with `npm run install-kit -- <scratch>/e2e`; `specs/002-old/50-implementation.md` held an older `light-tester` entry with `model: unknown`, `thinking: unknown`; `claude -p` ran the light-tester subagent (meta: agentType light-tester, model claude-sonnet-5-5), which used Edit to change only the body heading — d4cdf5a — pass: the body changed, the header stayed `unknown`/`unknown`, no message. Positive control: the unit fixtures for the same entry written by the call (tests/runs-fill.test.mjs); the live fill case was not re-run in this session (last live fill: c6f130e, 001-e2e). The headless `claude -p` process hung about 16 minutes after finishing and was killed.
