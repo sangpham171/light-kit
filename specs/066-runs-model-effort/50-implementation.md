@@ -16,9 +16,14 @@ runs:
     model: claude-opus-5-5
     thinking: unknown
     level: hard
+  - agent: light-tester
+    part: verification
+    model: unknown
+    thinking: unknown
+    level: hard
 usage:
-  tokens: 20 input · 753,717 cache read · 85,206 cache write · 3,252 output · 842,195 total
-  time: 14m 3s
+  tokens: 26 input · 1,021,017 cache read · 88,692 cache write · 4,155 output · 1,113,890 total
+  time: 15m 30s
 ---
 
 # Implementation log
@@ -117,3 +122,16 @@ usage:
 - Task 6 — test — `npm test`; `npm run install-kit -- <scratch dir>` and checks of the installed files — 0e46055 — pass (424 tests, 423 pass, 0 fail, 1 skipped; installed copy holds runs-fill)
 
 ## Review rounds
+
+## Verification (light-tester, base c6f130e)
+Evidence: `AC n — type — artifact or command — commit — result`.
+- AC 1 — test — tests/runs-fill.test.mjs (subagent fill, `ns:` match, other entries byte-identical), tests/subagents.test.mjs — c6f130e — pass
+- AC 2 — test — tests/runs-fill.test.mjs (main fill; no fill when a meta names the agent) — c6f130e — pass
+- AC 3 — test — tests/runs-fill.test.mjs (model and thinking mismatch, JSON-quoted message) — c6f130e — pass
+- AC 4 — test — tests/runs-fill.test.mjs (14 negative cases after positive controls), tests/subagents.test.mjs (traversal, symlink, synthetic) — c6f130e — pass
+- AC 5 — test — tests/hooks.test.mjs (subagent vs main usage, per-agent baseline) — c6f130e — pass
+- AC 6 — test — tests/kit.test.mjs (canonical sentence, 7 templates, orchestrator line, no old wording), tests/hooks.test.mjs — c6f130e — pass
+- AC 7 — doc — kit/hooks/README.md `runs-fill` row and token-usage notes, docs/usage.md — c6f130e — pass
+- Suite — CLI — `npm test` — c6f130e — pass (424 tests, 423 pass, 0 fail, 1 skipped)
+- End to end — CLI — `claude -p ... --allowedTools "Write,Agent"` in a scratch dir with the kit installed by `npm run install-kit`; the light-tester subagent wrote `specs/001-e2e/50-implementation.md` with `model: unknown`, `thinking: unknown` — c6f130e — pass: header became `model: claude-sonnet-5-5`, `thinking: medium`; matches the subagent's meta (`model` claude-sonnet-5-5) and the agent file (`effort: medium`); main session ran another model and the entry was not filled from it. The hook also warned on the missing `usage:` block of that minimal file (expected).
+- Not run: namespaced plugin agent in a real session (unit-tested only).
