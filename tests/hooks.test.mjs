@@ -1486,3 +1486,42 @@ test('token-usage: malformed brainstorm rows in the state file are dropped, neve
   const state = JSON.parse(raw);
   assert.deepEqual(state.brainstorms['2026-12-06-idea'].rounds['2'], { input: 7, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0, timeMs: 0, timed: false });
 });
+
+test('token-usage: a round whose Request names an existing request adds its delta to that request\'s brainstorm step', () => {
+  const d = project(); withSpec(d);
+  const f = join(d, 'session.jsonl');
+  writeFileSync(f, usageEntry(100, 20, '2026-01-01T00:00:00Z', 'm1', 300, 40));
+  // Round 1 named the request, round 2 (the current one) too.
+  const text = mapText(2, mapRow(1)).replace(/Request: none/g, 'Request: specs/001-x');
+  writeFile(d, MAP, text);
+  assert.equal(run(d, 'claude', 'post-tool', mapCall(f)).out, '');
+  assert.match(readFileSync(join(d, MAP), 'utf8'), new RegExp(`  - step: round-2\\n    request: 001-x\\n    tokens: ${T1}\\n`));
+  const state = JSON.parse(readFileSync(join(d, '.light-kit/usage.json'), 'utf8'));
+  assert.deepEqual(state.requests['001-x'].steps.brainstorm, { input: 100, output: 20, cacheRead: 300, cacheWrite: 40, calls: 1, timeMs: 0, timed: true });
+  // The request's conclusion lists the brainstorm step.
+  writeFile(d, 'specs/001-x/status.md', '---\nworkflow: standard\nstep: conclude\nstate: in-progress\n---\n');
+  writeFileSync(f, usageEntry(1, 1, '2026-01-01T00:00:01Z', 'm2'), { flag: 'a' });
+  writeFile(d, 'specs/001-x/60-conclusion.md', '---\nstep: conclude\nruns:\n  - agent: light-tech-writer\n    model: m\n    thinking: high\n    level: easy\nusage:\n  - step: total\n    tokens: unknown\n    time: unknown\n---\n\n# Conclusion\n');
+  run(d, 'claude', 'post-tool', { ...write('specs/001-x/60-conclusion.md'), transcript_path: f, session_id: 's1' });
+  assert.match(readFileSync(join(d, 'specs/001-x/60-conclusion.md'), 'utf8'), new RegExp(`  - step: brainstorm\\n    tokens: ${T1}\\n`));
+});
+
+test('token-usage: a standalone round, a missing request or a request named only in an earlier round adds nothing to any request', () => {
+  const cases = [
+    ['none', (t) => t],
+    ['missing folder', (t) => t.replace(/Request: none/g, 'Request: specs/999-missing')],
+    ['path escape', (t) => t.replace(/Request: none/g, 'Request: specs/001-x/../001-x')],
+    ['earlier round only', (t) => t.replace('Request: none', 'Request: specs/001-x')],
+  ];
+  for (const [name, change] of cases) {
+    const d = project(); withSpec(d);
+    const f = join(d, 'session.jsonl');
+    writeFileSync(f, usageEntry(100, 20, '2026-01-01T00:00:00Z', 'm1', 300, 40));
+    writeFile(d, MAP, change(mapText(2, mapRow(1))));
+    assert.equal(run(d, 'claude', 'post-tool', mapCall(f)).out, '', name);
+    const state = JSON.parse(readFileSync(join(d, '.light-kit/usage.json'), 'utf8'));
+    assert.deepEqual(state.requests, {}, name);
+    assert.ok(state.brainstorms['2026-12-06-idea'].rounds['2'], name); // the map itself is still counted
+    assert.doesNotMatch(readFileSync(join(d, MAP), 'utf8'), /request:/, name);
+  }
+});

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join } from 'node:path';
 import { subagentRecord, writerOf } from '../lib/subagents.mjs';
 import { deltaUsage, formatCount, formatDuration, formatUsage, parseDuration, parseUsage, totalUsage, usageFromCopilot, usageFromTranscript } from '../lib/usage.mjs';
@@ -162,6 +162,19 @@ const roundOf = (text) => {
   const all = [...bodyOf(text).matchAll(/^## Round (\d+)\b/gm)];
   return all.length ? Number(all.at(-1)[1]) : 1;
 };
+// The request the current round was run for: its `Request: specs/<slug>` line, inside the last round's
+// section, naming a folder that exists next to `brainstorms/`. `none`, no line, a slug with a path in it or
+// a missing folder: the round belongs to the map alone.
+const requestOf = (text, mapPath) => {
+  const body = bodyOf(text);
+  const heads = [...body.matchAll(/^## Round \d+\b.*$/gm)];
+  if (!heads.length) return '';
+  const rest = body.slice(heads.at(-1).index + heads.at(-1)[0].length);
+  const section = rest.split(/^## /m)[0];
+  const slug = section.match(/^Request:[ \t]*specs\/(\S+?)\/?[ \t]*$/m)?.[1] ?? '';
+  if (!/^[\w.-]+$/.test(slug) || /^\.+$/.test(slug)) return '';
+  return existsSync(join(dirname(dirname(mapPath)), 'specs', slug)) ? slug : '';
+};
 const fieldOf = (block, key) => block.match(new RegExp(`^\\s*(?:-\\s+)?${key}:[ \\t]*(.*)$`, 'm'))?.[1]?.trim() ?? '';
 // The header's `usage:` rows as written, one text block each with its `step:` id; null when the header
 // has no `usage:` entry. A single unnamed block (the step form) holds no round and yields no rows.
@@ -216,8 +229,14 @@ function mapWrite({ hit, text, state, stateFile, delta, callsMissing }) {
     map.rounds[round] = { ...ZERO, ...(u ?? {}), timeMs: ms ?? 0, timed: ms !== null, ...(u ? { callsUnknown: true } : {}) };
   }
   const totals = addDelta(map.rounds[round], delta, callsMissing);
+  // A round run for a request is part of that request's work: its delta also goes to the request's
+  // `brainstorm` step, so the conclusion lists it. A malformed request record is left alone.
+  const request = requestOf(text, hit.path);
+  const entry = request ? (state.requests[request] ??= { steps: {} }) : null;
+  const attributed = isObject(entry) && isObject(entry.steps);
+  if (attributed) addDelta((entry.steps.brainstorm ??= { ...ZERO, timed: false }), delta, callsMissing);
   saveState(stateFile, state);
-  const row = yamlRow(id, totals, timeOf(totals));
+  const row = yamlRow(id, totals, timeOf(totals)).replace('\n', attributed ? `\n    request: ${request}\n` : '\n');
   const message = () => ({
     message: [
       `Token usage — brainstorm ${slug}, ${id}`,
