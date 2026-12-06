@@ -15,8 +15,9 @@ const value = (block, key) => {
 // A header field holding a template placeholder (`<model id or unknown>`) was never written: it reads as unset.
 export const isPlaceholder = (v) => /^<.*>$/.test(String(v ?? '').trim());
 
-// Document types whose header carries a `runs:` list (see the templates).
-export const RUNS_ARTIFACT = [/(^|\/)specs\/[^/]+\/\d\d-[^/]+\.md$/, /(^|\/)\.light-kit\/(codebase-map|assessment|standardization-backlog)\.md$/, /(^|\/)\.light-kit\/audits\/[^/]+\.md$/];
+// Document types whose header carries a `runs:` list (see the templates). A brainstorm map is a dated file
+// directly in `brainstorms/`; anything else in that folder is the user's own.
+export const RUNS_ARTIFACT = [/(^|\/)specs\/[^/]+\/\d\d-[^/]+\.md$/, /(^|\/)\.light-kit\/(codebase-map|assessment|standardization-backlog)\.md$/, /(^|\/)\.light-kit\/audits\/[^/]+\.md$/, /(^|\/)brainstorms\/\d{4}-\d\d-\d\d-[^/]+\.md$/];
 
 // Rewrite the `model:`/`thinking:` lines of the run entry at `index` (as numbered by runsOf), inline on
 // the `- ` line or indented below it. Only those lines of the header change; anything else, the body
