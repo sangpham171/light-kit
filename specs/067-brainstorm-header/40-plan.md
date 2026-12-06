@@ -7,8 +7,8 @@ runs:
     thinking: medium
     level: medium
 usage:
-  tokens: 48 input · 1,572,407 cache read · 111,556 cache write · 25,923 output · 1,709,934 total
-  time: 5m 45s
+  tokens: 58 input · 2,125,286 cache read · 118,845 cache write · 31,119 output · 2,275,308 total
+  time: 7m 11s
 ---
 
 # Plan
@@ -25,7 +25,7 @@ TDD on: each task writes its failing test first (`tests/hooks.test.mjs`, `tests/
   - Header: parse existing `usage:` rows (list or single block). Replace/insert only `round-N` (with `request: <slug>` line when attributed), keep every other row's text as is, sort rounds numerically, recompute `total` from all rows' parsed tokens/time (rows with `unknown` add nothing; time `unknown` when no row has one). Add `parseUsage`/`parseDuration` to `lib/usage.mjs` as the inverse of `formatUsage`/`formatDuration`.
   - No fresh-session note for maps. A map without a `usage:` entry gets a short message with the rows, file untouched.
   - Check: tests for first round, second round keeps row 1 byte-identical, reset state keeps rows, header/body preserved, unchanged totals → no write.
-- [ ] T3 Request attribution (AC5) — level: medium
+- [x] T3 Request attribution (AC5) — level: medium
   - Current round's `Request: specs/<slug>` line (inside that round section) naming an existing `specs/<slug>/` folder → also add the delta to `requests[slug].steps.brainstorm`; `none`, missing or non-existent → map only.
   - Check: conclusion written after a request-attributed round lists `- step: brainstorm`; a standalone round adds nothing to any request.
 - [ ] T4 usage-report (AC6) — level: medium
