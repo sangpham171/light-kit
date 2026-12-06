@@ -286,3 +286,22 @@ stored. Safe to delete.
 | 2026-12-06T08:46:59Z | claude | Bash | shell | node kit/hooks/check-rules.mjs .light-kit/rule-checks/R-002.mjs |
 | 2026-12-06T08:46:59Z | claude | Bash | shell | node kit/hooks/rules-index.mjs \| grep -E "R-002\|R-024\|R-025" |
 | 2026-12-06T08:46:59Z | claude | Bash | shell | git add .light-kit/rules.md .light-kit/rule-checks/R-002.mjs && git commit -q -m "chore(rules): promote R-002, count R-024, add R-025 from request 067 review" |
+| 2026-12-06T08:47:06Z | claude | Bash | shell | git add -A .light-kit/usage.json .light-kit/agent-skill-usage.json .light-kit/agent-skill-usage.md specs/067-brainstorm-header specs/tool-log.md && git commit -q -m "chore(spec): record usage state an |
+| 2026-12-06T08:47:07Z | claude | Read | read | specs/067-brainstorm-header/status.md |
+| 2026-12-06T08:47:07Z | claude | Edit | write | specs/067-brainstorm-header/status.md |
+| 2026-12-06T08:47:07Z | claude | Edit | write | specs/067-brainstorm-header/status.md |
+| 2026-12-06T08:47:07Z | claude | Agent | other | - |
+| 2026-12-06T08:47:10Z | claude | Read | read | specs/067-brainstorm-header/00-request.md |
+| 2026-12-06T08:47:10Z | claude | Read | read | specs/067-brainstorm-header/10-understanding.md |
+| 2026-12-06T08:47:10Z | claude | Read | read | specs/067-brainstorm-header/40-plan.md |
+| 2026-12-06T08:47:10Z | claude | Read | read | specs/067-brainstorm-header/50-implementation.md |
+| 2026-12-06T08:47:10Z | claude | Read | read | specs/067-brainstorm-header/status.md |
+| 2026-12-06T08:47:11Z | claude | Read | read | kit/templates/60-conclusion.md |
+| 2026-12-06T08:47:16Z | claude | Read | read | specs/067-brainstorm-header/40-plan.md |
+| 2026-12-06T08:47:16Z | claude | Read | read | .git/logs/HEAD |
+| 2026-12-06T08:47:28Z | claude | Write | write | specs/067-brainstorm-header/60-conclusion.md |
+| 2026-12-06T08:47:37Z | claude | Bash | shell | git rev-parse --short HEAD |
+| 2026-12-06T08:47:37Z | claude | Read | read | specs/067-brainstorm-header/60-conclusion.md |
+| 2026-12-06T08:47:38Z | claude | Read | read | specs/067-brainstorm-header/status.md |
+| 2026-12-06T08:47:38Z | claude | Edit | write | specs/067-brainstorm-header/status.md |
+| 2026-12-06T08:47:38Z | claude | Edit | write | specs/067-brainstorm-header/status.md |

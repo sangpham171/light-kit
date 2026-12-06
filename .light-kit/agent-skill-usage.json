@@ -117,7 +117,8 @@
     "repl_b4d571df-417b-4826-b599-34f1cd0ab33d",
     "repl_af21105a-8fc5-45a5-8580-ba4a321da406",
     "repl_a2ac6511-de7f-4659-893c-455664ea48b3",
-    "repl_16711954-4ef3-4a81-bea1-cf2e31a000d2"
+    "repl_16711954-4ef3-4a81-bea1-cf2e31a000d2",
+    "repl_2653d94b-b0f3-4fd0-83ac-3ca4cc380a3e"
   ],
   "forks": [],
   "forksSince": "2026-12-05T21:33:56.402Z",
@@ -570,12 +571,13 @@
     },
     "067-brainstorm-header": {
       "first": "2026-12-06T08:21:42.706Z",
-      "last": "2026-12-06T08:37:47.280Z",
+      "last": "2026-12-06T08:47:07.544Z",
       "agents": {
         "light-orchestrator": 3,
         "light-tech-lead": 1,
         "light-developer": 1,
-        "light-tester": 1
+        "light-tester": 1,
+        "light-tech-writer": 1
       },
       "skills": {}
     }
