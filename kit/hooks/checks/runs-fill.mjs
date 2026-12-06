@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { RUNS_ARTIFACT, isPlaceholder, runsOf, setRunFields } from '../lib/runs.mjs';
-import { modelFromTranscript } from '../lib/model.mjs';
+import { MODEL_ID, modelFromTranscript } from '../lib/model.mjs';
 import { AGENT_NAME, sameAgent, subagentAgents, subagentRecord, writerOf } from '../lib/subagents.mjs';
 
 // Claude Code only. After an artifact write, fill the writing run's `model:` and `thinking:` in the
@@ -67,7 +67,7 @@ export default {
       if (index < 0 || !wroteEntry(ctx.input, text, entries[index])) continue;
       const record = writerOf(ctx).subagent ? subagentRecord(ctx) : String(ctx.payload?.transcript_path ?? '');
       const model = record && isAbsolute(record) ? modelFromTranscript(record) : '';
-      if (!model) continue;
+      if (!MODEL_ID.test(model)) continue; // it goes into the header: a newline or odd character must never reach it
       const observed = { model, thinking: ctx.effort };
       const entry = entries[index];
       const fill = {};

@@ -6,6 +6,9 @@ import { readHead, scalar } from './record.mjs';
 // Clients record the model in use for a session, which is the only value the agent cannot reliably know by
 // itself. Every reader is best-effort: it returns '' when the value is absent or unreadable, never throws.
 
+// A model id the kit may write into a header: one line of id characters, never a newline or a space.
+export const MODEL_ID = /^[A-Za-z0-9_.:[\]@/-]{1,128}$/;
+
 // A router picks the model per request, so the selection names no model: `unknown` stays truthful.
 const ROUTERS = new Set(['auto', 'default']);
 const named = (v) => { const model = scalar(v); return ROUTERS.has(model.toLowerCase()) ? '' : model; };

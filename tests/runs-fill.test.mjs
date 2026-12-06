@@ -149,6 +149,14 @@ const NEGATIVE = [
     writeFileSync(join(c.dir, 'sess', 'subagents', 'agent-a1.jsonl'), turn('<synthetic>'));
     return post(c.dir, subCall(c.transcript));
   }],
+  ['a model with a newline in the record (review F-1.4)', (c) => {
+    writeFileSync(join(c.dir, 'sess', 'subagents', 'agent-a1.jsonl'), turn('claude-x\n    thinking: injected'));
+    return post(c.dir, subCall(c.transcript));
+  }],
+  ['a model id with a space in the record (review F-1.4)', (c) => {
+    writeFileSync(join(c.dir, 'sess', 'subagents', 'agent-a1.jsonl'), turn('claude x'));
+    return post(c.dir, subCall(c.transcript));
+  }],
   ['no effort in the hook input', (c) => post(c.dir, subCall(c.transcript, { effort: undefined }))],
   ['an effort with a newline', (c) => post(c.dir, subCall(c.transcript, { effort: { level: 'high\nmodel: injected' } }))],
   ['the copilot client', (c) => post(c.dir, subCall(c.transcript), { client: 'copilot' })],
