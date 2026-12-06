@@ -6,9 +6,14 @@ runs:
     model: claude-opus-5-5
     thinking: unknown
     level: medium
+  - agent: light-tester
+    part: task 2 tests
+    model: claude-sonnet-5-5
+    thinking: unknown
+    level: hard
 usage:
-  tokens: 8 input · 317,130 cache read · 5,918 cache write · 1,827 output · 324,883 total
-  time: 3m 45s
+  tokens: 16 input · 580,523 cache read · 83,490 cache write · 2,723 output · 666,752 total
+  time: 5m 38s
 ---
 
 # Implementation log
@@ -23,6 +28,14 @@ usage:
 | 1 | subagentAgents: agent types of valid meta files only | b | lib returned undefined (stub) |
 | 1 | normalize exposes a validated agent id, agent type and effort | c | ctx.agentId undefined |
 | 1 | modelFromTranscript skips a <synthetic> last turn | d | returned `<synthetic>` |
+| 2 | tests/runs-fill.test.mjs: subagent write fills last matching entry from its own record and effort (a) | a | no fill: file unchanged (model/thinking stay empty) |
+| 2 | namespaced agent_type matches entry (b) | b | no fill: file unchanged |
+| 2 | main write fills when no meta names the agent, not otherwise (c) | c | no fill: file unchanged |
+| 2 | non-unknown value kept, mismatch message (d) | d | thinking not filled, no runs-fill message |
+| 2 | 14 negative cases, each paired with a positive control (e): no record, no entry, bad type, traversal, symlink, malformed, synthetic-only, no effort, newline effort, copilot/cursor/codex, non-artifact path, Bash | e | the control fill does not happen (no runs-fill check) |
+| 2 | mode off (f) | f | control fill does not happen |
+| 2 | runs before artifact-header (g) | g | empty entry not filled |
+| 2 | setRunFields unit | a | setRunFields is not exported from lib/runs.mjs |
 
 | Task | Goal | Test or check | Result |
 |---|---|---|---|
