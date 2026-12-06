@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { RUNS_ARTIFACT, isPlaceholder, runsOf, setRunFields } from '../lib/runs.mjs';
 import { modelFromTranscript } from '../lib/model.mjs';
-import { AGENT_NAME, inSubagent, sameAgent, subagentAgents, subagentRecord } from '../lib/subagents.mjs';
+import { AGENT_NAME, sameAgent, subagentAgents, subagentRecord, writerOf } from '../lib/subagents.mjs';
 
 // Claude Code only. After an artifact write, fill the writing run's `model:` and `thinking:` in the
 // `runs:` header when they are `unknown`, empty or a template placeholder: the model from the run's own session record (the
@@ -30,18 +30,24 @@ function wroteEntry(input, text, entry) {
 }
 
 // The entry this write belongs to, or -1.
+const lastOf = (entries, agentType) => {
+  for (let i = entries.length - 1; i >= 0; i--) if (sameAgent(agentType, entries[i].agent)) return i;
+  return -1;
+};
+
 function target(ctx, entries) {
-  if (inSubagent(ctx) || (ctx.payload?.agent_type !== undefined && ctx.payload?.agent_type !== null)) {
+  const writer = writerOf(ctx);
+  if (writer.subagent) {
     // A subagent write: both identity fields must be valid, never fall back to the main record (D6).
-    if (!ctx.agentId || !ctx.agentType) return -1;
-    for (let i = entries.length - 1; i >= 0; i--) if (sameAgent(ctx.agentType, entries[i].agent)) return i;
-    return -1;
+    if (!ctx.agentId || !writer.agentType) return -1;
+    return lastOf(entries, writer.agentType);
   }
-  // A main-session write: the last entry, unless that agent ran as a subagent here and may own the entry (D4).
-  const last = entries.length - 1;
-  if (last < 0 || !AGENT_NAME.test(entries[last].agent)) return -1;
-  const ran = subagentAgents(ctx);
-  return ran.some((t) => sameAgent(t, entries[last].agent)) ? -1 : last;
+  if (writer.agentType === null) return -1; // an agent was named, but not validly
+  // A main-session write: the last entry of the named agent (`claude --agent`), else the last entry; never one
+  // whose agent ran as a subagent here and may own it (D4).
+  const index = writer.agentType ? lastOf(entries, writer.agentType) : entries.length - 1;
+  if (index < 0 || !AGENT_NAME.test(entries[index].agent)) return -1;
+  return subagentAgents(ctx).some((t) => sameAgent(t, entries[index].agent)) ? -1 : index;
 }
 
 export default {
@@ -59,7 +65,7 @@ export default {
       const entries = runsOf(text);
       const index = target(ctx, entries);
       if (index < 0 || !wroteEntry(ctx.input, text, entries[index])) continue;
-      const record = ctx.agentId ? subagentRecord(ctx) : String(ctx.payload?.transcript_path ?? '');
+      const record = writerOf(ctx).subagent ? subagentRecord(ctx) : String(ctx.payload?.transcript_path ?? '');
       const model = record && isAbsolute(record) ? modelFromTranscript(record) : '';
       if (!model) continue;
       const observed = { model, thinking: ctx.effort };

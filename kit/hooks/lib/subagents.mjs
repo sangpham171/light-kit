@@ -47,6 +47,16 @@ export const subagentMetas = (ctx) => {
 // subagent write, so callers skip it instead of falling back to the main session's record.
 export const inSubagent = (ctx) => ctx?.client === 'claude' && ctx?.payload?.agent_id !== undefined && ctx?.payload?.agent_id !== null;
 
+// Who wrote, decided once for every check: a subagent when Claude Code sent an agent_id (valid or not), the
+// main session otherwise. A main session started as an agent (`claude --agent <name>`) may send agent_type
+// without agent_id: a main-session write by that agent. agentType is the validated type, '' when none was
+// sent, null when one was sent but its shape is invalid.
+export const writerOf = (ctx) => {
+  const subagent = inSubagent(ctx);
+  const sent = ctx?.payload?.agent_type !== undefined && ctx?.payload?.agent_type !== null;
+  return { subagent, agentType: sent ? (ctx?.agentType || (subagent ? '' : null)) : '' };
+};
+
 // A runs entry's agent is the subagent's type, or the part after its last ':' for a namespaced plugin agent.
 export const sameAgent = (agentType, agent) => typeof agentType === 'string' && Boolean(agent) && (agentType === agent || agentType.split(':').pop() === agent);
 

@@ -233,6 +233,17 @@ test('a template placeholder left in model or thinking reads as unset: filled, n
   assert.doesNotMatch(r.text, /runs-fill/);
 });
 
+test('main session started as an agent (agent_type, no agent_id): fills that agent\'s last entry from the main record (review F-1.3)', () => {
+  const dir = project();
+  const transcript = session(dir);
+  const before = artifact(entry('light-tester', 'unknown', 'unknown'), entry('light-developer', 'unknown', 'unknown'));
+  const r = post(dir, { transcript_path: transcript, effort: { level: 'low' }, agent_type: 'light-tester' }, { content: before });
+  assert.equal(r.file, artifact(entry('light-tester', MAIN, 'low'), entry('light-developer', 'unknown', 'unknown')));
+  // An agent_type with a bad shape and no agent_id names no entry: unchanged.
+  const bad = post(dir, { transcript_path: transcript, effort: { level: 'low' }, agent_type: 'light tester' }, { content: before });
+  assert.equal(bad.file, before);
+});
+
 test('mode off: no fill and no message, where the default fills', () => {
   const on = control();
   assert.ok(on.dir);
