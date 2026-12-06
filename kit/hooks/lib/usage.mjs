@@ -250,6 +250,25 @@ export const formatCount = (n) => group.format(Math.max(0, Math.round(num(n))));
 export const formatUsage = (u) =>
   `${formatCount(u.input)} input · ${formatCount(u.cacheRead)} cache read · ${formatCount(u.cacheWrite)} cache write · ${formatCount(u.output)} output · ${formatCount(totalUsage(u))} total`;
 
+// The inverse of formatUsage: the four figures of a written `tokens:` value, or null for anything else
+// (`unknown`, a template placeholder, an older shape without cache figures).
+export function parseUsage(text) {
+  const m = String(text ?? '').trim().match(/^([\d,]+) input · ([\d,]+) cache read · ([\d,]+) cache write · ([\d,]+) output · [\d,]+ total$/);
+  if (!m) return null;
+  const [input, cacheRead, cacheWrite, output] = m.slice(1).map((v) => Number(v.replace(/,/g, '')));
+  return { input, cacheRead, cacheWrite, output };
+}
+
+// The inverse of formatDuration, in milliseconds, or null for anything it does not print.
+export function parseDuration(text) {
+  const t = String(text ?? '').trim();
+  let m;
+  if ((m = t.match(/^(\d+)s$/))) return Number(m[1]) * 1000;
+  if ((m = t.match(/^(\d+)m(?: (\d+)s)?$/))) return (Number(m[1]) * 60 + Number(m[2] ?? 0)) * 1000;
+  if ((m = t.match(/^(\d+)h(?: (\d+)m)?$/))) return (Number(m[1]) * 60 + Number(m[2] ?? 0)) * 60_000;
+  return null;
+}
+
 // Whole seconds, the resolution a reader needs for a step.
 export function formatDuration(ms) {
   const s = Math.max(0, Math.floor(num(ms) / 1000));

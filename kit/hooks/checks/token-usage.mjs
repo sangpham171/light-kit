@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join } from 'node:path';
 import { subagentRecord, writerOf } from '../lib/subagents.mjs';
-import { deltaUsage, formatCount, formatDuration, formatUsage, totalUsage, usageFromCopilot, usageFromTranscript } from '../lib/usage.mjs';
+import { deltaUsage, formatCount, formatDuration, formatUsage, parseDuration, parseUsage, totalUsage, usageFromCopilot, usageFromTranscript } from '../lib/usage.mjs';
 
 // Request artifacts carry a `usage:` entry in their header. After an artifact is written, read how much
 // the client processed in this session and fill the step's entry in place, so the agent has nothing to
@@ -11,6 +11,9 @@ import { deltaUsage, formatCount, formatDuration, formatUsage, totalUsage, usage
 // Codex keep `unknown`.
 
 const ARTIFACT = /(?:^|\/)specs\/([^/]+)\/(\d\d-[^/]+)\.md$/;
+// A brainstorm map carries the same header; its `usage:` list has one `round-N` row per round plus `total`.
+const MAP = /(?:^|\/)brainstorms\/(\d{4}-\d\d-\d\d-[^/]+)\.md$/;
+const MAP_SLUG = /^\d{4}-\d\d-\d\d-[^/]+$/;
 const STATE = '.light-kit/usage.json';
 // User-level install in a project that has not run `init`: keep the state in the kit folder, one file per
 // project, so reporting never creates `.light-kit/` in the project (which would look like an `init`).
@@ -86,12 +89,39 @@ const rewriteUsage = (text, block) => {
     + text.slice(at + match[1].length);
 };
 
+// The file is user-editable: every brainstorm row is rebuilt from known fields, and a key that is not a map
+// slug or a round number (`__proto__` included) is dropped, so a malformed value never throws or pollutes.
+const FIELDS = ['input', 'output', 'cacheRead', 'cacheWrite', 'calls', 'timeMs'];
+const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+const cleanRow = (row) => {
+  if (!isObject(row)) return null;
+  const out = {};
+  for (const k of FIELDS) out[k] = Number.isFinite(Number(row[k])) ? Number(row[k]) : 0;
+  out.timed = row.timed === true;
+  if (row.callsUnknown === true) out.callsUnknown = true;
+  return out;
+};
+const cleanBrainstorms = (value) => {
+  const out = {};
+  if (!isObject(value)) return out;
+  for (const [slug, map] of Object.entries(value)) {
+    if (!MAP_SLUG.test(slug) || !isObject(map)) continue;
+    const rounds = {};
+    for (const [n, row] of Object.entries(isObject(map.rounds) ? map.rounds : {})) {
+      const clean = /^\d+$/.test(n) ? cleanRow(row) : null;
+      if (clean) rounds[n] = clean;
+    }
+    out[slug] = { rounds };
+  }
+  return out;
+};
+
 const readState = (file) => {
   try {
     const s = JSON.parse(readFileSync(file, 'utf8'));
-    if (s.version !== STATE_VERSION) return { sessions: {}, requests: {} };
-    return { sessions: s.sessions ?? {}, requests: s.requests ?? {}, ...(typeof s.callsSince === 'string' ? { callsSince: s.callsSince } : {}) };
-  } catch { return { sessions: {}, requests: {} }; }
+    if (s.version !== STATE_VERSION) return { sessions: {}, requests: {}, brainstorms: {} };
+    return { sessions: s.sessions ?? {}, requests: s.requests ?? {}, brainstorms: cleanBrainstorms(s.brainstorms), ...(typeof s.callsSince === 'string' ? { callsSince: s.callsSince } : {}) };
+  } catch { return { sessions: {}, requests: {}, brainstorms: {} }; }
 };
 
 const saveState = (file, state) => {
@@ -106,6 +136,106 @@ const rows = (steps) => Object.entries(steps)
   .map(([id, u]) => yamlRow(id, u, timeOf(u)))
   .join('\n');
 
+// Add one write's delta to a step's (or a round's) running totals.
+function addDelta(totals, delta, callsMissing) {
+  totals.input = (Number(totals.input) || 0) + delta.input;
+  totals.output = (Number(totals.output) || 0) + delta.output;
+  totals.cacheRead = (Number(totals.cacheRead) || 0) + delta.cacheRead;
+  totals.cacheWrite = (Number(totals.cacheWrite) || 0) + delta.cacheWrite;
+  // Model calls explain a step's cost: many calls, or few calls each re-reading a large context.
+  // Kept in the state file only, so the artifact header keeps the format other tools parse.
+  // A step that already held tokens without a call count started before calls were counted: its count
+  // stays incomplete, and the report shows no calls for it rather than too few.
+  if (callsMissing || totals.calls === undefined) totals.callsUnknown = true;
+  totals.calls = (Number(totals.calls) || 0) + delta.calls;
+  if (delta.timeKnown) {
+    totals.timeMs = (Number(totals.timeMs) || 0) + delta.timeMs;
+    totals.timed = true;
+  }
+  return totals;
+}
+
+// ---------- brainstorm maps ----------
+// The round a write belongs to: the last `## Round N` heading of the body (the header is skipped); none → 1.
+const bodyOf = (text) => text.replace(/^---\n[\s\S]*?\n---/, '');
+const roundOf = (text) => {
+  const all = [...bodyOf(text).matchAll(/^## Round (\d+)\b/gm)];
+  return all.length ? Number(all.at(-1)[1]) : 1;
+};
+const fieldOf = (block, key) => block.match(new RegExp(`^\\s*(?:-\\s+)?${key}:[ \\t]*(.*)$`, 'm'))?.[1]?.trim() ?? '';
+// The header's `usage:` rows as written, one text block each with its `step:` id; null when the header
+// has no `usage:` entry. A single unnamed block (the step form) holds no round and yields no rows.
+function mapRows(text) {
+  const lines = headerOf(text).split('\n');
+  const start = lines.findIndex((line) => /^usage:\s*$/.test(line));
+  if (start === -1) return null;
+  const isKey = (line) => /^\S/.test(line) && !/^-\s/.test(line);
+  let end = start + 1;
+  while (end < lines.length && !isKey(lines[end])) end++;
+  while (end > start + 1 && !lines[end - 1].trim()) end--;
+  const blocks = [];
+  for (const line of lines.slice(start + 1, end)) {
+    if (/^\s*- /.test(line)) blocks.push([line]);
+    else if (blocks.length) blocks[blocks.length - 1].push(line);
+  }
+  return blocks.map((b) => b.join('\n')).map((block) => ({ id: fieldOf(block, 'step'), text: block }));
+}
+const roundNumber = (id) => Number(id.match(/^round-(\d+)$/)?.[1] ?? NaN);
+// The new list: every row kept as written except the current round's, rounds in numeric order, other rows
+// after them, and `total` recomputed from the rows' own figures (a row without figures adds nothing).
+function mapList(rows, round, row) {
+  const id = `round-${round}`;
+  const kept = rows.filter((r) => r.id !== id && r.id !== 'total');
+  const rounds = [...kept.filter((r) => Number.isFinite(roundNumber(r.id))), { id, text: row }]
+    .sort((a, b) => roundNumber(a.id) - roundNumber(b.id));
+  const others = kept.filter((r) => !Number.isFinite(roundNumber(r.id)));
+  const listed = [...rounds, ...others];
+  const sum = { ...ZERO };
+  let timed = false;
+  for (const r of listed) {
+    const u = parseUsage(fieldOf(r.text, 'tokens'));
+    if (u) for (const k of ['input', 'cacheRead', 'cacheWrite', 'output']) sum[k] += u[k];
+    const ms = parseDuration(fieldOf(r.text, 'time'));
+    if (ms !== null) { sum.timeMs += ms; timed = true; }
+  }
+  return [...listed.map((r) => r.text), yamlRow('total', sum, timed ? formatDuration(sum.timeMs) : 'unknown')].join('\n');
+}
+
+function mapWrite({ hit, text, state, stateFile, delta, callsMissing }) {
+  const slug = hit.map[1];
+  const round = roundOf(text);
+  const rows = mapRows(text);
+  const id = `round-${round}`;
+  const map = (state.brainstorms[slug] ??= { rounds: {} });
+  if (!map.rounds[round]) {
+    // No record of this round (a new round, or the state was reset): start from the figures its row already
+    // holds, so a reset never drops what the header recorded.
+    const seed = rows?.find((r) => r.id === id);
+    const u = seed ? parseUsage(fieldOf(seed.text, 'tokens')) : null;
+    const ms = seed ? parseDuration(fieldOf(seed.text, 'time')) : null;
+    map.rounds[round] = { ...ZERO, ...(u ?? {}), timeMs: ms ?? 0, timed: ms !== null, ...(u ? { callsUnknown: true } : {}) };
+  }
+  const totals = addDelta(map.rounds[round], delta, callsMissing);
+  saveState(stateFile, state);
+  const row = yamlRow(id, totals, timeOf(totals));
+  const message = () => ({
+    message: [
+      `Token usage — brainstorm ${slug}, ${id}`,
+      `This write: ${formatUsage(delta)} · time ${delta.timeKnown ? formatDuration(delta.timeMs) : 'unknown'}`,
+      `Add a \`usage:\` list to the header of ${hit.rel}, one row per round plus the total:`,
+      `usage:\n${mapList(rows ?? [], round, row)}`,
+      'Write `unknown` when the client exposes no usage or time.',
+    ].join('\n'),
+  });
+  if (!rows) return message();
+  const next = rewriteUsage(text, ['usage:', ...mapList(rows, round, row).split('\n')]);
+  if (next === null) return message();
+  try {
+    if (next !== text) writeFileSync(hit.path, next);
+  } catch { return message(); }
+  return null;
+}
+
 export default {
   id: 'token-usage',
   events: ['post-tool'],
@@ -113,8 +243,8 @@ export default {
     if (ctx.tool.kind !== 'write') return null; // a spec artifact is enough: no `init` needed
     if (ctx.client !== 'claude' && ctx.client !== 'copilot') return null;
     const hit = ctx.files.map((f) => ({ path: abs(ctx, f), rel: ctx.rel(f).replace(/\\/g, '/') }))
-      .map((f) => ({ ...f, match: f.rel.match(ARTIFACT) }))
-      .find((f) => f.match);
+      .map((f) => ({ ...f, match: f.rel.match(ARTIFACT), map: f.rel.match(MAP) }))
+      .find((f) => f.match || f.map);
     if (!hit) return null;
 
     const payload = ctx.payload ?? {};
@@ -163,6 +293,8 @@ export default {
       calls: current.calls, timeMs: current.timeMs,
     };
 
+    if (hit.map) return mapWrite({ hit, text, state, stateFile, delta, callsMissing });
+
     const [, request, step] = hit.match;
     // Every model call re-reads the whole session. A request that starts in a session already carrying a
     // large context pays for it on each of its calls, so its first artifact gets one note.
@@ -171,21 +303,7 @@ export default {
       ? `Token use: this session already carries ${formatCount(current.lastContext)} tokens of context, and every model call of request ${request} re-reads it. Once the request's artifacts hold what the earlier conversation established, suggest to the user to continue in a fresh session (\`/clear\` or a new chat).`
       : '';
     state.requests[request] ??= { steps: {} };
-    const totals = (state.requests[request].steps[step] ??= { ...ZERO, timed: false });
-    totals.input = (Number(totals.input) || 0) + delta.input;
-    totals.output = (Number(totals.output) || 0) + delta.output;
-    totals.cacheRead = (Number(totals.cacheRead) || 0) + delta.cacheRead;
-    totals.cacheWrite = (Number(totals.cacheWrite) || 0) + delta.cacheWrite;
-    // Model calls explain a step's cost: many calls, or few calls each re-reading a large context.
-    // Kept in the state file only, so the artifact header keeps the format other tools parse.
-    // A step that already held tokens without a call count started before calls were counted: its count
-    // stays incomplete, and the report shows no calls for it rather than too few.
-    if (callsMissing || totals.calls === undefined) totals.callsUnknown = true;
-    totals.calls = (Number(totals.calls) || 0) + delta.calls;
-    if (delta.timeKnown) {
-      totals.timeMs = (Number(totals.timeMs) || 0) + delta.timeMs;
-      totals.timed = true;
-    }
+    const totals = addDelta((state.requests[request].steps[step] ??= { ...ZERO, timed: false }), delta, callsMissing);
     saveState(stateFile, state);
 
     const steps = state.requests[request].steps;

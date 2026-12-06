@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { IDLE_MS, copilotEventsFile, copilotSessionFile, deltaUsage, formatCount, formatDuration, formatUsage, totalUsage, usageFromCopilot, usageFromCopilotEvents, usageFromCopilotSession, usageFromTranscript } from '../kit/hooks/lib/usage.mjs';
+import { IDLE_MS, copilotEventsFile, copilotSessionFile, deltaUsage, formatCount, formatDuration, formatUsage, parseDuration, parseUsage, totalUsage, usageFromCopilot, usageFromCopilotEvents, usageFromCopilotSession, usageFromTranscript } from '../kit/hooks/lib/usage.mjs';
 
 const line = (o) => `${JSON.stringify(o)}\n`;
 const empty = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0, lastContext: 0, timeMs: 0, timeKnown: false };
@@ -253,4 +253,12 @@ test('durations read at second resolution', () => {
   assert.equal(formatDuration(3_600_000), '1h');
   assert.equal(formatDuration(-5), '0s');
   assert.equal(formatDuration(undefined), '0s');
+});
+
+test('parseUsage and parseDuration read back what formatUsage and formatDuration print', () => {
+  const u = { input: 1_234_567, cacheRead: 2, cacheWrite: 30_000, output: 4 };
+  assert.deepEqual(parseUsage(formatUsage(u)), u);
+  for (const v of ['unknown', '<input> input · <cache read> cache read', '30 input · 5 output · 35 total', '', undefined]) assert.equal(parseUsage(v), null, String(v));
+  for (const ms of [0, 5000, 65_000, 3_600_000, 3_660_000, 7_200_000, 240_000]) assert.equal(parseDuration(formatDuration(ms)), ms, String(ms));
+  for (const v of ['unknown', '<time spent or unknown>', '5 s', '1m 1h', '', undefined]) assert.equal(parseDuration(v), null, String(v));
 });
