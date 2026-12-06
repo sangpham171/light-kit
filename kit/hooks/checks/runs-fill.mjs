@@ -12,6 +12,23 @@ import { AGENT_NAME, inSubagent, sameAgent, subagentAgents, subagentRecord } fro
 
 const UNSET = (v) => !v || /^unknown$/i.test(v);
 
+// Whether this tool call wrote the entry (F-1.1): only then is it this run's entry. A Write wrote the whole
+// file. An Edit or MultiEdit wrote its new texts: one counts when it sits on the entry's lines, found once in
+// the file (or replaced everywhere); a text found more than once cannot say where it went, so it counts for none.
+function wroteEntry(input, text, entry) {
+  if (typeof input?.content === 'string' && input.new_string === undefined && input.edits === undefined) return true;
+  const edits = Array.isArray(input?.edits) ? input.edits : [input];
+  for (const e of edits) {
+    const piece = e?.new_string;
+    if (typeof piece !== 'string' || !piece) continue;
+    const spots = [];
+    for (let at = text.indexOf(piece); at >= 0; at = text.indexOf(piece, at + 1)) spots.push(at);
+    if (spots.length > 1 && e.replace_all !== true) continue;
+    if (spots.some((at) => at < entry.end && at + piece.length > entry.start)) return true;
+  }
+  return false;
+}
+
 // The entry this write belongs to, or -1.
 function target(ctx, entries) {
   if (inSubagent(ctx) || (ctx.payload?.agent_type !== undefined && ctx.payload?.agent_type !== null)) {
@@ -41,7 +58,7 @@ export default {
       try { text = readFileSync(abs, 'utf8'); } catch { continue; }
       const entries = runsOf(text);
       const index = target(ctx, entries);
-      if (index < 0) continue;
+      if (index < 0 || !wroteEntry(ctx.input, text, entries[index])) continue;
       const record = ctx.agentId ? subagentRecord(ctx) : String(ctx.payload?.transcript_path ?? '');
       const model = record && isAbsolute(record) ? modelFromTranscript(record) : '';
       if (!model) continue;
