@@ -18,7 +18,7 @@ runs:
     level: hard
 usage:
   tokens: 20 input · 753,717 cache read · 85,206 cache write · 3,252 output · 842,195 total
-  time: 11m 29s
+  time: 13m 7s
 ---
 
 # Implementation log
@@ -28,7 +28,8 @@ usage:
 - Task 2 — 2bb8aff — feat(hooks): fill model and thinking of the writing run from the Claude session record
 - Task 3 — 1aa9839 — fix(hooks): charge a subagent's artifact write with its own usage record
 - Task 4 — d5f3e33 — docs(kit): tell agents the runs-fill hook fills model and thinking in Claude Code
-- Task 5 — this commit — docs(hooks): document runs-fill and per-subagent usage
+- Task 5 — be34582 — docs(hooks): document runs-fill and per-subagent usage
+- Task 6 — this commit — fix(kit): keep the orchestrator's fixed-agent sentence beside the routing line
 
 ## Test-first cycles
 | Task | Test | Goal | Failure reason |
@@ -54,6 +55,7 @@ usage:
 | 4 | tests/kit.test.mjs: template pin `model: <model id or unknown>` | c | templates held `<model id>` |
 | 4 | tests/kit.test.mjs: orchestrator line | d | line absent |
 | 4 | tests/kit.test.mjs: old wording absent from kit/ and docs/ (pattern first proven on the old text) | e | core.md still held it |
+
 
 
 | Task | Goal | Test or check | Result |
@@ -82,6 +84,8 @@ usage:
 | 5 | a | kit/hooks/README.md `runs-fill` row: switch, value sources, entry choice, mismatch, Bash and other clients (read) | pass |
 | 5 | b | kit/hooks/README.md token-usage notes: per-subagent baselines begin at install, from the record's start (R-006) | pass |
 | 5 | c | docs/usage.md names `runs-fill` and its `off` switch | pass |
+| 6 | suite | `npm test` | first run 1 fail (G4.4), pass after the fix |
+| 6 | install | `npm run install-kit -- <scratch>`: `.light-kit/hooks/checks/runs-fill.mjs`, Claude `post-tool` registration and `runs-fill` in `hooks.config.json` present | pass |
 
 ## Technical debt
 
@@ -97,6 +101,7 @@ usage:
 - Task 4: `kit/hooks/checks/session-context.mjs` and `kit/skills/light-model-routing/SKILL.md` §6 left unchanged: neither repeats the rule-12 sentence (session-context only reports the values; the skill only lists the header fields).
 - Task 4: in the hook README the canonical sentence sits in the `artifact-header` row; task 5 adds the `runs-fill` row.
 - Task 5: docs/usage.md has no hook id list; the `runs-fill` switch is documented in the runs-header paragraph instead, and the subagent usage sentence in the usage paragraph.
+- Task 6: the full run failed `tests/models.test.mjs` G4.4: task 4 put the new orchestrator sentence between the routing line and the `fixed` sentence the test pins adjacent. Moved it after the `fixed` sentence. Cause: task 4 ran only the kit and hook tests (plan verify), not the suite; R-015 count raised to 2 and widened to files other tests pin.
 
 ## Verification (commands run and results)
 - Task 1 — test — `node --test tests/subagents.test.mjs tests/agent-skill-usage.test.mjs tests/model.test.mjs` — fa94feb — pass (73/73)
@@ -104,6 +109,7 @@ usage:
 - Task 2 — test — `node --test tests/runs-fill.test.mjs`, `node --test tests/hooks.test.mjs`, `npm test` (lib/runs.mjs shared, R-015) — 2bb8aff — pass (21/21, 80/80; 416 tests, 415 pass, 0 fail, 1 skipped)
 - Task 3 — test — `node --test tests/hooks.test.mjs`, `npm test` (R-015) — 1aa9839 — pass (84/84; 420 tests, 419 pass, 0 fail, 1 skipped)
 - Task 4 — test — `node --test tests/kit.test.mjs tests/hooks.test.mjs` — d5f3e33 — pass (130/130)
-- Task 5 — check — `grep -n runs-fill kit/hooks/README.md docs/usage.md`, both files read — this commit — pass (README:16 row, docs/usage.md:60)
+- Task 5 — check — `grep -n runs-fill kit/hooks/README.md docs/usage.md`, both files read — be34582 — pass (README:16 row, docs/usage.md:60)
+- Task 6 — test — `npm test`; `npm run install-kit -- <scratch dir>` and checks of the installed files — this commit — pass (424 tests, 423 pass, 0 fail, 1 skipped; installed copy holds runs-fill)
 
 ## Review rounds
