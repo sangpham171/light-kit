@@ -859,6 +859,76 @@ test('token-usage: silent without a readable transcript, for other clients and f
   assert.equal(existsSync(join(d, '.light-kit/usage.json')), false);
 });
 
+// Task 3 (066): a subagent's artifact write is charged from its own record, with its own baseline.
+const subSession = (d, subagents = {}) => {
+  const f = join(d, 'sess.jsonl');
+  writeFileSync(f, usageEntry(100, 20));
+  mkdirSync(join(d, 'sess', 'subagents'), { recursive: true });
+  for (const [id, body] of Object.entries(subagents)) writeFileSync(join(d, 'sess', 'subagents', `agent-${id}.jsonl`), body);
+  return f;
+};
+const usageState = (d) => JSON.parse(readFileSync(join(d, '.light-kit/usage.json'), 'utf8'));
+const tokensOf = (d, rel) => readFileSync(join(d, rel), 'utf8').match(/^  tokens: (.*)$/m)[1];
+
+test('token-usage: a subagent write is charged with its own record; the main baseline is untouched', () => {
+  const d = project(); withSpec(d);
+  const f = subSession(d, { a1: usageEntry(7, 3) });
+  writeFile(d, 'specs/001-x/40-plan.md', usageArtifact());
+  writeFile(d, 'specs/001-x/50-implementation.md', usageArtifact());
+  const main = (rel) => ({ ...write(rel), transcript_path: f, session_id: 's1' });
+  run(d, 'claude', 'post-tool', main('specs/001-x/40-plan.md'));
+  const mainBaseline = usageState(d).sessions.s1;
+  assert.equal(mainBaseline.input, 100);
+  // The main record (100/20) and the subagent record (7/3) differ: the wrong source fails.
+  run(d, 'claude', 'post-tool', { ...main('specs/001-x/50-implementation.md'), agent_id: 'a1', agent_type: 'light-developer' });
+  assert.equal(tokensOf(d, 'specs/001-x/50-implementation.md'), '7 input · 0 cache read · 0 cache write · 3 output · 10 total');
+  const state = usageState(d);
+  assert.deepEqual(state.sessions.s1, mainBaseline);
+  assert.equal(state.sessions['s1:a1'].input, 7);
+  // The next main write is charged only the main record's growth.
+  writeFileSync(f, usageEntry(50, 10), { flag: 'a' });
+  run(d, 'claude', 'post-tool', main('specs/001-x/40-plan.md'));
+  assert.equal(tokensOf(d, 'specs/001-x/40-plan.md'), '150 input · 0 cache read · 0 cache write · 30 output · 180 total');
+});
+
+test('token-usage: two subagents keep separate baselines', () => {
+  const d = project(); withSpec(d);
+  const f = subSession(d, { a1: usageEntry(7, 3), a2: usageEntry(40, 4) });
+  writeFile(d, 'specs/001-x/50-implementation.md', usageArtifact());
+  const sub = (id) => ({ ...write('specs/001-x/50-implementation.md'), transcript_path: f, session_id: 's1', agent_id: id, agent_type: 'light-developer' });
+  run(d, 'claude', 'post-tool', sub('a1'));
+  run(d, 'claude', 'post-tool', sub('a2'));
+  assert.equal(tokensOf(d, 'specs/001-x/50-implementation.md'), '47 input · 0 cache read · 0 cache write · 7 output · 54 total');
+  writeFileSync(join(d, 'sess', 'subagents', 'agent-a1.jsonl'), usageEntry(1, 1), { flag: 'a' });
+  run(d, 'claude', 'post-tool', sub('a1')); // only a1's growth (1/1) is added
+  assert.equal(tokensOf(d, 'specs/001-x/50-implementation.md'), '48 input · 0 cache read · 0 cache write · 8 output · 56 total');
+  const state = usageState(d);
+  assert.equal(state.sessions['s1:a1'].input, 8);
+  assert.equal(state.sessions['s1:a2'].input, 40);
+});
+
+test('token-usage: an invalid agent_id or a missing subagent record leaves the artifact and the state unchanged', () => {
+  for (const id of ['../x', 'nope', 'a/b']) {
+    const d = project(); withSpec(d);
+    const f = subSession(d, { a1: usageEntry(7, 3) });
+    // A record at the traversal target exists, so reading it (or falling back to the main record) would change the file.
+    writeFileSync(join(d, 'sess', 'x.jsonl'), usageEntry(9, 9));
+    writeFile(d, 'specs/001-x/50-implementation.md', usageArtifact());
+    run(d, 'claude', 'post-tool', { ...write('specs/001-x/50-implementation.md'), transcript_path: f, session_id: 's1', agent_id: id, agent_type: 'light-developer' });
+    assert.equal(readFileSync(join(d, 'specs/001-x/50-implementation.md'), 'utf8'), usageArtifact(), id);
+    assert.equal(existsSync(join(d, '.light-kit/usage.json')), false, id);
+  }
+});
+
+test('token-usage: a version 3 state file without per-agent keys keeps its main baseline', () => {
+  const d = project(); withSpec(d);
+  const f = subSession(d);
+  writeFile(d, '.light-kit/usage.json', JSON.stringify({ version: 3, sessions: { s1: { input: 60, output: 10, cacheRead: 0, cacheWrite: 0, calls: 1, timeMs: 0 } }, requests: {} }));
+  writeFile(d, 'specs/001-x/50-implementation.md', usageArtifact());
+  run(d, 'claude', 'post-tool', { ...write('specs/001-x/50-implementation.md'), transcript_path: f, session_id: 's1' });
+  assert.equal(tokensOf(d, 'specs/001-x/50-implementation.md'), '40 input · 0 cache read · 0 cache write · 10 output · 50 total');
+});
+
 const copilotLog = (home, sessionId, lines, profile = '') => {
   const base = { darwin: 'Library/Application Support', win32: 'AppData/Roaming', linux: '.config' }[process.platform] ?? '.config';
   const dir = join(home, base, 'Code/User', ...(profile ? ['profiles', profile] : []), 'workspaceStorage/ws/chatSessions');

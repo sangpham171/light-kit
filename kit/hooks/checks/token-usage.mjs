@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join } from 'node:path';
+import { subagentRecord } from '../lib/subagents.mjs';
 import { deltaUsage, formatCount, formatDuration, formatUsage, totalUsage, usageFromCopilot, usageFromTranscript } from '../lib/usage.mjs';
 
 // Request artifacts carry a `usage:` entry in their header. After an artifact is written, read how much
@@ -119,8 +120,15 @@ export default {
     const payload = ctx.payload ?? {};
     const session = payload.session_id ?? payload.sessionId ?? '';
     const transcript = payload.transcript_path ?? payload.transcriptPath ?? '';
+    // Inside a subagent Claude Code names it (agent_id): the write is charged from that subagent's own record,
+    // never the main one. An id that is invalid or has no record leaves the header unfilled.
+    const subagent = ctx.client === 'claude' && payload.agent_id !== undefined && payload.agent_id !== null;
     let current;
-    if (ctx.client === 'claude') {
+    if (subagent) {
+      const record = subagentRecord(ctx);
+      if (!record) return null;
+      current = usageFromTranscript(record);
+    } else if (ctx.client === 'claude') {
       if (!transcript) return null;
       current = usageFromTranscript(transcript);
     } else {
@@ -136,11 +144,12 @@ export default {
     let text = '';
     try { text = readFileSync(hit.path, 'utf8'); } catch { return null; }
 
-    // One baseline per session: everything since the previous snapshot belongs to this step. Copilot
-    // sessions share an id space with nothing else, so their key is namespaced.
+    // One baseline per session, and one per subagent of it (`<session>:<agent id>`): everything since the
+    // previous snapshot belongs to this step. Copilot sessions share an id space with nothing else, so their
+    // key is namespaced. A subagent's first baseline is zero: its record starts with its own run.
     const stateFile = statePath(ctx);
     const state = readState(stateFile);
-    const sessionKey = ctx.client === 'copilot' ? `copilot:${session}` : (session || transcript);
+    const sessionKey = ctx.client === 'copilot' ? `copilot:${session}` : subagent ? `${session || transcript}:${ctx.agentId}` : (session || transcript);
     const baseline = state.sessions[sessionKey] ?? ZERO;
     const delta = deltaUsage(current, baseline);
     // A baseline saved before calls were counted has none: its session's earlier calls are not this step's,
