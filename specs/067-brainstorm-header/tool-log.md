@@ -37,3 +37,32 @@ stored. Safe to delete.
 | 2026-12-06T08:21:42Z | claude | Bash | shell | git checkout -b feat/067-brainstorm-header |
 | 2026-12-06T08:21:42Z | claude | Write | write | specs/067-brainstorm-header/status.md |
 | 2026-12-06T08:21:42Z | claude | Write | write | specs/067-brainstorm-header/00-request.md |
+| 2026-12-06T08:21:43Z | claude | Bash | shell | git add 'specs/067-brainstorm-header' && git commit -q -m "docs(spec): open request 067-brainstorm-header" |
+| 2026-12-06T08:21:48Z | claude | Agent | other | - |
+| 2026-12-06T08:21:52Z | claude | Read | read | specs/067-brainstorm-header/00-request.md |
+| 2026-12-06T08:21:52Z | claude | Read | read | kit/templates/brainstorm.md |
+| 2026-12-06T08:21:52Z | claude | Read | read | kit/templates/brainstorm.md |
+| 2026-12-06T08:21:52Z | claude | Bash | shell | sed -n 1,140p kit/hooks/usage-report.mjs |
+| 2026-12-06T08:21:52Z | claude | Bash | shell | sed -n 1,80p tests/hooks.test.mjs; sed -n 691,760p tests/hooks.test.mjs; sed -n 800,870p tests/hooks.test.mjs |
+| 2026-12-06T08:21:52Z | claude | Read | read | kit/hooks/lib/runs.mjs |
+| 2026-12-06T08:21:52Z | claude | Bash | shell | rg -n "Sign your artifacts\|runs:" kit/instructions/core.md docs/*.md kit/hooks/README.md \| head -30 |
+| 2026-12-06T08:21:57Z | claude | Read | read | kit/hooks/checks/artifact-header.mjs |
+| 2026-12-06T08:21:57Z | claude | Read | read | kit/hooks/checks/runs-fill.mjs |
+| 2026-12-06T08:21:57Z | claude | Read | read | kit/hooks/checks/token-usage.mjs |
+| 2026-12-06T08:21:57Z | claude | Read | read | kit/hooks/usage-report.mjs |
+| 2026-12-06T08:21:58Z | claude | Read | read | kit/templates/00-request.md |
+| 2026-12-06T08:21:58Z | claude | Read | read | kit/templates/60-conclusion.md |
+| 2026-12-06T08:21:58Z | claude | Read | read | brainstorms/2026-12-05-runs-model-thinking.md |
+| 2026-12-06T08:22:08Z | claude | Read | read | kit/skills/light-brainstorm/SKILL.md |
+| 2026-12-06T08:22:08Z | claude | Read | read | brainstorms/2026-12-05-brainstorm-request-reuse.md |
+| 2026-12-06T08:23:32Z | claude | Write | write | brainstorms/2026-12-06-brainstorm-header.md |
+| 2026-12-06T08:23:32Z | claude | Read | read | specs/067-brainstorm-header/00-request.md |
+| 2026-12-06T08:23:33Z | claude | Edit | write | specs/067-brainstorm-header/00-request.md |
+| 2026-12-06T08:23:33Z | claude | Read | read | specs/067-brainstorm-header/00-request.md |
+| 2026-12-06T08:23:44Z | claude | Read | read | brainstorms/2026-12-06-brainstorm-header.md |
+| 2026-12-06T08:24:15Z | claude | Bash | shell | rg -n "^export" kit/hooks/lib/usage.mjs |
+| 2026-12-06T08:24:15Z | claude | Bash | shell | rg -n "Sign your artifacts\|audit reports, starts" tests/*.mjs \| head; rg -ln "codebase-map.md`, `assessment.md`" kit docs README.md \| head |
+| 2026-12-06T08:24:15Z | claude | Bash | shell | rg -n "rel\\s*[:=]" kit/hooks/run.mjs kit/hooks/lib/*.mjs \| head |
+| 2026-12-06T08:24:51Z | claude | Write | write | specs/067-brainstorm-header/10-understanding.md |
+| 2026-12-06T08:24:51Z | claude | Write | write | specs/067-brainstorm-header/40-plan.md |
+| 2026-12-06T08:24:51Z | claude | Edit | write | specs/067-brainstorm-header/status.md |

@@ -6,8 +6,8 @@ runs:
     thinking: medium
     level: easy
 usage:
-  tokens: 12 input · 235,217 cache read · 62,365 cache write · 6,074 output · 303,668 total
-  time: 14m 45s
+  tokens: 24 input · 394,480 cache read · 108,118 cache write · 16,630 output · 519,252 total
+  time: 16m 29s
 ---
 
 # Request
@@ -24,3 +24,4 @@ usage:
 - `brainstorms/` belongs to the user; the installer never manages it.
 
 ### References
+- Brainstorm: brainstorms/2026-12-06-brainstorm-header.md
