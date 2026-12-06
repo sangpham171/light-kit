@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join } from 'node:path';
 import { subagentRecord, writerOf } from '../lib/subagents.mjs';
+import { wroteRange } from '../lib/runs.mjs';
 import { deltaUsage, formatCount, formatDuration, formatUsage, parseDuration, parseUsage, totalUsage, usageFromCopilot, usageFromTranscript } from '../lib/usage.mjs';
 
 // Request artifacts carry a `usage:` entry in their header. After an artifact is written, read how much
@@ -166,6 +167,16 @@ function addDelta(totals, delta, callsMissing) {
 // ---------- brainstorm maps ----------
 // The round a write belongs to: the last `## Round N` heading of the body (the header is skipped); none → 1.
 const bodyOf = (text) => text.replace(/^---\n[\s\S]*?\n---/, '');
+// Offsets of the last round's section in the whole text: from its heading to the next `## ` heading or the
+// end; a body without round headings is all round 1.
+const lastRoundSpan = (text) => {
+  const body = bodyOf(text);
+  const base = text.length - body.length;
+  const heads = [...body.matchAll(/^## Round \d+\b.*$/gm)];
+  const from = heads.length ? heads.at(-1).index : 0;
+  const after = body.slice(from + (heads.length ? heads.at(-1)[0].length : 0)).search(/^## /m);
+  return { start: base + from, end: after < 0 ? text.length : base + from + (heads.length ? heads.at(-1)[0].length : 0) + after };
+};
 const roundOf = (text) => {
   const all = [...bodyOf(text).matchAll(/^## Round (\d+)\b/gm)];
   return all.length ? Number(all.at(-1)[1]) : 1;
@@ -219,7 +230,12 @@ function mapList(rows, round, row) {
   return [...listed.map((r) => r.text), yamlRow('total', sum, timed ? formatDuration(sum.timeMs) : 'unknown')].join('\n');
 }
 
-function mapWrite({ hit, text, state, stateFile, delta, callsMissing }) {
+function mapWrite({ ctx, hit, text, state, stateFile, delta, callsMissing }) {
+  // Charge the round only for a write that landed in it (R-024): a typo fix in the preamble or an earlier
+  // round charges nothing, and the state is not saved, so the session baseline stays and the use goes to
+  // the next artifact written.
+  const span = lastRoundSpan(text);
+  if (!wroteRange(ctx.input, text, span.start, span.end)) return null;
   const slug = hit.map[1];
   const round = roundOf(text);
   const rows = mapRows(text);
@@ -317,7 +333,7 @@ export default {
       calls: current.calls, timeMs: current.timeMs,
     };
 
-    if (hit.map) return mapWrite({ hit, text, state, stateFile, delta, callsMissing });
+    if (hit.map) return mapWrite({ ctx, hit, text, state, stateFile, delta, callsMissing });
 
     const [, request, step] = hit.match;
     // Every model call re-reads the whole session. A request that starts in a session already carrying a
