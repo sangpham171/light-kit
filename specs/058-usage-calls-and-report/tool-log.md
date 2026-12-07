@@ -209,3 +209,7 @@ stored. Safe to delete.
 | 2026-12-02T10:50:04Z | claude | Bash | shell | git log --format=%h -1 --grep='refresh the 058 baseline' |
 | 2026-12-02T10:50:05Z | claude | Write | write | specs/058-usage-calls-and-report/60-conclusion.md |
 | 2026-12-02T10:50:05Z | claude | Edit | write | specs/058-usage-calls-and-report/status.md |
+| 2026-12-07T07:55:25Z | claude | Read | read | kit/skills/light-model-routing/SKILL.md |
+| 2026-12-07T07:55:25Z | claude | Read | read | kit/skills/light-discovery/SKILL.md |
+| 2026-12-07T07:55:25Z | claude | Read | read | kit/agents/light-orchestrator.md |
+| 2026-12-07T07:55:26Z | claude | Read | read | specs/058-usage-calls-and-report/baseline.md |

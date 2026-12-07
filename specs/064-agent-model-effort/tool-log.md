@@ -653,3 +653,4 @@ stored. Safe to delete.
 | 2026-12-05T20:30:25Z | claude | Bash | shell | git add 'specs/064-agent-model-effort'/60-conclusion.md && git commit -q -m "docs(spec): conclude request 064-agent-model-effort" |
 | 2026-12-05T20:30:25Z | claude | Edit | write | specs/064-agent-model-effort/status.md |
 | 2026-12-05T20:30:25Z | claude | Edit | write | specs/064-agent-model-effort/status.md |
+| 2026-12-07T07:55:21Z | claude | Read | read | specs/064-agent-model-effort/60-conclusion.md |
