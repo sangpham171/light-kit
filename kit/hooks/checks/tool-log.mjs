@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { loadConfig } from '../lib/config.mjs';
 import { commitPaths, currentBranch, isProtectedBranch, isUnmerged, statusEntries } from '../lib/git.mjs';
@@ -20,16 +20,22 @@ const TABLE = '| Time | Client | Tool | Kind | Target | Result |\n|---|---|---|-
 const HEADER = [
   '# Tool call log',
   '',
-  'Appended by the light-kit `tool-log` hook: one row per tool call, also when it failed or a safety hook',
-  'blocked it, newest last.',
+  'Appended by the light-kit `tool-log` hook: one row per tool call the client reports or a safety hook',
+  'blocks, newest last. A call that is refused, or cancelled while it runs, may leave no row.',
   'Calls made before a request folder exists stay in `specs/tool-log.md` and move into the request',
-  'folder when it is created. Targets are the edited files, or the shell command. Tool output is not',
-  'stored. `Result` is what the client reported: `ok` means the tool succeeded, not that the work is',
+  'folder when it is created. Targets are the edited files, or the shell command with recognised secret',
+  'formats redacted. Tool output is not stored. `Result` is what the client reported: `ok` means the tool succeeded, not that the work is',
   'right. Safe to delete.',
   '',
   TABLE,
 ].join('\n');
+// Opens the second table of a log whose rows began before results were recorded.
+const RESULTS_BEGIN = [
+  'Results are recorded from here on; the rows above have none. `Result` is what the client reported:',
+  '`ok` means the tool succeeded, not that the work is right.',
+].join('\n');
 const CELL = 200;
+const COMMAND = 4000;
 const ROW = /^\| \d{4}-\d\d-\d\dT/;
 
 const same = (a, b) => resolve(a) === resolve(b);
@@ -61,7 +67,7 @@ const appendRows = (file, rows) => {
   }
   const current = readFileSync(file, 'utf8');
   const newline = !current || current.endsWith('\n') ? '' : '\n';
-  appendFileSync(file, `${newline}${current.includes(TABLE.split('\n')[0]) ? '' : `\n${TABLE}`}${rows.join('\n')}\n`);
+  appendFileSync(file, `${newline}${current.includes(TABLE.split('\n')[0]) ? '' : `\n${RESULTS_BEGIN}\n\n${TABLE}`}${rows.join('\n')}\n`);
 };
 
 // The shared log moves into the request folder on its first row, merging if that folder already logged.
@@ -103,6 +109,13 @@ const commitLogs = (ctx, cfg) => {
   }
 };
 
+// Only the start of a command is kept, so redaction reads a bounded part of it. The word at the cut is
+// dropped, because half a secret is no longer recognised as one.
+const shown = (command, patterns) => redact(command.length > COMMAND ? command.slice(0, COMMAND).replace(/\S*$/, '') : command, patterns);
+
+// A pipe or a link in the log's place could block the hook forever.
+const writable = (file) => { const s = lstatSync(file, { throwIfNoEntry: false }); return !s || s.isFile(); };
+
 const record = (ctx, cfg, result) => {
   // Only a write that happened can open a request folder.
   const written = ctx.event === 'post-tool' ? ctx.files.map((f) => folderOf(ctx, f)).find(Boolean) : undefined;
@@ -113,7 +126,8 @@ const record = (ctx, cfg, result) => {
     .concat(request && request.home !== ctx.scope ? sharedLog(request.home) : [])
     .filter(Boolean);
   if (ctx.files.some((f) => logs.some((l) => same(resolve(ctx.cwd, f), l)))) return;
-  const target = ctx.files.length ? ctx.files.map((f) => ctx.rel(f)).join(', ') : redact(ctx.command, cfg.extraSecretPatterns);
+  if (!logs.every(writable)) return;
+  const target = ctx.files.length ? ctx.files.map((f) => ctx.rel(f)).join(', ') : shown(ctx.command, cfg.extraSecretPatterns);
   const line = `| ${stamp()} | ${cell(ctx.client)} | ${cell(ctx.tool.name) || '-'} | ${ctx.tool.kind} | ${cell(target) || '-'} | ${result} |`;
   if (request) {
     moveShared(sharedLog(request.home), requestLog(request));

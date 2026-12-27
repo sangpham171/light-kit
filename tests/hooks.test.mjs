@@ -479,12 +479,15 @@ test('only tool-log acts on a failed call', async () => {
   assert.deepEqual(CHECKS.filter((c) => c.events.includes('post-tool-failure')).map((c) => c.id), ['tool-log']);
 });
 
+// Secret-shaped values are made at run time, so no file holds one.
+const ALNUM = [...Array(62).keys()].map((i) => String.fromCharCode(i < 10 ? 48 + i : i < 36 ? 55 + i : 61 + i)); // 0-9, A-Z, a-z
+const fakeValue = (n) => Array.from({ length: n }, (_, i) => ALNUM[(i * 17 + 5) % 62]).join('');
 const rowsOf = (file) => (existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter((l) => /^\| \d{4}-/.test(l)) : []);
 
 test('tool-log logs a call a safety hook blocked, naming the check', () => {
   const d = project();
   const log = join(d, 'specs/tool-log.md');
-  const value = Array.from({ length: 12 }, (_, i) => (i % 2 ? i % 10 : 'k')).join('');
+  const value = fakeValue(12);
   const r = run(d, 'claude', 'pre-tool', bash(`TOKEN=${value} git push --force`));
   assert.equal(r.code, 2);
   assert.match(r.err, /^light-kit blocked this: \[guard-dangerous-commands\]/);
@@ -493,17 +496,63 @@ test('tool-log logs a call a safety hook blocked, naming the check', () => {
   assert.ok(!rowsOf(log)[0].includes(value));
   assert.equal(run(d, 'claude', 'pre-tool', { tool_name: 'Read', tool_input: { file_path: '.env' } }).code, 2);
   assert.match(rowsOf(log)[1], /\| Read \| read \| \.env \| blocked \(protect-sensitive-files\) \|$/);
+  run(d, 'claude', 'pre-tool', bash('cat .env; git push --force'));
+  assert.match(rowsOf(log)[2], /\| blocked \(protect-sensitive-files, guard-dangerous-commands\) \|$/);
   assert.equal(run(d, 'claude', 'pre-tool', bash('ls')).code, 0); // an allowed call is logged once it has run
-  assert.equal(rowsOf(log).length, 2);
+  assert.equal(rowsOf(log).length, 3);
 });
 
 test('tool-log: a blocked call stays blocked when the log cannot be written', () => {
   const d = project();
-  writeFileSync(join(d, 'specs'), 'a file where the folder should be');
+  const log = join(d, 'specs/tool-log.md');
+  run(d, 'claude', 'pre-tool', bash('git push --force'));
+  chmodSync(log, 0o444);
   const r = run(d, 'claude', 'pre-tool', bash('git push --force'));
   assert.equal(r.code, 2);
   assert.match(r.err, /^light-kit blocked this: /);
-  assert.match(r.err, /tool-log errored \(ignored\)/); // the write was really attempted
+  if (process.getuid?.() !== 0) assert.match(r.err, /tool-log errored \(ignored\): EACCES/); // the write was attempted; root can always write
+});
+
+test('tool-log: a log that is not a regular file is left alone, so a blocked call cannot hang on it', { skip: process.platform === 'win32' }, () => {
+  const d = project();
+  mkdirSync(join(d, 'specs'));
+  assert.equal(spawnSync('mkfifo', [join(d, 'specs/tool-log.md')]).status, 0);
+  const r = spawnSync('node', [join(d, '.light-kit/hooks/run.mjs'), '--client', 'claude', '--event', 'pre-tool'], { cwd: d, input: JSON.stringify({ cwd: d, ...bash('git push --force') }), encoding: 'utf8', timeout: 10000 });
+  assert.equal(r.status, 2);
+});
+
+test('secret patterns stay fast on repetitive text', () => {
+  const d = project();
+  const timed = (payload) => spawnSync('node', [join(d, '.light-kit/hooks/run.mjs'), '--client', 'claude', '--event', 'pre-tool'], { cwd: d, input: JSON.stringify({ cwd: d, ...payload }), encoding: 'utf8', timeout: 5000 }).status;
+  for (const word of ['token_', 'a_-', '--token ', 'mysql ', 'authorization: basic ']) assert.equal(timed(bash(`git push --force ${word.repeat(20000 / word.length)}`)), 2, word);
+  assert.equal(timed(write('notes.txt', 'token_'.repeat(3000))), 0);
+});
+
+test('tool-log keeps credentials out of the row in the forms commands carry them', () => {
+  const d = project();
+  const log = join(d, 'specs/tool-log.md');
+  const long = fakeValue(44), short = fakeValue(10);
+  const cases = [
+    [`git push --force https://${long}@host/x.git`, long],
+    [`tool ${long} run`, long],
+    [`mysql -u root -p${short} -e "SELECT 1"`, short],
+    [`tool --password ${short} run`, short],
+    [`tool --api-key=${short} run`, short],
+    [`tool --token '${short}' run`, short],
+    [`curl -u me:${short} http://host`, short],
+    [`curl --user "me:${short}" http://host`, short],
+    [`curl -H "Authorization: Basic ${short}" http://host`, short],
+    [`curl -H 'Authorization: Bearer ${short}' http://host`, short],
+    [`${'x '.repeat(1995)}tool ${long}`, long.slice(0, 5)],
+  ];
+  for (const [command, value] of cases) {
+    run(d, 'claude', 'post-tool', bash(command));
+    assert.ok(!rowsOf(log).at(-1).includes(value), command.slice(0, 40));
+  }
+  for (const plain of ['mkdir -p a/b', 'git push -u origin feat/x', 'tool --token $TOKEN run', 'ssh -p 22 git@host', 'git clone ssh://git@host/x']) {
+    run(d, 'claude', 'post-tool', bash(plain));
+    assert.ok(rowsOf(log).at(-1).includes(`| ${plain} |`), plain);
+  }
 });
 
 test('tool-log adds no row for a check that only warns, nor when it is off', () => {
@@ -545,6 +594,7 @@ test('tool-log adds a second table to a log in the old format, once, leaving its
   const text = readFileSync(log, 'utf8');
   assert.ok(text.startsWith(OLD_LOG));
   assert.equal((text.match(NEW_TABLE) ?? []).length, 1);
+  assert.match(text.slice(OLD_LOG.length), /^\nResults are recorded from here on.*\n.*`ok` means the tool succeeded/);
   assert.match(text, /\| one \| ok \|\n.*\| two \| ok \|\n$/);
 });
 
@@ -606,15 +656,17 @@ test('tool-log never invents specs for an unmanaged user-level project', () => {
   const proj = join(home, 'proj');
   mkdirSync(join(proj, '.git'), { recursive: true });
   userHook(home, proj, 'post-tool', bash('ls'));
+  userHook(home, proj, 'post-tool-failure', { ...bash('ls'), error: 'Exit code 1' });
+  assert.equal(userHook(home, proj, 'pre-tool', bash('git push --force')).status, 2);
   assert.equal(existsSync(join(proj, 'specs')), false);
 });
 
 test('tool-log follows the working request, redacts commands and skips its own writes', () => {
   const d = project(); withSpec(d);
-  run(d, 'claude', 'post-tool', bash('curl -H "Authorization: ******" x'));
+  run(d, 'claude', 'post-tool', bash(`curl -H "Authorization: Bearer ${fakeValue(30)}" x`));
   const log = readFileSync(join(d, 'specs/001-x/tool-log.md'), 'utf8');
-  assert.match(log, /curl/);
-  assert.doesNotMatch(log, /abcdefghijklmnopqrstuvwxyz012345/);
+  assert.match(log, /curl .*\[redacted\]/);
+  assert.ok(!log.includes(fakeValue(30)));
 
   // A newer folder that is not at a working step loses to the implementing one.
   const two = project(); withSpec(two);
