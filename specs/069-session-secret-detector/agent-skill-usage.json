@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "headerCountsUntil": "2026-12-27T11:11:53.192Z",
+  "requests": {
+    "069-session-secret-detector": {
+      "first": "2026-12-27T11:21:29.163Z",
+      "last": "2026-12-27T11:21:30.145Z",
+      "agents": {},
+      "skills": {},
+      "session": {
+        "light-orchestrator": 2,
+        "light-architect": 2,
+        "light-tech-lead": 1
+      }
+    }
+  }
+}
