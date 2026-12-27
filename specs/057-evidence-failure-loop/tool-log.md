@@ -413,3 +413,4 @@ stored. Safe to delete.
 | 2026-12-02T10:36:35Z | claude | Read | read | specs/057-evidence-failure-loop/status.md |
 | 2026-12-02T10:36:35Z | claude | Read | read | specs/057-evidence-failure-loop/00-request.md |
 | 2026-12-02T10:36:35Z | claude | Read | read | specs/057-evidence-failure-loop/40-plan.md |
+| 2026-12-27T12:50:59Z | claude | Read | read | specs/057-evidence-failure-loop/status.md |

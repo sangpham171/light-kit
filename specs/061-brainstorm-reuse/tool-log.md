@@ -295,3 +295,4 @@ stored. Safe to delete.
 | 2026-12-05T10:17:42Z | claude | Read | read | .light-kit/rules.md |
 | 2026-12-05T10:17:46Z | claude | Read | read | docs/model-routing.md |
 | 2026-12-05T10:18:11Z | claude | Write | write | specs/061-brainstorm-reuse/60-conclusion.md |
+| 2026-12-27T12:51:00Z | claude | Read | read | specs/061-brainstorm-reuse/status.md |

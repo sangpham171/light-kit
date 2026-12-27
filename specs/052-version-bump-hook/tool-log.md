@@ -83,3 +83,4 @@ stored. Safe to delete.
 | 2026-11-22T19:41:11Z | claude | Bash | shell | npm test 2>&1 \| tail -10 |
 | 2026-11-22T19:41:14Z | claude | Edit | write | specs/052-version-bump-hook/60-conclusion.md |
 | 2026-11-22T21:16:15Z | claude | Read | read | specs/052-version-bump-hook/60-conclusion.md |
+| 2026-12-27T12:50:58Z | claude | Read | read | specs/052-version-bump-hook/status.md |

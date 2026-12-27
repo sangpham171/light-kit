@@ -142,3 +142,4 @@ stored. Safe to delete.
 | 2026-11-22T19:27:12Z | claude | Bash | shell | grep -n "TD-\\|Deferred\\|open" specs/042-agent-skill-usage/60-conclusion.md specs/048-usage-history/60-conclusion.md specs/049-usage-record-script/60-conclusion.md \| cut -c1-260 |
 | 2026-11-22T19:27:18Z | claude | Write | write | specs/051-agent-skill-usage-per-spec/60-conclusion.md |
 | 2026-11-22T19:27:18Z | claude | Edit | write | specs/051-agent-skill-usage-per-spec/status.md |
+| 2026-12-27T12:50:58Z | claude | Read | read | specs/051-agent-skill-usage-per-spec/status.md |

@@ -196,3 +196,4 @@ stored. Safe to delete.
 | 2026-12-07T07:55:21Z | claude | Read | read | .light-kit/project-profile.md |
 | 2026-12-07T07:55:21Z | claude | Read | read | brainstorms/2026-12-02-token-consumption.md |
 | 2026-12-07T07:55:21Z | claude | Read | read | specs/059-smaller-context-per-call/60-conclusion.md |
+| 2026-12-27T12:50:59Z | claude | Read | read | specs/059-smaller-context-per-call/status.md |

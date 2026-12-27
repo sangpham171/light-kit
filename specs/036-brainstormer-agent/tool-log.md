@@ -145,3 +145,4 @@ stored. Safe to delete.
 | 2026-11-22T10:59:26Z | claude | Read | read | .git/logs/HEAD |
 | 2026-11-22T10:59:34Z | claude | Write | write | specs/036-brainstormer-agent/60-conclusion.md |
 | 2026-11-22T10:59:40Z | claude | Read | read | specs/036-brainstormer-agent/60-conclusion.md |
+| 2026-12-27T12:50:56Z | claude | Read | read | specs/036-brainstormer-agent/status.md |

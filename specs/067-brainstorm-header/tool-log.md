@@ -307,3 +307,4 @@ stored. Safe to delete.
 | 2026-12-06T08:47:38Z | claude | Edit | write | specs/067-brainstorm-header/status.md |
 | 2026-12-06T08:47:38Z | claude | Bash | shell | git add -A specs/067-brainstorm-header .light-kit/usage.json .light-kit/agent-skill-usage.json .light-kit/agent-skill-usage.md && git commit -q -m "docs(spec): conclude request 067-brainstorm-header" |
 | 2026-12-06T08:47:38Z | claude | Read | read | specs/067-brainstorm-header/60-conclusion.md |
+| 2026-12-27T12:51:01Z | claude | Read | read | specs/067-brainstorm-header/status.md |

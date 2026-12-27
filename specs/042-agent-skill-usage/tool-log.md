@@ -125,3 +125,4 @@ stored. Safe to delete.
 | 2026-11-22T14:53:58Z | claude | Edit | write | .light-kit/rules.md |
 | 2026-11-22T14:53:59Z | claude | Edit | write | specs/042-agent-skill-usage/status.md |
 | 2026-11-22T14:54:02Z | claude | Edit | write | specs/042-agent-skill-usage/50-implementation.md |
+| 2026-12-27T12:50:57Z | claude | Read | read | specs/042-agent-skill-usage/status.md |

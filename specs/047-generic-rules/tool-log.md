@@ -94,3 +94,4 @@ stored. Safe to delete.
 | 2026-11-22T16:30:40Z | claude | Read | read | .light-kit/rules.md |
 | 2026-11-22T16:30:43Z | claude | Edit | write | .light-kit/rules.md |
 | 2026-11-22T16:30:54Z | claude | Bash | shell | grep -n "agent-skill-usage" docs/safety-hooks.md docs/usage.md \| head; echo ---; grep -n "agent-skill-usage" -A6 docs/safety-hooks.md \| head -30 |
+| 2026-12-27T12:50:58Z | claude | Read | read | specs/047-generic-rules/status.md |

@@ -494,3 +494,4 @@ stored. Safe to delete.
 | 2026-12-05T21:49:35Z | claude | Read | read | /Users/light/.light-kit/workflows/standard.md |
 | 2026-12-05T21:49:35Z | claude | Read | read | specs/065-skill-fork-agent/status.md |
 | 2026-12-05T21:49:35Z | claude | Read | read | specs/065-skill-fork-agent/10-understanding.md |
+| 2026-12-27T12:51:00Z | claude | Read | read | specs/065-skill-fork-agent/status.md |

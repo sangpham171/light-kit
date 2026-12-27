@@ -187,3 +187,4 @@ stored. Safe to delete.
 | 2026-12-05T10:51:37Z | claude | Read | read | .light-kit/rules.md |
 | 2026-12-05T10:51:54Z | claude | Write | write | specs/062-skill-usage-channels/60-conclusion.md |
 | 2026-12-05T10:52:02Z | claude | Bash | shell | git log --oneline 1d69a1a..HEAD; grep -n "234e12c\\|1d69a1a\.\." 'specs/062-skill-usage-channels'/60-conclusion.md |
+| 2026-12-27T12:51:00Z | claude | Read | read | specs/062-skill-usage-channels/status.md |

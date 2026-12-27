@@ -158,3 +158,4 @@ stored. Safe to delete.
 | 2026-12-27T11:12:21Z | claude | Read | read | specs/031-session-id-secret-false-positive/10-understanding.md |
 | 2026-12-27T11:12:21Z | claude | Read | read | specs/031-session-id-secret-false-positive/60-conclusion.md |
 | 2026-12-27T11:12:35Z | claude | Read | read | specs/031-session-id-secret-false-positive/00-request.md |
+| 2026-12-27T12:50:55Z | claude | Read | read | specs/031-session-id-secret-false-positive/status.md |

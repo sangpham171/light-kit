@@ -416,3 +416,4 @@ stored. Safe to delete.
 | 2026-12-05T10:04:04Z | claude | Read | read | kit/skills/light-tdd/SKILL.md |
 | 2026-12-05T10:04:04Z | claude | Bash | shell | grep -n -E "^test\\(\|canonical\|SENTENCES\|const .* = \\[" tests/kit.test.mjs \| tail -40; wc -l tests/*.mjs |
 | 2026-12-05T10:04:04Z | claude | Read | read | specs/060-tdd-implementation/status.md |
+| 2026-12-27T12:51:00Z | claude | Read | read | specs/060-tdd-implementation/status.md |

@@ -480,3 +480,4 @@ stored. Safe to delete.
 | 2026-12-06T01:54:07Z | claude | Read | read | /Users/light/.light-kit/templates/60-conclusion.md |
 | 2026-12-06T01:54:10Z | claude | Read | read | specs/066-runs-model-effort/status.md |
 | 2026-12-06T02:11:35Z | claude | Write | write | specs/066-runs-model-effort/60-conclusion.md |
+| 2026-12-27T12:51:00Z | claude | Read | read | specs/066-runs-model-effort/status.md |

@@ -654,3 +654,4 @@ stored. Safe to delete.
 | 2026-12-05T20:30:25Z | claude | Edit | write | specs/064-agent-model-effort/status.md |
 | 2026-12-05T20:30:25Z | claude | Edit | write | specs/064-agent-model-effort/status.md |
 | 2026-12-07T07:55:21Z | claude | Read | read | specs/064-agent-model-effort/60-conclusion.md |
+| 2026-12-27T12:51:00Z | claude | Read | read | specs/064-agent-model-effort/status.md |

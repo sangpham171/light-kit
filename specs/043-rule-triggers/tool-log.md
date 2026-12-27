@@ -174,3 +174,4 @@ stored. Safe to delete.
 | 2026-11-22T15:12:52Z | claude | Edit | write | specs/043-rule-triggers/40-plan.md |
 | 2026-11-22T15:20:20Z | claude | Read | read | specs/043-rule-triggers/50-implementation.md |
 | 2026-11-22T15:20:20Z | claude | Read | read | specs/043-rule-triggers/60-conclusion.md |
+| 2026-12-27T12:50:57Z | claude | Read | read | specs/043-rule-triggers/status.md |

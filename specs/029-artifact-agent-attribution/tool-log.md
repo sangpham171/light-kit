@@ -46,3 +46,4 @@ Targets are the edited files, or the shell command. Tool output is not stored. S
 | 2026-11-05T08:17:27Z | copilot | create | write | specs/029-artifact-agent-attribution/60-conclusion.md |
 | 2026-11-05T08:17:28Z | copilot | bash | shell | cd /Users/light/Documents/code/light-kit && git rev-parse --short HEAD |
 | 2026-11-05T08:17:52Z | copilot | bash | shell | cd /Users/light/Documents/code/light-kit && python3 - <<'EOF' rows = [ ('00-request', '41,241 input · 659,072 cache read · 0 cache write · 17,495 output · 717,808 total', '14m 14s'), ('10-understandin |
+| 2026-12-27T12:50:55Z | claude | Read | read | specs/029-artifact-agent-attribution/status.md |
