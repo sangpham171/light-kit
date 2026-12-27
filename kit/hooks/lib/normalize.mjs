@@ -74,6 +74,7 @@ export function normalize(client, event, p, installRoot) {
   return {
     client, event, kitHome, root, scope, layers, kitEnabled, userLevel, payload: p, cwd, workDir,
     layersFor: (dir) => locate(kitHome, dir).layers,
+    abs: (f) => realish(resolve(cwd, f)),
     rel: (f) => { const abs = realish(resolve(cwd, f)); const r = relative(root, abs); return r.startsWith('..') || isAbsolute(r) ? abs : r; },
     tool: { name, kind },
     input: input && typeof input === 'object' ? input : {},

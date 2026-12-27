@@ -26,14 +26,14 @@ const preview = (s) => `${s.slice(0, 4)}…`;
 
 // A path, URL or folder chain is an identifier, not a credential: `session-state/<id>/events.jsonl`,
 // `/Users/me/Library/…`. One segment of plain words (no digit) marks the whole run as a path. So does a
-// UUID segment (`-Users-me-code-app/<session id>`), unless another segment holds random text.
+// UUID segment (`-Users-me-code-app/<session id>`), unless another segment holds anything but words and short numbers.
 const WORD_SEGMENT = /^[A-Za-z][A-Za-z._-]*$/;
 const UUID_SEGMENT = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const hasRandomChunk = (seg) => seg.split('-').some((c) => c.length >= 16 && /\d/.test(c) && /[a-z]/.test(c) && /[A-Z]/.test(c));
+const isWordy = (seg) => seg.split(/[-_]/).every((c) => /^(?:[A-Za-z]{0,24}\d{0,4}|\d{1,8})$/.test(c));
 const looksLikePath = (s) => {
   if (!s.includes('/')) return false;
   const segs = s.split('/');
-  return segs.some((seg) => WORD_SEGMENT.test(seg)) || (segs.some((seg) => UUID_SEGMENT.test(seg)) && !segs.some(hasRandomChunk));
+  return segs.some((seg) => WORD_SEGMENT.test(seg)) || (segs.some((seg) => UUID_SEGMENT.test(seg)) && segs.every((seg) => UUID_SEGMENT.test(seg) || isWordy(seg)));
 };
 
 export function findSecrets(text, extraPatterns = []) {
