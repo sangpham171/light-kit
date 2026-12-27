@@ -32,8 +32,8 @@ runs:
     thinking: medium
     level: hard
 usage:
-  tokens: 6 input · 586,414 cache read · 11,458 cache write · 8,139 output · 606,017 total
-  time: 2m 57s
+  tokens: 8 input · 808,903 cache read · 16,989 cache write · 9,953 output · 835,853 total
+  time: 3m 16s
 ---
 
 # Implementation log
@@ -134,7 +134,6 @@ Fixes:
 - Found while testing the fix, not by the reviews: a command that goes on behind an escaped `|` could turn the skipped word into a file. Fixed test-first in the same commit.
 - F-1.8 and F-1.25: only words and short numbers are accepted beside a UUID; the reviewers' values and the camel-case folder are test cases.
 - Red run before the fixes: the session path, search pattern and login-folder tests failed for the reported reasons; the session record test failed on the working-folder case.
-- Both reviews had to run on made-up traces; the reviewers cannot run code.
 - light-reviewer was first started on its default, weaker model and stopped at once; the run recorded here used the model the routing asks for.
 - Technical debt check after the fixes: no new item.
 - No second review: this project allows one turn. The rewritten parser was checked by tests and by random commands in a real shell, not by a second reader.
