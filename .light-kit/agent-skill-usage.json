@@ -118,29 +118,34 @@
     "repl_af21105a-8fc5-45a5-8580-ba4a321da406",
     "repl_a2ac6511-de7f-4659-893c-455664ea48b3",
     "repl_16711954-4ef3-4a81-bea1-cf2e31a000d2",
-    "repl_2653d94b-b0f3-4fd0-83ac-3ca4cc380a3e"
+    "repl_2653d94b-b0f3-4fd0-83ac-3ca4cc380a3e",
+    "repl_d65cf242-a230-4e0e-9338-46e739db61fc#light-conversation-capture",
+    "repl_8d228b25-bf64-45fe-a1e5-f66985d5011e#light-request-branch",
+    "repl_2c1cb1c2-e790-4645-89eb-283c63991ee8#light-triage"
   ],
-  "forks": [],
+  "forks": [
+    "ab64dcd93d40c387c"
+  ],
   "forksSince": "2026-12-05T21:33:56.402Z",
   "requests": {
     "(no request)": {
       "first": "2026-11-22T14:56:26.370Z",
-      "last": "2026-12-06T08:21:48.812Z",
+      "last": "2026-12-27T10:45:25.462Z",
       "agents": {
         "light-reviewer": 2,
         "light-tester": 4,
         "claude-code-guide": 1,
-        "light-brainstormer": 1
+        "light-brainstormer": 2
       },
       "skills": {
         "light-hooks-config": 1,
-        "light-request": 8,
-        "light-triage": 2,
-        "light-request-branch": 2,
+        "light-request": 9,
+        "light-triage": 3,
+        "light-request-branch": 3,
         "light-rules": 1,
-        "light-brainstorm": 8,
+        "light-brainstorm": 9,
         "light-model-routing": 2,
-        "light-conversation-capture": 1,
+        "light-conversation-capture": 2,
         "light-commit": 3,
         "light-init": 1
       }
@@ -578,6 +583,15 @@
         "light-developer": 1,
         "light-tester": 1,
         "light-tech-writer": 1
+      },
+      "skills": {}
+    },
+    "068-session-or-subagent": {
+      "first": "2026-12-27T10:45:25.462Z",
+      "last": "2026-12-27T10:45:26.208Z",
+      "agents": {
+        "light-orchestrator": 2,
+        "light-tech-lead": 2
       },
       "skills": {}
     }
