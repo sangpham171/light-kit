@@ -9,7 +9,7 @@ runs:
     level: medium
 usage:
   tokens: 10 input · 807,878 cache read · 36,700 cache write · 15,352 output · 859,940 total
-  time: 5m 47s
+  time: 5m 49s
 ---
 
 # Implementation log
@@ -20,6 +20,7 @@ usage:
 | 1 | Result column; second table for old logs |
 | 2 | Failure event registered for Claude Code, Cursor, Copilot; failed calls logged |
 | 3 | Blocked calls logged by the runner after its answer |
+| 4 | Hook README and safety guide |
 
 ## Decisions and deviations
 - A background subagent also logs `background` (Claude Code documents `status: async_launched`).
@@ -54,3 +55,4 @@ usage:
 | 3 | b | exit code 2 and reason kept, write error reported after it | pass |
 | 3 | c | warn mode and tool-log off; passed before the code too, its positive case is goal a | pass |
 | 3 | d | row in the shared log, no folder | pass |
+| 4 | AC7 | read against the code and the spike; `npm test` | pass |
