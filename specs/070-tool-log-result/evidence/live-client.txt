@@ -1,0 +1,20 @@
+Claude Code 2.1.358, kit of dbb692d installed in an empty project; "BLOCKME" is a word that project blocks.
+The second call also printed "leakword" as output; it appears below only inside the command.
+
+# Tool call log
+
+Appended by the light-kit `tool-log` hook: one row per tool call the client reports or a safety hook
+blocks, newest last. A call that is refused, or cancelled while it runs, may leave no row.
+Calls made before a request folder exists stay in `specs/tool-log.md` and move into the request
+folder when it is created. Targets are the edited files, or the shell command with recognised secret
+formats redacted. Tool output is not stored. `Result` is what the client reported: `ok` means the tool succeeded, not that the work is
+right. Safe to delete.
+
+| Time | Client | Tool | Kind | Target | Result |
+|---|---|---|---|---|---|
+| 2026-12-27T13:26:59Z | claude | Bash | shell | echo fine | ok |
+| 2026-12-27T13:27:00Z | claude | Bash | shell | sh -c 'echo leakword; exit 3' | failed (exit 3) |
+| 2026-12-27T13:27:01Z | claude | Read | read | missing.txt | failed |
+| 2026-12-27T13:27:01Z | claude | Bash | shell | echo BLOCKME | blocked (guard-dangerous-commands) |
+| 2026-12-27T13:27:02Z | claude | Bash | shell | sleep 1 | background |
+| 2026-12-27T13:27:03Z | claude | Write | write | b.txt | ok |
