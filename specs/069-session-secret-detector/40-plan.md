@@ -8,15 +8,15 @@ runs:
     thinking: medium
     level: medium
 usage:
-  tokens: 4 input · 254,571 cache read · 13,919 cache write · 6,777 output · 275,271 total
-  time: 2m 19s
+  tokens: 8 input · 531,649 cache read · 20,055 cache write · 12,108 output · 563,820 total
+  time: 3m 48s
 ---
 
 # Plan
 
 - [x] 1. Short session paths — level: medium — files: kit/hooks/lib/secrets.mjs, tests/hooks.test.mjs — goals: AC1 (short path passes in prompt, write, output; random segment beside a UUID is caught) — verify: node --test tests/hooks.test.mjs — commit: fix(hooks): accept shortened session paths in the secret detector
 - [x] 2. Signature field — level: medium — files: kit/hooks/lib/secrets.mjs, kit/hooks/checks/warn-secret-output.mjs, tests/hooks.test.mjs — goals: AC2 (silent on a record, warns on a key in it, warns outside session folders) — verify: node --test tests/hooks.test.mjs — commit: fix(hooks): ignore record signatures when a session is read
-- [ ] 3. Search pattern — level: hard — files: kit/hooks/lib/shell.mjs, kit/hooks/checks/protect-sensitive-files.mjs, tests/hooks.test.mjs — goals: AC3 (patterns pass; every listed way to name a sensitive file stays blocked) — verify: node --test tests/hooks.test.mjs — commit: fix(hooks): stop reading a search pattern as a file name
+- [x] 3. Search pattern — level: hard — files: kit/hooks/lib/shell.mjs, kit/hooks/checks/protect-sensitive-files.mjs, tests/hooks.test.mjs — goals: AC3 (patterns pass; every listed way to name a sensitive file stays blocked) — verify: node --test tests/hooks.test.mjs — commit: fix(hooks): stop reading a search pattern as a file name
 - [ ] 4. Login, .env and key files — level: hard — files: kit/hooks/lib/config.mjs, kit/hooks/checks/protect-sensitive-files.mjs, .light-kit/hooks.config.json, tests/hooks.test.mjs — goals: AC4, AC5 — verify: node --test tests/hooks.test.mjs — commit: fix(hooks): protect login, .env and key files inside exempt folders
 - [ ] 5. Docs — level: easy — files: kit/hooks/README.md, docs/safety-hooks.md, kit/skills/light-hooks-config/SKILL.md — goals: AC6; every sentence that states the exemption or the detector agrees with the code (R-012, R-026) — tdd: n/a — docs — verify: npm test — commit: docs(hooks): describe login file protection and session records
 
