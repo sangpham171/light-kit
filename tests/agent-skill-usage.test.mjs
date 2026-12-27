@@ -35,7 +35,8 @@ const stop = (dir) => spawnSync('node', [join(dir, '.light-kit/hooks/run.mjs'), 
 });
 const artifact = (dir, request, file, agents) => {
   const runs = agents
-    .map((agent) => `  - agent: ${agent}\n    part: work\n    model: m\n    thinking: unknown\n    level: medium`)
+    .map((a) => (typeof a === 'string' ? { agent: a } : a))
+    .map(({ agent, mode }) => `  - agent: ${agent}\n${mode ? `    mode: ${mode}\n` : ''}    part: work\n    model: m\n    thinking: unknown\n    level: medium`)
     .join('\n');
   const path = join(dir, 'specs', request, file);
   writeFileSync(path, `---\nstep: ${file.slice(0, 2)}-${file.slice(3, -3)}\nruns:\n${runs}\nusage:\n  tokens: unknown\n  time: unknown\n---\n\n# Work\n`);
@@ -247,14 +248,17 @@ test('the generated Claude hooks watch the agent and skill tools', () => {
   for (const tool of ['Task', 'Agent', 'Skill']) assert.ok(post.includes(tool), tool);
 });
 
-test('an agent credited by an artifact header is counted even when no tool call ran', () => {
+test('a header credit no call confirms is counted as unconfirmed, never as an agent run', () => {
   const d = project(); withSpec(d);
   const file = artifact(d, '001-x', '50-implementation.md', ['light-developer']);
   const r = run(d, writeCall(file));
   assert.equal(r.status, 0);
-  assert.deepEqual(statsOf(d).requests['001-x'].agents, { 'light-developer': 1 });
-  assert.deepEqual(requestStatsOf(d, '001-x').requests['001-x'].agents, { 'light-developer': 1 });
-  assert.match(requestTableOf(d, '001-x'), /A: light-developer/);
+  for (const row of [statsOf(d).requests['001-x'], requestStatsOf(d, '001-x').requests['001-x']]) {
+    assert.deepEqual(row.agents, {});
+    assert.deepEqual(row.unconfirmed, { 'light-developer': 1 });
+    assert.equal(row.session, undefined);
+  }
+  assert.match(requestTableOf(d, '001-x'), /^\| Request \| \?: light-developer \|$/m);
 });
 
 test('a header run already counted by an Agent call is not counted twice', () => {
@@ -277,7 +281,11 @@ test('one count per header run, including repeated agents', () => {
   const d = project(); withSpec(d);
   const file = artifact(d, '001-x', '50-implementation.md', ['light-developer', 'light-developer']);
   run(d, writeCall(file));
-  assert.equal(statsOf(d).requests['001-x'].agents['light-developer'], 2);
+  assert.equal(statsOf(d).requests['001-x'].unconfirmed['light-developer'], 2);
+  // One observed call confirms one of the two.
+  run(d, agentCall('light-developer', 'a1'));
+  assert.deepEqual(statsOf(d).requests['001-x'].agents, { 'light-developer': 1 });
+  assert.deepEqual(statsOf(d).requests['001-x'].unconfirmed, { 'light-developer': 1 });
 });
 
 test('a call is attributed to the request its prompt names, not the most recently touched one', () => {
@@ -332,11 +340,12 @@ test('stop reconciles tracked and active requests but does not invent history fo
 
   assert.equal(stop(d).status, 0);
   const stats = statsOf(d);
-  assert.deepEqual(stats.requests['002-tracked'].agents, { 'light-reviewer': 1, 'light-developer': 1 });
-  assert.deepEqual(stats.requests['001-active'].agents, { 'light-architect': 1 });
+  assert.deepEqual(stats.requests['002-tracked'].agents, { 'light-reviewer': 1 });
+  assert.deepEqual(stats.requests['002-tracked'].unconfirmed, { 'light-developer': 1 });
+  assert.deepEqual(stats.requests['001-active'].unconfirmed, { 'light-architect': 1 });
   assert.equal(stats.requests['003-done'], undefined);
-  assert.deepEqual(requestStatsOf(d, '002-tracked').requests['002-tracked'].agents, { 'light-reviewer': 1, 'light-developer': 1 });
-  assert.deepEqual(requestStatsOf(d, '001-active').requests['001-active'].agents, { 'light-architect': 1 });
+  assert.deepEqual(requestStatsOf(d, '002-tracked').requests['002-tracked'].unconfirmed, { 'light-developer': 1 });
+  assert.deepEqual(requestStatsOf(d, '001-active').requests['001-active'].unconfirmed, { 'light-architect': 1 });
 });
 
 test('the stop reconciliation is switched off with the rest of the hook', () => {
@@ -354,7 +363,7 @@ test('stop reconciles a nested project on its own stats file', () => {
   artifact(proj, '001-x', '30-design.md', ['light-architect']);
 
   assert.equal(stop(d).status, 0);
-  assert.deepEqual(JSON.parse(readFileSync(join(proj, '.light-kit/agent-skill-usage.json'), 'utf8')).requests['001-x'].agents, { 'light-architect': 1 });
+  assert.deepEqual(JSON.parse(readFileSync(join(proj, '.light-kit/agent-skill-usage.json'), 'utf8')).requests['001-x'].unconfirmed, { 'light-architect': 1 });
   assert.equal(existsSync(join(d, '.light-kit/agent-skill-usage.json')), false);
   assert.equal(existsSync(join(proj, 'specs/001-x/agent-skill-usage.json')), true);
 });
@@ -376,7 +385,7 @@ test('stop reconciles a tracked request even when its understanding file is gone
   rmSync(join(d, 'specs/001-x/10-understanding.md'));
 
   assert.equal(stop(d).status, 0);
-  assert.deepEqual(statsOf(d).requests['001-x'].agents, { 'light-reviewer': 1, 'light-developer': 1 });
+  assert.deepEqual(statsOf(d).requests['001-x'].unconfirmed, { 'light-developer': 1 });
 });
 
 test('the most frequently named request wins when a prompt names two', () => {
@@ -750,4 +759,72 @@ test('a symlinked fork transcript is not read, so its prompt names no request', 
   stopWith(d, { transcript_path: s.transcript });
   assert.deepEqual(agentsOf(d, '002-y'), {});
   assert.deepEqual(agentsOf(d, '001-x'), { 'light-brainstormer': 1 });
+});
+
+// Request 068: a role the session did itself is not a subagent run.
+test('a role done in the session is counted under session, apart from agent runs and unconfirmed credits', () => {
+  const d = project(); withSpec(d);
+  run(d, agentCall('light-reviewer', 'r1'));
+  const file = artifact(d, '001-x', '50-implementation.md', [
+    { agent: 'light-developer', mode: 'session' }, { agent: 'light-developer', mode: 'session' },
+    { agent: 'light-reviewer', mode: 'subagent' }, { agent: 'light-tester', mode: 'subagent' },
+  ]);
+  run(d, writeCall(file));
+  const row = statsOf(d).requests['001-x'];
+  assert.deepEqual(row.agents, { 'light-reviewer': 1 });
+  assert.deepEqual(row.session, { 'light-developer': 2 });
+  assert.deepEqual(row.unconfirmed, { 'light-tester': 1 });
+  assert.match(tableOf(d), /^\| Request \| A: light-reviewer \| R: light-developer \| \?: light-tester \|$/m);
+  assert.match(tableOf(d), /^\| 001-x \| 1 \| 2 \| 1 \|$/m);
+  assert.match(tableOf(d), /^\| \*\*All requests\*\* \| 1 \| 2 \| 1 \|$/m);
+});
+
+test('session and unconfirmed follow the headers: a mode filled later moves the credit', () => {
+  const d = project(); withSpec(d);
+  run(d, writeCall(artifact(d, '001-x', '40-plan.md', ['light-tech-lead'])));
+  assert.deepEqual(statsOf(d).requests['001-x'].unconfirmed, { 'light-tech-lead': 1 });
+  run(d, writeCall(artifact(d, '001-x', '40-plan.md', [{ agent: 'light-tech-lead', mode: 'session' }])));
+  const row = statsOf(d).requests['001-x'];
+  assert.deepEqual(row.session, { 'light-tech-lead': 1 });
+  assert.equal(row.unconfirmed, undefined);
+});
+
+test('a header agent named like an object prototype key counts nothing', () => {
+  const d = project(); withSpec(d);
+  run(d, writeCall(artifact(d, '001-x', '40-plan.md', ['__proto__', 'constructor', { agent: 'prototype', mode: 'session' }, 'light-tech-lead'])));
+  const row = statsOf(d).requests['001-x'];
+  assert.deepEqual(Object.keys(row.unconfirmed), ['light-tech-lead']); // control: the valid one is counted
+  assert.equal(row.session, undefined);
+});
+
+const OLD_COUNTS = /Before \d{4}-\d\d-\d\d an `A:` count also included roles an artifact credited without a run\./;
+test('a stats file from before session counting says its older agent counts include header credits; a new one does not', () => {
+  const old = project(); withSpec(old);
+  const first = '2026-01-01T00:00:00.000Z';
+  writeFileSync(join(old, '.light-kit/agent-skill-usage.json'), JSON.stringify({ version: 1, recent: [], requests: { '001-x': { first, last: first, agents: { 'light-developer': 3 }, skills: {} } } }));
+  run(old, skillCall('light-triage', 's1'));
+  assert.match(tableOf(old), OLD_COUNTS);
+  assert.match(requestTableOf(old, '001-x'), OLD_COUNTS);
+  const until = statsOf(old).headerCountsUntil;
+  run(old, skillCall('light-triage', 's2'));
+  assert.equal(statsOf(old).headerCountsUntil, until); // set once
+  assert.deepEqual(statsOf(old).requests['001-x'].agents, { 'light-developer': 3 }); // kept, not rebuilt
+
+  const fresh = project(); withSpec(fresh);
+  run(fresh, skillCall('light-triage', 's1'));
+  run(fresh, skillCall('light-triage', 's2'));
+  assert.doesNotMatch(tableOf(fresh), OLD_COUNTS);
+  assert.doesNotMatch(requestTableOf(fresh, '001-x'), OLD_COUNTS);
+});
+
+test('a malformed session or unconfirmed value in the stats file is dropped, never thrown on', () => {
+  const d = project(); withSpec(d);
+  const at = '2026-01-01T00:00:00.000Z';
+  writeFileSync(join(d, '.light-kit/agent-skill-usage.json'), JSON.stringify({ version: 1, recent: [], headerCountsUntil: 42, requests: { '001-x': { first: at, last: at, agents: {}, skills: {}, session: 'x', unconfirmed: [1] } } }));
+  const r = run(d, skillCall('light-triage', 's1'));
+  assert.equal(r.status, 0);
+  assert.equal(r.stderr, '');
+  const row = statsOf(d).requests['001-x'];
+  assert.deepEqual(row.skills, { 'light-triage': 1 });
+  assert.equal('session' in row || 'unconfirmed' in row, false);
 });

@@ -69,6 +69,7 @@ export function runsOf(text) {
       start,
       end,
       agent: value(block, 'agent'),
+      mode: value(block, 'mode'),
       part: value(block, 'part'),
       model: value(block, 'model'),
       thinking: value(block, 'thinking'),

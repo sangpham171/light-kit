@@ -53,8 +53,18 @@ const rowOf = (row) => isObject(row)
     last: typeof row.last === 'string' ? row.last : '',
     agents: isObject(row.agents) ? row.agents : {},
     skills: isObject(row.skills) ? row.skills : {},
+    ...(isObject(row.session) && { session: row.session }),
+    ...(isObject(row.unconfirmed) && { unconfirmed: row.unconfirmed }),
   }
   : null;
+
+// Until this time, `agents` also counted roles an artifact header credited without a run; those counts
+// cannot be split afterwards, so the tables say so (R-006). Null for a file that never held any.
+const headerCountsUntil = (s, requests) => {
+  if (s.headerCountsUntil === null) return null;
+  if (typeof s.headerCountsUntil === 'string' && !Number.isNaN(Date.parse(s.headerCountsUntil))) return s.headerCountsUntil;
+  return Object.keys(requests).length ? new Date().toISOString() : null;
+};
 
 export function readStats(file) {
   try {
@@ -69,9 +79,9 @@ export function readStats(file) {
     const forks = Array.isArray(s.forks) ? s.forks.filter((id) => typeof id === 'string') : [];
     // When fork counting began for this file: forks whose record is older are not counted.
     const since = typeof s.forksSince === 'string' && !Number.isNaN(Date.parse(s.forksSince)) ? s.forksSince : '';
-    return { version: VERSION, recent: recent.slice(-RECENT_LIMIT), forks: forks.slice(-FORK_LIMIT), ...(since && { forksSince: since }), requests };
+    return { version: VERSION, recent: recent.slice(-RECENT_LIMIT), forks: forks.slice(-FORK_LIMIT), ...(since && { forksSince: since }), headerCountsUntil: headerCountsUntil(s, requests), requests };
   } catch {
-    return { version: VERSION, recent: [], forks: [], requests: {} };
+    return { version: VERSION, recent: [], forks: [], headerCountsUntil: null, requests: {} };
   }
 }
 
@@ -90,7 +100,7 @@ export const saveStats = (file, stats) => saveText(file, `${JSON.stringify(stats
 export function saveRequestStats(requestDir, stats, request) {
   const row = stats.requests?.[request];
   if (!row || !existsSync(requestDir)) return false;
-  const view = { version: VERSION, requests: { [request]: row } };
+  const view = { version: VERSION, headerCountsUntil: stats.headerCountsUntil ?? null, requests: { [request]: row } };
   try {
     saveStats(join(requestDir, JSON_FILE), view);
     saveText(join(requestDir, MD_FILE), renderTable(view, { request }));
@@ -128,26 +138,38 @@ export function recordFork(stats, id) {
   return true;
 }
 
-// Fill the uses a tool call cannot report: the request's artifact headers are the kit's own record of
-// which agent did each step, so each agent's count rises to the number of `runs:` entries it has.
-// Counts never fall, so a call or a manual record already at or above the header count is not counted
-// twice, and a header that is edited later cannot erase a use. Returns how many uses were added.
-export function reconcileAgents(stats, request, runs, at) {
-  const targets = {};
-  for (const run of runs) if (run?.agent) targets[run.agent] = (Number(targets[run.agent]) || 0) + 1;
-  if (!Object.keys(targets).length) return 0;
-  const row = (stats.requests[request] ??= { first: at, last: at, agents: {}, skills: {} });
-  row.agents = isObject(row.agents) ? row.agents : {};
-  row.skills = isObject(row.skills) ? row.skills : {};
-  row.first = typeof row.first === 'string' && row.first ? row.first : at;
-  row.last = typeof row.last === 'string' && row.last ? row.last : at;
-  let added = 0;
-  for (const [agent, target] of Object.entries(targets)) {
-    const current = Number(row.agents[agent]) || 0;
-    if (current < target) { row.agents[agent] = target; added += target - current; }
+const setBag = (row, field, bag) => {
+  if (JSON.stringify(row[field] ?? {}) === JSON.stringify(bag)) return false;
+  if (Object.keys(bag).length) row[field] = bag; else delete row[field];
+  return true;
+};
+
+// The credits in the request's artifact headers, kept apart from the observed runs in `agents`:
+// `session` counts the entries whose `mode:` says the main session did the role itself; `unconfirmed`
+// counts the other entries beyond the runs a call, a fork or a manual record shows for that agent.
+// Both are derived from the headers each time, not accumulated, so a mode filled later or a call
+// recorded after its header moves the credit. Returns whether anything changed.
+export function reconcileRuns(stats, request, runs, at) {
+  const session = {};
+  const other = {};
+  for (const run of runs) {
+    if (!run?.agent || UNSAFE_NAMES.has(run.agent)) continue;
+    const bag = run.mode === 'session' ? session : other;
+    bag[run.agent] = (bag[run.agent] ?? 0) + 1;
   }
-  if (added) row.last = at;
-  return added;
+  if (UNSAFE_NAMES.has(request) || !Object.keys({ ...session, ...other }).length) return false;
+  const row = stats.requests[request] ?? { first: at, last: at, agents: {}, skills: {} };
+  const unconfirmed = {};
+  for (const [agent, credited] of Object.entries(other)) {
+    const missing = credited - (Number(row.agents?.[agent]) || 0);
+    if (missing > 0) unconfirmed[agent] = missing;
+  }
+  const changed = [setBag(row, 'session', session), setBag(row, 'unconfirmed', unconfirmed)].some(Boolean);
+  if (!changed) return false;
+  row.first ||= at;
+  row.last = at;
+  stats.requests[request] = row;
+  return true;
 }
 
 const namesOf = (requests, field) => {
@@ -156,15 +178,19 @@ const namesOf = (requests, field) => {
   return [...found].sort((a, b) => a.localeCompare(b));
 };
 
+const FIELDS = [['agents', 'A'], ['session', 'R'], ['unconfirmed', '?'], ['skills', 'S']];
 const count = (row, field, name) => Number(row?.[field]?.[name]) || 0;
 const cell = (s) => String(s).replace(/\|/g, '\\|');
+
+const COLUMNS = '`A:` ran as a subagent · `R:` role the main session did itself · `?:` credited by an artifact, not confirmed by a call · `S:` skill.';
 
 const TABLE_HEAD = [
   '# Agent and skill usage',
   '',
-  'How often each agent (`A:`) and skill (`S:`) ran, per request. Written by the light-kit',
-  '`agent-skill-usage` hook; `agent-skill-usage.json` holds the same data in machine-readable form and',
-  'is the source of truth. Safe to delete.',
+  'How often each agent and skill ran, per request. Written by the light-kit `agent-skill-usage` hook;',
+  '`agent-skill-usage.json` holds the same data in machine-readable form and is the source of truth.',
+  'Safe to delete.',
+  COLUMNS,
   'A command skill counts when it is run; a workflow step that does the same work counts under its agent.',
   '',
 ].join('\n');
@@ -174,30 +200,31 @@ const TABLE_HEAD = [
 const requestHead = (request) => [
   '# Agent and skill usage',
   '',
-  `How often each agent (\`A:\`) and skill (\`S:\`) ran for ${request}. Written by the light-kit`,
+  `How often each agent and skill ran for ${request}. Written by the light-kit`,
   '`agent-skill-usage` hook from `.light-kit/agent-skill-usage.json`, which is the source of truth.',
   'Safe to delete.',
+  COLUMNS,
   'A command skill counts when it is run; a workflow step that does the same work counts under its agent.',
   '',
 ].join('\n');
 
+const oldCountsNote = (stats) => {
+  const until = stats.headerCountsUntil;
+  if (!until || !Object.values(stats.requests).some((row) => row?.first && row.first < until)) return '';
+  return `Before ${until.slice(0, 10)} an \`A:\` count also included roles an artifact credited without a run.\n`;
+};
+
 // The table the request asks for: one row per request, the last row the total over all requests.
 // A call made before any request was active is reported as `(no request)`, not dropped.
 export function renderTable(stats, { request = '' } = {}) {
-  const head = request ? requestHead(request) : TABLE_HEAD;
-  const agents = namesOf(stats.requests, 'agents');
-  const skills = namesOf(stats.requests, 'skills');
-  if (!agents.length && !skills.length) return `${head}No agent or skill calls recorded yet.\n`;
-  const header = `| Request | ${[...agents.map((n) => `A: ${cell(n)}`), ...skills.map((n) => `S: ${cell(n)}`)].join(' | ')} |`;
-  const rule = `|---|${Array(agents.length + skills.length).fill('---:').join('|')}|`;
+  const head = `${(request ? requestHead(request) : TABLE_HEAD).trimEnd()}\n${oldCountsNote(stats)}`;
+  const columns = FIELDS.flatMap(([field, label]) => namesOf(stats.requests, field).map((name) => ({ field, name, title: `${label}: ${cell(name)}` })));
+  if (!columns.length) return `${head}No agent or skill calls recorded yet.\n`;
+  const header = `| Request | ${columns.map((c) => c.title).join(' | ')} |`;
+  const rule = `|---|${Array(columns.length).fill('---:').join('|')}|`;
   const order = Object.keys(stats.requests).filter((r) => r !== NO_REQUEST).sort((a, b) => a.localeCompare(b));
   if (NO_REQUEST in stats.requests) order.push(NO_REQUEST);
-  const body = order.map((name) => {
-    const row = stats.requests[name] ?? {};
-    const values = [...agents.map((n) => count(row, 'agents', n)), ...skills.map((n) => count(row, 'skills', n))];
-    return `| ${cell(name)} | ${values.join(' | ')} |`;
-  });
-  const sum = (field, name) => Object.values(stats.requests).reduce((total, row) => total + count(row, field, name), 0);
-  const totals = [...agents.map((n) => sum('agents', n)), ...skills.map((n) => sum('skills', n))];
+  const body = order.map((name) => `| ${cell(name)} | ${columns.map((c) => count(stats.requests[name], c.field, c.name)).join(' | ')} |`);
+  const totals = columns.map((c) => Object.values(stats.requests).reduce((total, row) => total + count(row, c.field, c.name), 0));
   return [head, header, rule, ...body, `| ${request ? '**Total**' : '**All requests**'} | ${totals.join(' | ')} |`, ''].join('\n');
 }
