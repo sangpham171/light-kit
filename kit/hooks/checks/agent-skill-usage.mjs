@@ -5,19 +5,19 @@ import { activeRequests, currentRequest, listProjectDirs, listRequests } from '.
 import { runsOf } from '../lib/runs.mjs';
 import { subagentMetas, subagentsDir } from '../lib/subagents.mjs';
 import { blocksPrompt } from './redact-prompt-secrets.mjs';
-import { JSON_FILE, MD_FILE, NO_REQUEST, callOf, readStats, reconcileAgents, recordCall, recordFork, renderTable, saveRequestStats, saveStats, saveText } from '../lib/usage-stats.mjs';
+import { JSON_FILE, MD_FILE, NO_REQUEST, callOf, readStats, reconcileRuns, recordCall, recordFork, renderTable, saveRequestStats, saveStats, saveText } from '../lib/usage-stats.mjs';
 
 // How often each agent and skill ran, per request. One count per agent or skill call, against the
 // request the session is working on (a call before a request exists goes to `(no request)`).
 // Writes `.light-kit/agent-skill-usage.json` (source of truth) and the rendered table beside it, plus
 // the same pair inside the request's own `specs/<NNN-slug>/` folder for every real request.
 //
-// A tool call is not the only record of a use. An agent role the session performed itself leaves no
-// call, but the artifact it writes credits it in its `runs:` header; a skill applied by reading its
-// installed `SKILL.md` leaves that read (by a read tool or a shell command), and a `/light-<skill>`
-// command the user types leaves only the prompt. Both are counted, and a count never falls, so a call or a
-// manual `record-usage` already counted is not counted twice. On stop, every tracked or active
-// request is reconciled once more, so a header written by a client the hook does not see is caught.
+// A tool call is not the only record of a use. A skill applied by reading its installed `SKILL.md`
+// leaves that read (by a read tool or a shell command), and a `/light-<skill>` command the user types
+// leaves only the prompt; both are counted. An agent role the session performed itself leaves no call,
+// only a `runs:` entry in the artifact it writes: it is never counted as an agent run but apart, under
+// `session` (its `mode:` says so) or `unconfirmed` (no mode, or a subagent run no call shows). On stop,
+// every tracked or active request is reconciled once more, so a header the hook did not see written is caught.
 // A skill run as a fork on Claude Code leaves no call either: its agent is counted from the session's
 // `subagents/*.meta.json` (see `countForks`), from the first scan on (`forksSince`); older forks and
 // `backfill-usage` imports are not.
@@ -218,8 +218,7 @@ const countFork = (ctx, fork, at) => {
   } catch { /* best-effort: never reach the client */ }
 };
 
-// Before any header is reconciled: a fork counted after a header crediting the same agent would add
-// one on top of it, since counts never fall.
+// Forks are counted before any header is reconciled, so a header crediting the same agent finds its run.
 // The first scan records `forksSince` in the working request's stats even when no fork exists yet, so
 // a fork in the first turn after install is counted at the next scan.
 const baseline = (ctx, at) => {
@@ -251,7 +250,7 @@ const reconcile = (ctx, request, at) => {
   if (!runs.length) return false;
   try {
     const stats = readStats(join(dir, JSON_FILE));
-    if (!reconcileAgents(stats, request.name, runs, at)) return false;
+    if (!reconcileRuns(stats, request.name, runs, at)) return false;
     writeStats(dir, stats);
     saveRequestStats(join(request.home, 'specs', request.name), stats, request.name);
     return true;
@@ -273,7 +272,7 @@ const reconcileAll = (ctx, at) => {
         const active = request.understood && request.state !== 'done'
           && existsSync(join(home, 'specs', request.name, 'status.md'));
         if (!tracked && !active) continue;
-        if (reconcileAgents(stats, request.name, runsIn(home, request.name), at)) changed.push(request.name);
+        if (reconcileRuns(stats, request.name, runsIn(home, request.name), at)) changed.push(request.name);
       }
       if (!changed.length) continue;
       writeStats(dir, stats);

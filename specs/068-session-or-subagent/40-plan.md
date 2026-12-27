@@ -15,7 +15,7 @@ usage:
 # Plan
 
 Part 1 — honest records
-- [ ] 1. Usage stats split — level: medium — files: kit/hooks/lib/usage-stats.mjs, kit/hooks/checks/agent-skill-usage.mjs, tests/agent-skill-usage.test.mjs — goals: AC1 (session, unconfirmed, call-confirmed; an unsafe name in a header counts nothing), AC3 (note only for an older file) — verify: node --test tests/agent-skill-usage.test.mjs tests/record-usage.test.mjs tests/backfill-usage.test.mjs — commit: feat(usage): count session roles apart from subagent runs
+- [x] 1. Usage stats split — level: medium — files: kit/hooks/lib/usage-stats.mjs, kit/hooks/checks/agent-skill-usage.mjs, tests/agent-skill-usage.test.mjs — goals: AC1 (session, unconfirmed, call-confirmed; an unsafe name in a header counts nothing), AC3 (note only for an older file) — verify: node --test tests/agent-skill-usage.test.mjs tests/record-usage.test.mjs tests/backfill-usage.test.mjs — commit: feat(usage): count session roles apart from subagent runs
 - [ ] 2. `mode:` in the header — level: medium — files: kit/hooks/lib/runs.mjs, kit/hooks/checks/runs-fill.mjs, kit/hooks/checks/artifact-header.mjs, kit/templates/*.md, tests/runs-fill.test.mjs, tests/kit.test.mjs — goals: AC2 (fill, insert when missing, report a false claim); every template carries the field — verify: node --test tests/runs-fill.test.mjs tests/kit.test.mjs tests/hooks.test.mjs — commit: feat(hooks): record whether a run was in the session or a subagent
 - [ ] 3. Rule 12 and hook docs — level: easy — files: kit/instructions/core.md, kit/hooks/README.md, kit/hooks/record-usage.mjs, docs/safety-hooks.md, docs/usage.md, tests/kit.test.mjs — goals: AC5 for the record sentences — verify: npm test — commit: docs(usage): explain session, subagent and unconfirmed runs
 
