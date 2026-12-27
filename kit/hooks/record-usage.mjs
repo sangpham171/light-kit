@@ -2,9 +2,9 @@
 // node .light-kit/hooks/record-usage.mjs <agent|skill> <name> [--request <slug>] [--id <call-id>] [--root <dir>]
 //
 // The `agent-skill-usage` hook records every call the client reports on its agent or skill tool, a
-// skill file read and a typed `/light-<skill>` command, and fills agents from artifact headers. This
-// command covers the uses that leave none of those records — a skill applied from memory, or a read
-// the hook cannot see (inside `bash -c`, `xargs` or a subshell) — so the stats do not depend on
+// skill file read and a typed `/light-<skill>` command. A role the main session did itself is not an agent
+// run: its artifact's `mode: session` entry records it. This command covers the uses that leave none of
+// those records — a skill applied from memory, or a read the hook cannot see (inside `bash -c`, `xargs` or a subshell) — so the stats do not depend on
 // rebuilding history later. Both paths share `usage-stats.mjs`: the JSON stays the source of truth
 // and the table is rendered from it.
 //

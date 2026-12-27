@@ -704,7 +704,7 @@ test('artifact-header: the warning says to write unknown when not known and that
   const d = project(); withSpec(d);
   writeFile(d, 'specs/001-x/40-plan.md', '# Plan');
   const text = JSON.parse(run(d, 'claude', 'post-tool', write('specs/001-x/40-plan.md')).out).hookSpecificOutput.additionalContext;
-  assert.match(text, /write `unknown` for a value you do not know; in Claude Code the `runs-fill` hook fills an `unknown` or empty model and thinking/);
+  assert.match(text, /write `unknown` for a value you do not know; in Claude Code the `runs-fill` hook fills an `unknown` or empty mode, model and thinking/);
 });
 
 test('artifact-header: a template placeholder left in agent, model or thinking is not a complete entry (review F-1.2)', () => {

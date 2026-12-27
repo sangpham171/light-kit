@@ -45,7 +45,7 @@ export default {
       // The step sits at the top of the header; headers written before it moved there carry it on each run.
       const step = /^step:\s*\S/m.test(header) || entries.some((r) => /^\s*(?:-\s+)?step:\s*\S/m.test(r.block));
       const ok = step && /^runs:/m.test(header) && entries.some(complete);
-      if (!ok) return { message: `${rel} must start with a \`step:\` line and a \`runs:\` header listing each agent run (agent | part | model | thinking | level), as in the templates. Add your entry; write \`unknown\` for a value you do not know; in Claude Code the \`runs-fill\` hook fills an \`unknown\` or empty model and thinking.` };
+      if (!ok) return { message: `${rel} must start with a \`step:\` line and a \`runs:\` header listing each agent run (agent | mode | part | model | thinking | level), as in the templates. Add your entry; write \`unknown\` for a value you do not know; in Claude Code the \`runs-fill\` hook fills an \`unknown\` or empty mode, model and thinking.` };
 
       if (!REQUEST_ARTIFACT.test(rel)) continue;
       const agents = [...new Set(entries.map((r) => r.agent).filter(Boolean))];

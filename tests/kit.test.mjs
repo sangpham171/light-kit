@@ -708,7 +708,7 @@ test('brainstorm template: a signed header with one runs entry and one usage row
   install(dir, ['claude']);
   const text = readFileSync(join(dir, '.light-kit/templates/brainstorm.md'), 'utf8');
   const placeholder = '<input> input · <cache read> cache read · <cache write> cache write · <output> output · <total> total';
-  assert.ok(text.startsWith('---\nstep: brainstorm\nruns:\n  - agent: light-brainstormer\n    part: round 1\n    model: <model id or unknown>\n    thinking: <reasoning setting or unknown>\n    level: <easy|medium|hard|unknown>\n'
+  assert.ok(text.startsWith('---\nstep: brainstorm\nruns:\n  - agent: light-brainstormer\n    mode: <session|subagent|unknown>\n    part: round 1\n    model: <model id or unknown>\n    thinking: <reasoning setting or unknown>\n    level: <easy|medium|hard|unknown>\n'
     + `usage:\n  - step: round-1\n    tokens: ${placeholder}\n    time: <time spent or unknown>\n  - step: total\n    tokens: ${placeholder}\n    time: <time spent or unknown>\n---\n`), text.slice(0, 600));
   // Each round names the request it was run for, right after its depth; the pinned round lines stay as they were.
   assert.match(text, /## Round 1 — <YYYY-MM-DD>\nCode at: <commit>\nDepth: <quick\|full>\nRequest: <specs\/NNN-slug or none>\n/);
@@ -723,7 +723,7 @@ test('artifact headers: every artifact template starts with the runs header and 
   const labels = formatUsage({ input: 1, cacheRead: 2, cacheWrite: 3, output: 4 })
     .split(' · ').map((cell) => cell.replace(/^[\d,]+\s+/, ''));
   const placeholder = labels.map((label) => `<${label}> ${label}`).join(' · ');
-  const runEntry = '  - agent: <agent>\n    part: <what this run produced>\n    model: <model id or unknown>\n    thinking: <reasoning setting or unknown>\n    level: <easy\\|medium\\|hard\\|unknown>\n';
+  const runEntry = '  - agent: <agent>\n    mode: <session\\|subagent\\|unknown>\n    part: <what this run produced>\n    model: <model id or unknown>\n    thinking: <reasoning setting or unknown>\n    level: <easy\\|medium\\|hard\\|unknown>\n';
   const headerStart = new RegExp(`^---\\nstep: <step>\\nruns:\\n${runEntry}usage:\\n`);
   const conclusionStart = new RegExp(`^---\\nstep: <step>\\nruns:\\n${runEntry}usage:\\n  - step: <step>\\n`);
   for (const t of ['00-request', '10-understanding', '20-discovery', '30-design', '40-plan', '50-implementation', '60-conclusion']) {
@@ -954,13 +954,26 @@ test('the fork counting channel is documented with the same sentence in both hoo
 });
 
 // 066: one wording of rule 12's model/thinking sentence, everywhere it is written (R-012).
-const RUNS_FILL_RULE = 'Write the model and the reasoning setting when you know them, otherwise `unknown`, never a guess; in Claude Code the `runs-fill` hook replaces an `unknown` or empty value with the run\'s model and effort from the session record.';
+const RUNS_FILL_RULE = "Write the mode, the model and the reasoning setting when you know them, otherwise `unknown`, never a guess; in Claude Code the `runs-fill` hook replaces an `unknown` or empty value with the run's mode, model and effort from the session record.";
+// 068: where a run happened, and what counts as an agent run.
+const MODE_FIELD = "`mode:` says where the run happened: `session` when the main session did the role's work itself, `subagent` when the role ran as a subagent.";
+const USAGE_SPLIT = "Only an observed run (a call, a fork or a manual record) counts as an agent run; a role credited in a `runs:` header counts apart: under `session` when its `mode:` is `session`, otherwise under `unconfirmed` when no observed run matches it.";
 const repoText = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const repoFiles = (dir) => readdirSync(new URL(`../${dir}`, import.meta.url), { withFileTypes: true })
   .flatMap((e) => (e.isDirectory() ? repoFiles(`${dir}/${e.name}`) : [`${dir}/${e.name}`]));
 
 test('rule 12: the runs-fill sentence is the same in the core rules, the usage guide and the hook README', () => {
-  for (const p of ['kit/instructions/core.md', 'docs/usage.md', 'kit/hooks/README.md']) assert.ok(repoText(p).includes(RUNS_FILL_RULE), p);
+  for (const p of ['kit/instructions/core.md', 'docs/usage.md', 'kit/hooks/README.md']) {
+    assert.ok(repoText(p).includes(RUNS_FILL_RULE), p);
+    assert.ok(repoText(p).includes(MODE_FIELD), p);
+  }
+});
+
+test('the split between agent runs and header credits is worded the same in the core rules and both hook docs, and no file keeps the old rule', () => {
+  for (const p of ['kit/instructions/core.md', 'kit/hooks/README.md', 'docs/safety-hooks.md']) assert.ok(repoText(p).includes(USAGE_SPLIT), p);
+  const OLD = /fills? an agent (that|the) .*credit|raises each agent's count/;
+  assert.match("fills an agent that a request artifact's `runs:` header credits but no call covered", OLD);
+  for (const p of [...repoFiles('kit'), ...repoFiles('docs')].filter((f) => /\.(md|mjs)$/.test(f))) assert.doesNotMatch(repoText(p), OLD, p);
 });
 
 test('the runs-fill README row says what happens to an entry several runs share (review F-1.10)', () => {

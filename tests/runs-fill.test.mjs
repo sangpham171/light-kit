@@ -11,7 +11,7 @@ import { CLIENT_NAMES } from '../tools/build.mjs';
 const REL = 'specs/001-x/40-plan.md';
 const line = (o) => JSON.stringify(o) + '\n';
 const turn = (model) => line({ type: 'assistant', message: { model, usage: { input_tokens: 1, output_tokens: 1 } } });
-const entry = (agent, model, thinking, level = 'medium') => '  - agent: ' + agent + '\n    model: ' + model + '\n    thinking: ' + thinking + '\n    level: ' + level + '\n';
+const entry = (agent, model, thinking, level = 'medium', mode = '') => '  - agent: ' + agent + '\n' + (mode ? '    mode: ' + mode + '\n' : '') + '    model: ' + model + '\n    thinking: ' + thinking + '\n    level: ' + level + '\n';
 const artifact = (...entries) => '---\nstep: plan\nruns:\n' + entries.join('') + '---\n\n# Plan\n\nBody mentions model: unknown and thinking: unknown and stays as it is.\n';
 const OBSERVED = 'claude-sub-9';
 const MAIN = 'claude-main-1';
@@ -58,7 +58,7 @@ const control = () => {
   const transcript = session(dir, { subagents: { a1: subRecord }, metas: { a1: 'light-developer' } });
   const before = artifact(entry('light-developer', 'unknown', 'unknown'));
   const r = post(dir, subCall(transcript), { content: before });
-  assert.equal(r.file, artifact(entry('light-developer', OBSERVED, 'high')), 'control: the valid write is filled');
+  assert.equal(r.file, artifact(entry('light-developer', OBSERVED, 'high', 'medium', 'subagent')), 'control: the valid write is filled');
   return { dir, transcript };
 };
 
@@ -78,7 +78,7 @@ test('subagent write: fills unknown or empty model and thinking of the last matc
     entry('light-developer', 'claude-first', 'low'),
     entry('light-developer', 'unknown', 'unknown'),
     entry('light-tester', 'unknown', 'unknown'),
-    entry('light-developer', OBSERVED, 'high'),
+    entry('light-developer', OBSERVED, 'high', 'medium', 'subagent'),
   );
   assert.equal(r.file, expected);
   assert.doesNotMatch(r.text, /runs-fill/); // a fill is silent
@@ -89,7 +89,7 @@ test('subagent write: a namespaced agent_type matches the entry named by the par
   const transcript = session(dir, { subagents: { a1: subRecord }, metas: { a1: 'ns:light-tester' } });
   const before = artifact(entry('light-tester', 'unknown', 'unknown'), entry('light-other', 'unknown', 'unknown'));
   const r = post(dir, subCall(transcript, { agent_type: 'ns:light-tester' }), { content: before });
-  assert.equal(r.file, artifact(entry('light-tester', OBSERVED, 'high'), entry('light-other', 'unknown', 'unknown')));
+  assert.equal(r.file, artifact(entry('light-tester', OBSERVED, 'high', 'medium', 'subagent'), entry('light-other', 'unknown', 'unknown')));
 });
 
 test('main-session write: fills the last entry when its agent ran no subagent, not when a meta names that agent', () => {
@@ -99,7 +99,7 @@ test('main-session write: fills the last entry when its agent ran no subagent, n
   const ta = session(a, { subagents: { z1: subRecord }, metas: { z1: 'light-developer' } });
   const before = artifact(entry('light-developer', 'claude-first', 'low'), entry('light-product-owner', 'unknown', 'unknown'));
   const filled = post(a, { ...main, transcript_path: ta }, { content: before });
-  assert.equal(filled.file, artifact(entry('light-developer', 'claude-first', 'low'), entry('light-product-owner', MAIN, 'medium')));
+  assert.equal(filled.file, artifact(entry('light-developer', 'claude-first', 'low'), entry('light-product-owner', MAIN, 'medium', 'medium', 'session')));
   // Same file, but a meta names the last entry's agent: the entry may belong to a subagent, so it stays unknown.
   const b = project();
   const tb = session(b, { subagents: { z1: subRecord }, metas: { z1: 'light-product-owner' } });
@@ -114,15 +114,15 @@ test('a written non-unknown value is never changed; the message names file, agen
   // model differs from the record (mismatch), thinking is unknown (still filled).
   const before = artifact(entry('light-developer', 'x-written', 'unknown'));
   const r = post(dir, subCall(transcript), { content: before });
-  assert.equal(r.file, artifact(entry('light-developer', 'x-written', 'high')));
+  assert.equal(r.file, artifact(entry('light-developer', 'x-written', 'high', 'medium', 'subagent')));
   assert.ok(r.text.includes('runs-fill: ' + REL + ' entry light-developer: model is "x-written", the client record says "' + OBSERVED + '"'), r.text);
   // A written value equal to the observed one is silent.
   const same = post(dir, subCall(transcript), { content: artifact(entry('light-developer', OBSERVED, 'high')) });
-  assert.equal(same.file, artifact(entry('light-developer', OBSERVED, 'high')));
+  assert.equal(same.file, artifact(entry('light-developer', OBSERVED, 'high', 'medium', 'subagent')));
   assert.doesNotMatch(same.text, /runs-fill/);
   // A thinking mismatch is reported the same way, and a quote in the written value is escaped, not raw.
   const t = post(dir, subCall(transcript), { content: artifact(entry('light-developer', OBSERVED, 'say "hi"')) });
-  assert.equal(t.file, artifact(entry('light-developer', OBSERVED, 'say "hi"')));
+  assert.equal(t.file, artifact(entry('light-developer', OBSERVED, 'say "hi"', 'medium', 'subagent')));
   assert.ok(t.text.includes('thinking is "say \\"hi\\"", the client record says "high"'), t.text);
 });
 
@@ -203,7 +203,7 @@ test('main-session edit: an older unset entry the edit does not touch stays as i
   assert.equal(loose.file, before);
   // Control: the same file, the edit wrote the entry's lines.
   const own = post(dir, { ...main, ...editCall([OWN]) }, { content: before });
-  assert.equal(own.file, artifact(entry('light-tester', 'claude-t', 'low'), entry('light-developer', MAIN, 'medium')));
+  assert.equal(own.file, artifact(entry('light-tester', 'claude-t', 'low'), entry('light-developer', MAIN, 'medium', 'medium', 'session')));
   // A MultiEdit counts each of its new texts.
   const multi = post(dir, { ...main, ...editCall([BODY, OWN]) }, { content: before });
   assert.equal(multi.file, own.file);
@@ -229,7 +229,7 @@ test('subagent edit: the earlier run\'s unset entry the edit does not touch stay
   assert.equal(body.file, before);
   assert.doesNotMatch(body.text, /runs-fill/);
   const own = post(dir, { ...subCall(transcript), ...editCall([OWN]) }, { content: before });
-  assert.equal(own.file, artifact(entry('light-developer', OBSERVED, 'high')));
+  assert.equal(own.file, artifact(entry('light-developer', OBSERVED, 'high', 'medium', 'subagent')));
 });
 
 test('a template placeholder left in model or thinking reads as unset: filled, no mismatch message (review F-1.2)', () => {
@@ -237,7 +237,7 @@ test('a template placeholder left in model or thinking reads as unset: filled, n
   const transcript = session(dir, { subagents: { a1: subRecord }, metas: { a1: 'light-developer' } });
   const before = artifact(entry('light-developer', '<model id or unknown>', '<reasoning setting or unknown>'));
   const r = post(dir, subCall(transcript), { content: before });
-  assert.equal(r.file, artifact(entry('light-developer', OBSERVED, 'high')));
+  assert.equal(r.file, artifact(entry('light-developer', OBSERVED, 'high', 'medium', 'subagent')));
   assert.doesNotMatch(r.text, /runs-fill/);
 });
 
@@ -246,7 +246,7 @@ test('main session started as an agent (agent_type, no agent_id): fills that age
   const transcript = session(dir);
   const before = artifact(entry('light-tester', 'unknown', 'unknown'), entry('light-developer', 'unknown', 'unknown'));
   const r = post(dir, { transcript_path: transcript, effort: { level: 'low' }, agent_type: 'light-tester' }, { content: before });
-  assert.equal(r.file, artifact(entry('light-tester', MAIN, 'low'), entry('light-developer', 'unknown', 'unknown')));
+  assert.equal(r.file, artifact(entry('light-tester', MAIN, 'low', 'medium', 'session'), entry('light-developer', 'unknown', 'unknown')));
   // An agent_type with a bad shape and no agent_id names no entry: unchanged.
   const bad = post(dir, { transcript_path: transcript, effort: { level: 'low' }, agent_type: 'light tester' }, { content: before });
   assert.equal(bad.file, before);
@@ -259,7 +259,7 @@ test('brainstorm map written in the main session: the last round\'s entry is fil
     + '  - agent: light-brainstormer\n    part: round 2\n' + last + '    level: medium\nusage:\n  - step: round-1\n    tokens: unknown\n    time: unknown\n---\n\n# Brainstorm — x\n';
   const r = post(dir, { transcript_path: transcript, effort: { level: 'medium' } }, { file: 'brainstorms/2026-12-06-x.md', content: map('    model: unknown\n    thinking: unknown\n') });
   const runsPart = (text) => text.split('usage:')[0]; // token-usage fills the usage rows in the same run
-  assert.equal(runsPart(r.file), runsPart(map(`    model: ${MAIN}\n    thinking: medium\n`)));
+  assert.equal(runsPart(r.file), runsPart(map(`    model: ${MAIN}\n    thinking: medium\n`)).replace('    part: round 2', '    mode: session\n    part: round 2'));
   // Not a dated map: never touched.
   const other = post(dir, { transcript_path: transcript, effort: { level: 'medium' } }, { file: 'brainstorms/notes.md', content: map('    model: unknown\n    thinking: unknown\n') });
   assert.equal(other.file, map('    model: unknown\n    thinking: unknown\n'));
@@ -281,7 +281,7 @@ test('runs before artifact-header: an empty model and thinking filled in the sam
   const transcript = session(dir, { subagents: { a1: subRecord }, metas: { a1: 'light-developer' } });
   const before = artifact(entry('light-developer', '', ''));
   const r = post(dir, subCall(transcript), { content: before });
-  assert.equal(r.file, artifact(entry('light-developer', OBSERVED, 'high')));
+  assert.equal(r.file, artifact(entry('light-developer', OBSERVED, 'high', 'medium', 'subagent')));
   assert.doesNotMatch(r.text, /runs:\` header|must start with/);
   // Forbidden state: without a record the entry stays empty and artifact-header does warn.
   const bare = post(project(), { transcript_path: join(dir, 'missing.jsonl'), agent_id: 'a1', agent_type: 'light-developer', effort: { level: 'high' } }, { content: before });
@@ -304,4 +304,41 @@ test('setRunFields: rewrites only that entry\'s model and thinking lines, inline
   const orphan = '  - part: orphan\n    model: unknown\n';
   assert.equal(setRunFields(artifact(orphan, entry('light-a', 'unknown', 'unknown')), 0, { model: 'M' }),
     artifact(orphan, entry('light-a', 'M', 'unknown')));
+});
+
+// Request 068: where the run happened.
+test('mode: unknown, empty, placeholder or missing is filled with where the write came from; inline agent lines keep their shape', () => {
+  for (const mode of ['unknown', '<session|subagent|unknown>', '']) {
+    const dir = project();
+    const transcript = session(dir, { subagents: { a1: subRecord }, metas: { a1: 'light-developer' } });
+    const sub = post(dir, subCall(transcript), { content: artifact(entry('light-developer', 'unknown', 'unknown', 'medium', mode)) });
+    assert.equal(sub.file, artifact(entry('light-developer', OBSERVED, 'high', 'medium', 'subagent')), mode);
+    const main = post(dir, { transcript_path: transcript, effort: { level: 'low' } }, { content: artifact(entry('light-tech-lead', 'unknown', 'unknown', 'medium', mode)) });
+    assert.equal(main.file, artifact(entry('light-tech-lead', MAIN, 'low', 'medium', 'session')), mode);
+    assert.doesNotMatch(sub.text + main.text, /runs-fill/);
+  }
+});
+
+test('mode: a claim the record contradicts is reported and never changed', () => {
+  const dir = project();
+  const transcript = session(dir, { subagents: { a1: subRecord }, metas: { a1: 'light-developer' } });
+  const claim = artifact(entry('light-tech-lead', MAIN, 'low', 'medium', 'subagent'));
+  const r = post(dir, { transcript_path: transcript, effort: { level: 'low' } }, { content: claim });
+  assert.equal(r.file, claim);
+  assert.ok(r.text.includes('runs-fill: ' + REL + ' entry light-tech-lead: mode is "subagent", the client record says "session"'), r.text);
+  // The session may write a reviewer's entry for it: that agent has a subagent record, so its claim stands.
+  const kept = artifact(entry('light-developer', 'claude-x', 'low', 'medium', 'subagent'));
+  const ok = post(dir, { transcript_path: transcript, effort: { level: 'low' } }, { content: kept });
+  assert.equal(ok.file, kept);
+  assert.doesNotMatch(ok.text, /runs-fill/);
+});
+
+test('setRunFields: adds a missing mode line under the agent line, inline or indented, CRLF kept', async () => {
+  const { setRunFields } = await import('../kit/hooks/lib/runs.mjs');
+  const two = artifact(entry('light-a', 'm', 't'), entry('light-b', 'm', 't'));
+  assert.equal(setRunFields(two, 1, { mode: 'session' }), artifact(entry('light-a', 'm', 't'), entry('light-b', 'm', 't', 'medium', 'session')));
+  const inline = '---\nruns:\n  - model: m\n    agent: light-a\n    thinking: t\n---\n';
+  assert.equal(setRunFields(inline, 0, { mode: 'session' }), '---\nruns:\n  - model: m\n    agent: light-a\n    mode: session\n    thinking: t\n---\n');
+  const crlf = two.replaceAll('\n', '\r\n');
+  assert.equal(setRunFields(crlf, 0, { mode: 'subagent' }), artifact(entry('light-a', 'm', 't', 'medium', 'subagent'), entry('light-b', 'm', 't')).replaceAll('\n', '\r\n'));
 });

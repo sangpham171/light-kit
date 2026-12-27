@@ -2,6 +2,7 @@
 step: brainstorm
 runs:
   - agent: light-brainstormer
+    mode: <session|subagent|unknown>
     part: round 1
     model: <model id or unknown>
     thinking: <reasoning setting or unknown>
