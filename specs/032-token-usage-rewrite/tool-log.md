@@ -204,3 +204,4 @@ stored. Safe to delete.
 | 2026-11-09T12:56:18Z | claude | Edit | write | specs/032-token-usage-rewrite/60-conclusion.md |
 | 2026-11-09T12:56:18Z | claude | Edit | write | specs/032-token-usage-rewrite/status.md |
 | 2026-11-09T12:56:19Z | claude | Edit | write | specs/032-token-usage-rewrite/40-plan.md |
+| 2026-12-27T12:50:56Z | claude | Read | read | specs/032-token-usage-rewrite/status.md |

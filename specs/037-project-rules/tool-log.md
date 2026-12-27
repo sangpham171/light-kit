@@ -261,3 +261,4 @@ stored. Safe to delete.
 | 2026-11-22T15:00:39Z | claude | Bash | shell | git log --oneline -15 -- .light-kit/rules.md; echo ---; git log -p -3 -- .light-kit/rules.md \| head -120 |
 | 2026-11-22T15:00:43Z | claude | Read | read | kit/skills/light-request/SKILL.md |
 | 2026-11-22T15:00:43Z | claude | Read | read | specs/037-project-rules/00-request.md |
+| 2026-12-27T12:50:56Z | claude | Read | read | specs/037-project-rules/status.md |

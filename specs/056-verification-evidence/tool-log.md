@@ -327,3 +327,4 @@ stored. Safe to delete.
 | 2026-12-02T09:56:54Z | claude | Read | read | specs/056-verification-evidence/00-request.md |
 | 2026-12-02T09:56:54Z | claude | Read | read | specs/056-verification-evidence/10-understanding.md |
 | 2026-12-02T09:56:54Z | claude | Read | read | specs/056-verification-evidence/40-plan.md |
+| 2026-12-27T12:50:59Z | claude | Read | read | specs/056-verification-evidence/status.md |

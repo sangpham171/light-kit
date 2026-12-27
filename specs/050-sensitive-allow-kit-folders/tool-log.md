@@ -82,3 +82,4 @@ stored. Safe to delete.
 | 2026-12-27T11:12:34Z | claude | Read | read | specs/050-sensitive-allow-kit-folders/00-request.md |
 | 2026-12-27T11:12:34Z | claude | Read | read | specs/050-sensitive-allow-kit-folders/10-understanding.md |
 | 2026-12-27T11:12:35Z | claude | Read | read | specs/050-sensitive-allow-kit-folders/60-conclusion.md |
+| 2026-12-27T12:50:58Z | claude | Read | read | specs/050-sensitive-allow-kit-folders/status.md |

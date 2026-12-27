@@ -213,3 +213,4 @@ stored. Safe to delete.
 | 2026-12-07T07:55:25Z | claude | Read | read | kit/skills/light-discovery/SKILL.md |
 | 2026-12-07T07:55:25Z | claude | Read | read | kit/agents/light-orchestrator.md |
 | 2026-12-07T07:55:26Z | claude | Read | read | specs/058-usage-calls-and-report/baseline.md |
+| 2026-12-27T12:50:59Z | claude | Read | read | specs/058-usage-calls-and-report/status.md |

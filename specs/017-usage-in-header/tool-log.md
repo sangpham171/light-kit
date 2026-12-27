@@ -8,3 +8,4 @@ stored. Safe to delete.
 | Time | Client | Tool | Kind | Target |
 |---|---|---|---|---|
 | 2026-11-09T12:49:20Z | claude | Read | read | specs/017-usage-in-header/60-conclusion.md |
+| 2026-12-27T12:50:53Z | claude | Read | read | specs/017-usage-in-header/status.md |

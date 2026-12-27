@@ -152,3 +152,4 @@ stored. Safe to delete.
 | 2026-11-22T14:11:07Z | claude | Write | write | specs/041-dynamic-agent-selection/60-conclusion.md |
 | 2026-11-22T14:11:10Z | claude | Bash | shell | sed -n '1,25p' specs/041-dynamic-agent-selection/60-conclusion.md |
 | 2026-11-22T14:11:12Z | claude | Edit | write | specs/041-dynamic-agent-selection/50-implementation.md |
+| 2026-12-27T12:50:57Z | claude | Read | read | specs/041-dynamic-agent-selection/status.md |

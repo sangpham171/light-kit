@@ -136,3 +136,5 @@ stored. Safe to delete.
 | 2026-11-22T13:09:33Z | claude | Bash | shell | sed -n '1,60p' specs/037-project-rules/60-conclusion.md |
 | 2026-11-22T13:09:38Z | claude | Write | write | specs/038-tool-log-stop-commit/60-conclusion.md |
 | 2026-11-22T13:09:38Z | claude | Edit | write | specs/038-tool-log-stop-commit/status.md |
+| 2026-12-27T12:47:48Z | claude | Read | read | specs/038-tool-log-stop-commit/10-understanding.md |
+| 2026-12-27T12:50:56Z | claude | Read | read | specs/038-tool-log-stop-commit/status.md |

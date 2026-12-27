@@ -63,3 +63,4 @@ stored. Safe to delete.
 | 2026-11-22T16:17:15Z | claude | Edit | write | specs/046-usage-state-commit/40-plan.md |
 | 2026-11-22T16:17:16Z | claude | Edit | write | specs/046-usage-state-commit/40-plan.md |
 | 2026-11-22T16:17:16Z | claude | Edit | write | specs/046-usage-state-commit/40-plan.md |
+| 2026-12-27T12:50:58Z | claude | Read | read | specs/046-usage-state-commit/status.md |

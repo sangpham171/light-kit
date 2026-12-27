@@ -90,3 +90,4 @@ stored. Safe to delete.
 | 2026-11-22T15:30:07Z | claude | Read | read | specs/044-multilingual-rules-reminder/60-conclusion.md |
 | 2026-11-22T19:21:55Z | claude | Read | read | specs/044-multilingual-rules-reminder/agent-skill-usage.json |
 | 2026-11-22T19:21:55Z | claude | Read | read | specs/044-multilingual-rules-reminder/agent-skill-usage.md |
+| 2026-12-27T12:50:57Z | claude | Read | read | specs/044-multilingual-rules-reminder/status.md |

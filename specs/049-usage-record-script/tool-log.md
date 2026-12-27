@@ -65,3 +65,4 @@ stored. Safe to delete.
 | 2026-11-22T16:41:36Z | claude | Edit | write | .light-kit/rules.md |
 | 2026-11-22T16:41:39Z | claude | Bash | shell | node -e ' import("./kit/hooks/lib/specs.mjs").then(({listRequests})=>{ const rs=listRequests(process.cwd()).filter(r=>["047-generic-rules","048-usage-history","049-usage-record-script"].includes(r.nam |
 | 2026-11-22T16:41:42Z | claude | Edit | write | specs/049-usage-record-script/50-implementation.md |
+| 2026-12-27T12:50:58Z | claude | Read | read | specs/049-usage-record-script/status.md |
