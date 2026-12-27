@@ -1,4 +1,4 @@
-// Single entry point for every client's hooks: node run.mjs --client <claude|copilot|cursor|codex> --event <pre-tool|post-tool|prompt|session-start|stop>
+// Single entry point for every client's hooks: node run.mjs --client <claude|copilot|cursor|codex> --event <pre-tool|post-tool|post-tool-failure|prompt|session-start|stop>
 // Reads the client's JSON payload on stdin, runs the enabled checks, answers in the client's format.
 // Internal errors fail open (exit 0) so a bug here can never brick the agent.
 import { readFileSync, existsSync } from 'node:fs';

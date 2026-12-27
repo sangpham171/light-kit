@@ -25,4 +25,15 @@ const FINISHED = {
   // Codex also runs this event after a failed command and has no documented field that tells them apart.
 };
 
-export const resultOf = (ctx) => FINISHED[ctx.client]?.(ctx.payload, ctx.tool.kind) ?? 'unknown';
+// Of the error text only the number in Claude Code's documented first line, `Exit code N`, is read: the
+// rest is tool output. A refused call is no failure of the tool, so it has no result ('').
+const failure = (p, kind) => {
+  if (p.failure_type === 'permission_denied') return '';
+  if (p.is_interrupt === true) return 'interrupted';
+  const code = kind === 'shell' && typeof p.error === 'string' ? /^Exit code (\d{1,3})(?!\d)/.exec(p.error)?.[1] : undefined;
+  return failed(code && Number(code));
+};
+
+export const resultOf = (ctx) => (ctx.event === 'post-tool-failure'
+  ? failure(ctx.payload, ctx.tool.kind)
+  : FINISHED[ctx.client]?.(ctx.payload, ctx.tool.kind) ?? 'unknown');

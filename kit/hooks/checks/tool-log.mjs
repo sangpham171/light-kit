@@ -103,10 +103,13 @@ const commitLogs = (ctx, cfg) => {
 
 export default {
   id: 'tool-log',
-  events: ['post-tool', 'stop'],
+  events: ['post-tool', 'post-tool-failure', 'stop'],
   run(ctx, cfg) {
     if (ctx.event === 'stop') { commitLogs(ctx, cfg); return null; }
-    const written = ctx.files.map((f) => folderOf(ctx, f)).find(Boolean);
+    const result = resultOf(ctx);
+    if (!result) return null;
+    // Only a write that happened can open a request folder.
+    const written = ctx.event === 'post-tool' ? ctx.files.map((f) => folderOf(ctx, f)).find(Boolean) : undefined;
     // A statusless folder is a leftover, not a request being worked on: it must not capture the shared log.
     const active = currentRequest(activeRequests(ctx.scope, ctx.root).filter(hasStatus));
     const request = written ?? active;
@@ -115,7 +118,7 @@ export default {
       .filter(Boolean);
     if (ctx.files.some((f) => logs.some((l) => same(resolve(ctx.cwd, f), l)))) return null;
     const target = ctx.files.length ? ctx.files.map((f) => ctx.rel(f)).join(', ') : redact(ctx.command, cfg.extraSecretPatterns);
-    const line = `| ${stamp()} | ${cell(ctx.client)} | ${cell(ctx.tool.name) || '-'} | ${ctx.tool.kind} | ${cell(target) || '-'} | ${resultOf(ctx)} |`;
+    const line = `| ${stamp()} | ${cell(ctx.client)} | ${cell(ctx.tool.name) || '-'} | ${ctx.tool.kind} | ${cell(target) || '-'} | ${result} |`;
     if (request) {
       moveShared(sharedLog(request.home), requestLog(request));
       appendRows(requestLog(request), [line]);
