@@ -1,7 +1,7 @@
 import { findSecrets, describe, withoutSignatures } from '../lib/secrets.mjs';
 
 const SESSION_FOLDER = /(?:^|[\\/\s"'=])\.claude[\\/]projects(?:[\\/\s"']|$)/;
-const readsSession = (ctx) => [...ctx.files, ctx.command, ctx.cwd].some((s) => SESSION_FOLDER.test(s));
+const readsSession = (ctx) => [...ctx.files, ctx.command].some((s) => SESSION_FOLDER.test(s));
 
 export default {
   id: 'warn-secret-output',

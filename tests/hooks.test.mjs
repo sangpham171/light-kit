@@ -111,12 +111,17 @@ const readFile = (file_path) => ({ tool_name: 'Read', tool_input: { file_path } 
 
 test('a shortened session path is not a secret, random text beside a UUID still is', () => {
   const d = project();
-  for (const p of [`-Users-me-Documents-code-light-kit/${UUID}`, `claude-501/-Users-me-Documents-code-light-kit/${UUID}`]) {
+  for (const p of [`-Users-me-Documents-code-light-kit/${UUID}`, `claude-501/-Users-me-Documents-code-light-kit/${UUID}`, `-Users-me-code-MyCompanyPortal2024/${UUID}`]) {
     assert.equal(run(d, 'claude', 'prompt', { prompt: `look at ${p}` }).code, 0, p);
     assert.equal(run(d, 'claude', 'pre-tool', write('notes.txt', `session ${p}`)).code, 0, p);
     assert.equal(run(d, 'claude', 'post-tool', { ...bash('ls'), tool_response: { stdout: p } }).out, '', p);
   }
-  for (const p of [`${RANDOM}/${UUID}`, `${UUID}/${RANDOM}`]) assert.equal(run(d, 'claude', 'prompt', { prompt: `use ${p}` }).code, 2, 'random text beside a UUID');
+  const pieces = ['Qm7xR2pL9vT4', 'Zk8wN3cJ6hY5', 'bD1gF0sA2uE7'];
+  const beside = [RANDOM, pieces.join('-'), pieces.join('/'), pieces.join('_'), ['JBSW3DPEHPK3PXPM', 'Z2W64TBOR5XQ2LK4'].join(''), ['k3x9q7m2p8w4z6r1', 't5v0b8n3c7d2f9h4'].join('')];
+  for (const s of beside) {
+    const id = /[A-Z]/.test(s) ? UUID : UUID.toUpperCase(); // the rule needs both cases somewhere in the run
+    for (const p of [`${s}/${id}`, `${id}/${s}`]) assert.match(run(d, 'claude', 'post-tool', { ...bash('ls'), tool_response: { stdout: p } }).out, /long random token/, `random text beside a UUID: ${s.slice(0, 4)}`);
+  }
 });
 
 test('reading a session record ignores its signature, a key in the record still warns', () => {
@@ -131,19 +136,29 @@ test('reading a session record ignores its signature, a key in the record still 
   assert.match(out(readFile(file), record(`key ${RANDOM}`)), /long random token/, 'a key beside the signature');
   assert.match(out(readFile(file), JSON.stringify({ signature: RANDOM })), /long random token/, 'a short value is not a record signature');
   assert.match(out(readFile('notes.json'), record('hello')), /long random token/, 'outside a session folder');
+  assert.match(out({ ...bash('cat /srv/signed.json'), cwd: '/home/me/.claude/projects/x' }, record('hello')), /long random token/, 'only the working folder is a session folder');
 });
 
 test('a search pattern is not a file name, every way to name a sensitive file still blocks', () => {
   const d = project();
   const code = (c) => run(d, 'claude', 'pre-tool', bash(c)).code;
-  const passes = ["rg 'secrets\\.' src", "grep -rn 'credentials.' src", "rg -n -A 3 'process\\.env' src", "rg -g '*.mjs' 'secrets\\.' src",
-    "rg 'secrets\\.' -g '*.mjs' src", "rg --color=never 'secrets.x' src", "git grep -n 'secrets\\.'", "grep -e 'secrets.x' src", "rg -- 'secrets.x' src", "cat a | grep -m1 'secrets.x' 2>/dev/null"];
+  const passes = ["rg 'secrets\\.' src", "grep -rn 'credentials.' src", "rg -n -A 3 'process\\.env' src", "rg -g '*.mjs' 'secrets.x' src",
+    "rg 'secrets.x' -g '*.mjs' src", "rg --color=never 'secrets.x' src", "git grep -n 'secrets.x'", "rg -n 'credentials.x|token' src/*.js", 'rg "^secrets.x$" src', "grep -e 'secrets.x' src", "rg -- 'secrets.x' src", "cat a | grep -m1 'secrets.x' 2>/dev/null"];
   for (const c of passes) assert.equal(code(c), 0, c);
   const blocked = ['rg TOKEN .env', 'grep -rn TOKEN src .env', 'rg -g .env TOKEN', 'rg --glob .env TOKEN', 'grep --include .env -r TOKEN', 'grep -f .env x', 'grep -nf .env x', 'grep x -f .env',
     'grep .env -e TOKEN', 'grep -e TOKEN .env', 'grep .env --regexp=TOKEN', 'grep .env --regex TOKEN', 'rg <.env TOKEN', 'rg < .env TOKEN', 'rg TOKEN < .env', 'rg -A 3 TOKEN .env', 'rg -nA3 TOKEN .env',
     'rg foo -re .env', 'rg -- TOKEN .env', 'git grep TOKEN -- .env', 'git grep TOKEN .env', "rg 'a b|c' .env", 'rg --unknown .env TOKEN', 'rg --files .env', 'cat .env', 'sed -n 1p .env',
-    'rg "$(cat conf/.env.local)" src', 'rg -e "$(cat conf/.env.local)" src', 'rg "`cat conf/.env.local`" src', 'grep -e <.env TOKEN', 'grep -e TOKEN -f .env', 'rg -g -e TOKEN .env'];
-  for (const c of blocked) assert.equal(code(c), 2, c);
+    'rg "$(cat conf/.env.local)" src', 'rg -e "$(cat conf/.env.local)" src', 'rg "`cat conf/.env.local`" src', 'grep -e <.env TOKEN', 'grep -e TOKEN -f .env', 'rg -g -e TOKEN .env',
+    // a quoted separator must not turn the rest of the pattern into a new search command
+    'rg "foo|grep" .env', "grep 'foo\\|rg' .env", "rg 'a|rg -n' .env", 'rg "a|grep" .env "b"', 'rg "a|rg" .env "c|d"', "rg 'a|grep ' .env", 'cat \\| grep .env', 'cat \\\n grep .env', 'cat x >| grep .env',
+    "echo hi # don't\nrg 'a|grep ' .env", 'bash -c "cat a; grep .env"',
+    // a quoted < is text, an unquoted one can name a file
+    "grep '<password>' .env", "git grep '<key>' .env", "grep '>' notes.txt .env", "rg '>=' .env", 'grep TOKEN<config/.env', 'rg -e TOKEN<config/.env', 'grep <> config/.env TOKEN', 'grep >& config/.env x y', "rg -g < .env '*' TOKEN",
+    // the shell turns one unquoted word into several
+    'rg {TOKEN,config/.env.local}', 'grep credentials.*', "rg -g {'*.js',x} config/.env", 'rg config/.env {-e,TOKEN}',
+    // the rest of the command, behind a quoted or escaped separator, can turn the first word into a file
+    "rg .env 'a|b' -e TOKEN", 'grep .env a\\|b --regexp=TOKEN'];
+  assert.deepEqual(blocked.filter((c) => code(c) !== 2), [], 'commands that must stay blocked');
 });
 
 test('login files are always blocked; .env and key files stay blocked inside the exempt folders', () => {
@@ -162,6 +177,18 @@ test('login files are always blocked; .env and key files stay blocked inside the
   for (const f of ['.claude/.env.example', '.claude/worktrees/w1/.env.example', '.claude/projects/x/s.jsonl', 'src/auth.json', 'src/config.json', '.codex/config.toml']) assert.equal(read(d, f), 0, f);
   assert.equal(read(open, '.claude/.env'), 0, "the project's own allow still wins for .env");
   assert.equal(read(open, 'fixtures/a.pem'), 0, "the project's own allow still wins for keys");
+});
+
+test('login files are blocked when the session runs inside their own folder', () => {
+  const home = mkdtempSync(join(tmpdir(), 'light-kit-login-'));
+  install(home, ['claude'], { level: 'user' });
+  for (const [folder, name] of [['.codex', 'auth.json'], ['.copilot', 'config.json'], ['.claude', '.credentials.json']]) {
+    const dir = join(home, folder);
+    mkdirSync(dir, { recursive: true });
+    assert.equal(userHook(home, dir, 'pre-tool', readFile(join(dir, name))).status, 2, `read ${folder}`);
+    assert.equal(userHook(home, dir, 'pre-tool', bash(`cat ${name}`)).status, 2, `shell ${folder}`);
+    assert.equal(userHook(home, dir, 'pre-tool', readFile(join(dir, 'notes.json'))).status, 0, `other file in ${folder}`);
+  }
 });
 
 test('the kit can read its own secret detector, other secrets files stay blocked', () => {
