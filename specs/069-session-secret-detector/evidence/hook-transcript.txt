@@ -1,0 +1,34 @@
+Command: evidence script run against an install of each commit, through run.mjs (client claude). All keys are made up.
+
+== base de38d40 ==
+AC1 prompt, short session path             exit 2 blocked
+AC1 prompt, random text beside a UUID      exit 2 blocked
+AC2 record with signature                  exit 0 warned
+AC2 record with signature and a key        exit 0 warned
+AC2 same text outside a session folder     exit 0 warned
+AC3 rg 'process\.env' src                  exit 2 blocked
+AC3 rg TOKEN .env                          exit 2 blocked
+AC3 rg -g .env TOKEN                       exit 2 blocked
+AC4 cat ~/.codex/auth.json                 exit 0 silent
+AC4 .claude/.credentials.json              exit 0 silent
+AC4 .copilot/config.json                   exit 0 silent
+AC5 .claude/worktrees/w1/.env              exit 0 silent
+AC5 .claude/.env.example                   exit 0 silent
+AC5 .claude/credentials                    exit 0 silent
+real records, lines=7585 lines with a random-token alarm=54 lines with any alarm=70
+== head 68cd472 ==
+AC1 prompt, short session path             exit 0 silent
+AC1 prompt, random text beside a UUID      exit 2 blocked
+AC2 record with signature                  exit 0 silent
+AC2 record with signature and a key        exit 0 warned
+AC2 same text outside a session folder     exit 0 warned
+AC3 rg 'process\.env' src                  exit 0 silent
+AC3 rg TOKEN .env                          exit 2 blocked
+AC3 rg -g .env TOKEN                       exit 2 blocked
+AC4 cat ~/.codex/auth.json                 exit 2 blocked
+AC4 .claude/.credentials.json              exit 2 blocked
+AC4 .copilot/config.json                   exit 2 blocked
+AC5 .claude/worktrees/w1/.env              exit 2 blocked
+AC5 .claude/.env.example                   exit 0 silent
+AC5 .claude/credentials                    exit 0 silent
+real records, lines=7585 lines with a random-token alarm=0 lines with any alarm=17
