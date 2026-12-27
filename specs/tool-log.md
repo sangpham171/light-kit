@@ -7,14 +7,5 @@ stored. Safe to delete.
 
 | Time | Client | Tool | Kind | Target |
 |---|---|---|---|---|
-| 2026-12-07T07:55:26Z | claude | Read | read | docs/model-routing.md |
-| 2026-12-07T07:55:40Z | claude | Read | read | brainstorms/2026-12-02-token-consumption.md |
-| 2026-12-07T07:55:41Z | claude | Read | read | docs/usage.md |
-| 2026-12-07T07:55:41Z | claude | Read | read | brainstorms/2026-12-05-agent-model-frontmatter.md |
-| 2026-12-07T07:55:47Z | claude | Read | read | kit/workflows/standard.md |
-| 2026-12-07T07:56:19Z | claude | Read | read | docs/usage.md |
-| 2026-12-07T07:57:13Z | claude | Read | read | .git/HEAD |
-| 2026-12-07T07:57:14Z | claude | Read | read | brainstorms/2026-12-06-brainstorm-header.md |
-| 2026-12-07T07:57:17Z | claude | Read | read | .git/refs/heads/feat/067-brainstorm-header |
-| 2026-12-07T07:58:15Z | claude | Write | write | brainstorms/2026-12-07-cheap-reader-model.md |
-| 2026-12-07T07:58:25Z | claude | Skill | other | - |
+| 2026-12-27T10:59:21Z | claude | Bash | shell | node --test tests/rule-checks.test.mjs 2>&1 \| grep -E "^# (pass\|fail)"; node ~/.light-kit/hooks/check-rules.mjs 2>&1 \| tail -5 |
+| 2026-12-27T10:59:22Z | claude | Bash | shell | git add .light-kit/rules.md && git commit -qm 'chore(rules): record findings of 068-session-or-subagent' && git log --oneline -1 |
