@@ -4,13 +4,19 @@
   "requests": {
     "069-session-secret-detector": {
       "first": "2026-12-27T11:21:29.163Z",
-      "last": "2026-12-27T11:21:30.145Z",
-      "agents": {},
+      "last": "2026-12-27T11:51:46.621Z",
+      "agents": {
+        "light-security-reviewer": 1,
+        "light-reviewer": 2
+      },
       "skills": {},
       "session": {
         "light-orchestrator": 2,
         "light-architect": 2,
-        "light-tech-lead": 1
+        "light-tech-lead": 1,
+        "light-developer": 2,
+        "light-tester": 1,
+        "light-tech-writer": 1
       }
     }
   }

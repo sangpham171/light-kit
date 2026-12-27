@@ -329,6 +329,22 @@
       "cacheWrite": 286585,
       "calls": 261,
       "timeMs": 1741767
+    },
+    "9561ca89-f0de-4227-b2f7-3598cbe4d274:adacde95ee472395a": {
+      "input": 22,
+      "output": 16025,
+      "cacheRead": 639793,
+      "cacheWrite": 112722,
+      "calls": 139,
+      "timeMs": 164080
+    },
+    "9561ca89-f0de-4227-b2f7-3598cbe4d274": {
+      "input": 78,
+      "output": 72742,
+      "cacheRead": 5949545,
+      "cacheWrite": 217820,
+      "calls": 352,
+      "timeMs": 2709331
     }
   },
   "requests": {
@@ -2614,6 +2630,73 @@
           "timed": true
         }
       }
+    },
+    "069-session-secret-detector": {
+      "steps": {
+        "00-request": {
+          "input": 16,
+          "output": 18661,
+          "cacheRead": 531455,
+          "cacheWrite": 113051,
+          "calls": 61,
+          "timeMs": 891363,
+          "timed": true
+        },
+        "10-understanding": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "calls": 0,
+          "timeMs": 535,
+          "timed": true
+        },
+        "20-discovery": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "calls": 0,
+          "timeMs": 251,
+          "timed": true
+        },
+        "30-design": {
+          "input": 42,
+          "output": 26711,
+          "cacheRead": 3786334,
+          "cacheWrite": 57822,
+          "calls": 124,
+          "timeMs": 1244137,
+          "timed": true
+        },
+        "40-plan": {
+          "input": 12,
+          "output": 17417,
+          "cacheRead": 822853,
+          "cacheWrite": 29958,
+          "calls": 99,
+          "timeMs": 376255,
+          "timed": true
+        },
+        "50-implementation": {
+          "input": 8,
+          "output": 9953,
+          "cacheRead": 808903,
+          "cacheWrite": 16989,
+          "calls": 68,
+          "timeMs": 196447,
+          "timed": true
+        },
+        "60-conclusion": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "calls": 0,
+          "timeMs": 343,
+          "timed": true
+        }
+      }
     }
   },
   "brainstorms": {
@@ -2626,6 +2709,19 @@
           "cacheWrite": 124917,
           "calls": 1322,
           "timeMs": 315272,
+          "timed": true
+        }
+      }
+    },
+    "2026-12-27-session-folder-secret-false-positive": {
+      "rounds": {
+        "1": {
+          "input": 22,
+          "output": 16025,
+          "cacheRead": 639793,
+          "cacheWrite": 112722,
+          "calls": 139,
+          "timeMs": 164080,
           "timed": true
         }
       }
