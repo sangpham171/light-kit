@@ -24,8 +24,12 @@ const EVIDENCE_RECAPTURE = 'After each fix round, the evidence role runs `git lo
 const EVIDENCE_INTEGRITY = 'Only the evidence role writes evidence; a replaced line is kept and marked `superseded by <commit>`, never otherwise edited or deleted.';
 // Canonical token-saving sentences (R-012), request 059.
 const RULES_READ = "Read the rules through `node .light-kit/hooks/rules-index.mjs` (`~/.light-kit/hooks/` with a user-level install), which prints each rule's ID, State, Count, Rule and Check before; read `.light-kit/rules.md` itself when you record a change or when the command is unavailable.";
-const SMALL_SESSION = "Keep the session small: every model call re-reads the whole session. Delegate read-heavy steps to subagents with short reports, read only the part of a file you need, and between requests suggest a fresh session to the user in your report, without stopping for it.";
-const SUBAGENT_STEPS = "When the client supports subagents, run the discover, verify-and-review and conclude steps as subagents: pass the request folder path and the applicable confirmed rules, not the artifacts' content, and ask for a report of at most 15 lines besides findings, which are reported in full; the artifact holds the detail.";
+const SMALL_SESSION = "Keep the session small: every model call re-reads the whole session. Delegate broad reading the session has not loaded to subagents with short reports, read only the part of a file you need, and between requests suggest a fresh session to the user in your report, without stopping for it.";
+const SUBAGENT_BRIEF = "Give a subagent the request folder path and the applicable confirmed rules, not the artifacts' content, and ask for a report of at most 15 lines besides findings, which are reported in full; the artifact holds the detail.";
+// Canonical mode sentences (R-012), request 068.
+const STEP_MODES = "Each workflow step states its `mode`. `session`: the main session does the role's work itself, after reading once the role's installed agent file (`.claude/agents/<agent>.md` or the client's equivalent, in the project, then in the user's home) and the step's skill when it names one. `subagent`: the role runs as a subagent, so its work stays independent of the author. The tests of a `tdd: independent` task are always written by light-tester as a subagent, whatever the step's mode.";
+const MODE_EXCEPTIONS = "Run a `session` step as a subagent only when it needs broad reading the session has not loaded, when isolated tasks can run in parallel, or when it needs a stronger model than the session's. Never run a `subagent` step in the session while the client supports subagents; when it does not, do the step as a separate pass and record it as `mode: session`.";
+const SESSION_MODEL = "A step done in the session runs on the session's model and effort: rate it as usual and pass nothing. When its tier's `minModel` is stronger than the session's model, or an escalation needs more, run it as a subagent.";
 const FRESH_SESSION_NOTE = "When the first artifact of a request is written and the session's latest model call already carried at least 100,000 tokens of context (`tokenUsage.freshSessionContext` in `.light-kit/hooks.config.json`; 0 turns it off), `token-usage` adds one note suggesting a fresh session for the request.";
 const EVIDENCE_DONE = 'A request is never set to `state: done` while an evidence failure is open: set `state: waiting-for-user` and list the failures under `Blockers / pending questions` in `status.md` and under **Deferred technical debt and open findings** in `60-conclusion.md`. A failure the user accepts is marked `accepted by the user <date>` and is no longer open.';
 
@@ -71,7 +75,10 @@ test('token-saving sentences are written verbatim in every file that carries the
   const carriers = [
     [RULES_READ, ['.claude/skills/light-rules/SKILL.md', '.light-kit/templates/rules.md', 'docs/usage.md', 'CLAUDE.md']],
     [SMALL_SESSION, ['CLAUDE.md', 'docs/usage.md']],
-    [SUBAGENT_STEPS, ['.claude/agents/light-orchestrator.md', 'docs/usage.md']],
+    [SUBAGENT_BRIEF, ['.claude/agents/light-orchestrator.md', 'docs/usage.md']],
+    [STEP_MODES, ['.claude/agents/light-orchestrator.md', '.claude/skills/light-agent-selection/SKILL.md', 'docs/usage.md']],
+    [MODE_EXCEPTIONS, ['.claude/agents/light-orchestrator.md', '.claude/skills/light-agent-selection/SKILL.md', 'docs/usage.md']],
+    [SESSION_MODEL, ['.claude/skills/light-model-routing/SKILL.md', 'docs/model-routing.md']],
     [FRESH_SESSION_NOTE, ['kit/hooks/README.md', 'docs/usage.md']],
   ];
   for (const [sentence, paths] of carriers) for (const path of paths) assert.ok(read(path).includes(sentence), `${path}: ${sentence.slice(0, 40)}`);

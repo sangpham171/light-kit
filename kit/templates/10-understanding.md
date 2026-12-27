@@ -33,4 +33,4 @@ Why: _
 <!-- one line per workflow step: `step: easy|medium|hard — reason` (see the `light-model-routing` skill) -->
 
 ## Agent plan
-<!-- Baseline from the chosen workflow: one line per step, `<step>: <agents> — <why>`. Then one line per change: `<step>: + light-x — <reason> (after <event>)` or `<step>: - light-y — <reason>` (see the `light-agent-selection` skill). -->
+<!-- Baseline from the chosen workflow: one line per step, `<step>: <agents> (<mode>) — <why>`. Then one line per change: `<step>: + light-x — <reason> (after <event>)`, `<step>: - light-y — <reason>` or `<step>: light-z as subagent — <reason>` (see the `light-agent-selection` skill). -->
