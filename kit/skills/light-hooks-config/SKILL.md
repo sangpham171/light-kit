@@ -20,7 +20,7 @@ Ask yourself each question, answer it from the repo (manifests, scripts, CI, doc
 | Question | Config key |
 |---|---|
 | Where does this project keep local configuration and credentials, and what are those files called? Look at what the version-control ignore file excludes and at the setup docs. | `sensitive.extraFiles` (globs) |
-| Which of those are safe templates that may be read and committed? | `sensitive.allow` |
+| Which of those are safe templates that may be read and committed? Name files, not whole folders: an entry also opens the `.env` and key files it matches. | `sensitive.allow` |
 | How are secret environment variables named here (prefixes, suffixes, conventions of the framework in use)? | `sensitive.extraEnvKeywords` |
 | Are there credential formats specific to the services this project talks to? | `secrets.extraPatterns` (regexes) |
 | Which paths are generated, vendored, locked or build output, so should never be hand-edited? | `protect.paths` |

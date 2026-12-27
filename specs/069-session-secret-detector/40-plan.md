@@ -8,8 +8,8 @@ runs:
     thinking: medium
     level: medium
 usage:
-  tokens: 10 input · 674,955 cache read · 24,647 cache write · 14,529 output · 714,141 total
-  time: 5m 6s
+  tokens: 12 input · 822,853 cache read · 29,958 cache write · 17,417 output · 870,240 total
+  time: 6m 16s
 ---
 
 # Plan
@@ -18,7 +18,7 @@ usage:
 - [x] 2. Signature field — level: medium — files: kit/hooks/lib/secrets.mjs, kit/hooks/checks/warn-secret-output.mjs, tests/hooks.test.mjs — goals: AC2 (silent on a record, warns on a key in it, warns outside session folders) — verify: node --test tests/hooks.test.mjs — commit: fix(hooks): ignore record signatures when a session is read
 - [x] 3. Search pattern — level: hard — files: kit/hooks/lib/shell.mjs, kit/hooks/checks/protect-sensitive-files.mjs, tests/hooks.test.mjs — goals: AC3 (patterns pass; every listed way to name a sensitive file stays blocked) — verify: node --test tests/hooks.test.mjs — commit: fix(hooks): stop reading a search pattern as a file name
 - [x] 4. Login, .env and key files — level: hard — files: kit/hooks/lib/config.mjs, kit/hooks/checks/protect-sensitive-files.mjs, .light-kit/hooks.config.json, tests/hooks.test.mjs — goals: AC4, AC5 — verify: node --test tests/hooks.test.mjs — commit: fix(hooks): protect login, .env and key files inside exempt folders
-- [ ] 5. Docs — level: easy — files: kit/hooks/README.md, docs/safety-hooks.md, kit/skills/light-hooks-config/SKILL.md — goals: AC6; every sentence that states the exemption or the detector agrees with the code (R-012, R-026) — tdd: n/a — docs — verify: npm test — commit: docs(hooks): describe login file protection and session records
+- [x] 5. Docs — level: easy — files: kit/hooks/README.md, docs/safety-hooks.md, kit/skills/light-hooks-config/SKILL.md — goals: AC6; every sentence that states the exemption or the detector agrees with the code (R-012, R-026) — tdd: n/a — docs — verify: npm test — commit: docs(hooks): describe login file protection and session records
 
 Each task = one verified, coherent commit.
 
