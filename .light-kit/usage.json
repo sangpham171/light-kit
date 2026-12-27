@@ -313,6 +313,22 @@
       "cacheWrite": 24798,
       "calls": 14,
       "timeMs": 20459
+    },
+    "4a4ac523-2f57-4b6a-8070-fc6563d556b6:ab64dcd93d40c387c": {
+      "input": 16,
+      "output": 13544,
+      "cacheRead": 594600,
+      "cacheWrite": 124917,
+      "calls": 1322,
+      "timeMs": 315272
+    },
+    "4a4ac523-2f57-4b6a-8070-fc6563d556b6": {
+      "input": 20,
+      "output": 22587,
+      "cacheRead": 847999,
+      "cacheWrite": 203409,
+      "calls": 63,
+      "timeMs": 919085
     }
   },
   "requests": {
@@ -2537,6 +2553,61 @@
           "cacheWrite": 24798,
           "calls": 14,
           "timeMs": 20459,
+          "timed": true
+        }
+      }
+    },
+    "068-session-or-subagent": {
+      "steps": {
+        "00-request": {
+          "input": 20,
+          "output": 22587,
+          "cacheRead": 847999,
+          "cacheWrite": 203409,
+          "calls": 63,
+          "timeMs": 918338,
+          "timed": true
+        },
+        "10-understanding": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "calls": 0,
+          "timeMs": 239,
+          "timed": true
+        },
+        "20-discovery": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "calls": 0,
+          "timeMs": 262,
+          "timed": true
+        },
+        "40-plan": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "calls": 0,
+          "timeMs": 246,
+          "timed": true
+        }
+      }
+    }
+  },
+  "brainstorms": {
+    "2026-12-27-subagents-vs-skills": {
+      "rounds": {
+        "1": {
+          "input": 16,
+          "output": 13544,
+          "cacheRead": 594600,
+          "cacheWrite": 124917,
+          "calls": 1322,
+          "timeMs": 315272,
           "timed": true
         }
       }
