@@ -125,35 +125,48 @@
     "repl_8c0b3116-ca3c-4d53-986a-04b2858e28d2",
     "repl_2ca17ab4-0b95-4ab6-86b0-d9c7e33920ea",
     "repl_98e9d210-0b2c-4a8f-8d23-26f2ffeda6ce",
-    "repl_f97a564d-fe0b-4c31-927b-19a79981f81b"
+    "repl_f97a564d-fe0b-4c31-927b-19a79981f81b",
+    "repl_596362d3-f744-4dcd-b4e7-8880e7d8c246#light-triage",
+    "repl_2c665548-4835-4099-9a58-302d7cbe6eb5#light-request-branch",
+    "repl_1ab192e8-51d8-4f31-8738-fb9e1d65d678#light-conversation-capture",
+    "repl_f3ad53f5-8df3-4744-83dc-a1748dd23fbd#light-commit",
+    "repl_fddc3053-eac0-4288-bfbc-2375dee5a6b7#light-model-routing",
+    "repl_fddc3053-eac0-4288-bfbc-2375dee5a6b7#light-agent-selection",
+    "repl_0d9c8066-cfe2-4976-8cb4-c47381d45d47#light-tdd",
+    "repl_bdcd79ea-821c-4664-b529-5cc771e7ca1a",
+    "repl_67a6c570-f36a-4957-9913-583d2e086d24#light-review-cycle",
+    "repl_67a6c570-f36a-4957-9913-583d2e086d24#light-rules"
   ],
   "forks": [
     "ab64dcd93d40c387c",
-    "adacde95ee472395a"
+    "adacde95ee472395a",
+    "abb0096beba5d11a9"
   ],
   "forksSince": "2026-12-05T21:33:56.402Z",
   "headerCountsUntil": "2026-12-27T11:11:53.192Z",
   "requests": {
     "(no request)": {
       "first": "2026-11-22T14:56:26.370Z",
-      "last": "2026-12-27T11:18:34.802Z",
+      "last": "2026-12-27T12:57:46.929Z",
       "agents": {
         "light-reviewer": 2,
         "light-tester": 4,
         "claude-code-guide": 1,
-        "light-brainstormer": 3
+        "light-brainstormer": 4
       },
       "skills": {
         "light-hooks-config": 1,
-        "light-request": 10,
-        "light-triage": 3,
-        "light-request-branch": 3,
+        "light-request": 11,
+        "light-triage": 4,
+        "light-request-branch": 4,
         "light-rules": 1,
-        "light-brainstorm": 10,
-        "light-model-routing": 2,
-        "light-conversation-capture": 2,
-        "light-commit": 3,
-        "light-init": 1
+        "light-brainstorm": 11,
+        "light-model-routing": 3,
+        "light-conversation-capture": 3,
+        "light-commit": 4,
+        "light-init": 1,
+        "light-agent-selection": 1,
+        "light-tdd": 1
       }
     },
     "043-rule-triggers": {
@@ -638,6 +651,48 @@
         "light-developer": 2,
         "light-tester": 1,
         "light-tech-writer": 1
+      }
+    },
+    "028-tool-log-per-request": {
+      "first": "2026-12-27T12:47:48.390Z",
+      "last": "2026-12-27T12:47:48.390Z",
+      "agents": {},
+      "skills": {},
+      "unconfirmed": {
+        "light-orchestrator": 5
+      }
+    },
+    "030-tool-log-before-request": {
+      "first": "2026-12-27T12:47:48.551Z",
+      "last": "2026-12-27T12:47:48.551Z",
+      "agents": {},
+      "skills": {},
+      "unconfirmed": {
+        "light-orchestrator": 2,
+        "light-tech-lead": 1,
+        "light-developer": 1,
+        "light-tech-writer": 1
+      }
+    },
+    "070-tool-log-result": {
+      "first": "2026-12-27T12:56:51.267Z",
+      "last": "2026-12-27T13:27:50.656Z",
+      "agents": {
+        "light-security-reviewer": 1
+      },
+      "skills": {
+        "light-review-cycle": 1,
+        "light-rules": 1
+      },
+      "session": {
+        "light-orchestrator": 2,
+        "light-tech-lead": 2,
+        "light-developer": 1,
+        "light-tester": 1,
+        "light-tech-writer": 1
+      },
+      "unconfirmed": {
+        "light-reviewer": 1
       }
     }
   }

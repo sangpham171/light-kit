@@ -6,7 +6,7 @@ Safe to delete.
 `A:` ran as a subagent · `R:` role the main session did itself · `?:` credited by an artifact, not confirmed by a call · `S:` skill.
 A command skill counts when it is run; a workflow step that does the same work counts under its agent.
 
-| Request | R: light-orchestrator | R: light-tech-lead |
-|---|---:|---:|
-| 070-tool-log-result | 2 | 2 |
-| **Total** | 2 | 2 |
+| Request | A: light-security-reviewer | R: light-developer | R: light-orchestrator | R: light-tech-lead | R: light-tech-writer | R: light-tester | ?: light-reviewer | S: light-review-cycle | S: light-rules |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 070-tool-log-result | 1 | 1 | 2 | 2 | 1 | 1 | 1 | 1 | 1 |
+| **Total** | 1 | 1 | 2 | 2 | 1 | 1 | 1 | 1 | 1 |
