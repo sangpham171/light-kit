@@ -11,13 +11,13 @@ Use after `light-init` (adopt mode) produced `.light-kit/standardization-backlog
 The agents and steps named below are the baseline; the orchestrator may add, skip, split, repeat or reorder them as the request unfolds (`light-agent-selection`), within the rules below.
 
 steps:
-1. plan — agent: light-tech-lead — writes: 40-plan.md (one task per item, in backlog order, each with its Verify step and a commit subject)
-2. baseline — agent: light-tester — writes: 50-implementation.md (run the project's tests and lint now and record the result, so later runs can be compared)
-3. implement — agent: light-developer — skill: light-tech-debt — writes: 50-implementation.md (one item at a time; after each, rerun its Verify step and the baseline checks; the debt check covers only what the items' changes introduced)
-4. review — agent: light-reviewer — writes: notes in 50-implementation.md (confirm every change is cosmetic or additive and behavior-preserving; flag anything that goes beyond its item)
-5. fix — agent: light-developer — skill: light-review-cycle — writes: 50-implementation.md
-6. rules — agent: light-orchestrator — skill: light-rules — writes: `.light-kit/rules.md` when a rule changes
-7. conclude — agent: light-tech-writer — writes: 60-conclusion.md (and tick the items done in the backlog)
+1. plan — agent: light-tech-lead — skill: light-spec-writing — mode: session — writes: 40-plan.md (one task per item, in backlog order, each with its Verify step and a commit subject)
+2. baseline — agent: light-tester — mode: session — writes: 50-implementation.md (run the project's tests and lint now and record the result, so later runs can be compared)
+3. implement — agent: light-developer — skill: light-tech-debt — mode: session — writes: 50-implementation.md (one item at a time; after each, rerun its Verify step and the baseline checks; the debt check covers only what the items' changes introduced)
+4. review — agent: light-reviewer — skill: light-review-checklist — mode: subagent — writes: notes in 50-implementation.md (confirm every change is cosmetic or additive and behavior-preserving; flag anything that goes beyond its item)
+5. fix — agent: light-developer — skill: light-review-cycle — mode: session — writes: 50-implementation.md
+6. rules — agent: light-orchestrator — skill: light-rules — mode: session — writes: `.light-kit/rules.md` when a rule changes
+7. conclude — agent: light-tech-writer — mode: session — writes: 60-conclusion.md (and tick the items done in the backlog)
 
 Rules:
 - Only items in the backlog: all of them, or the ids given to the command; skip items marked `rejected`. Never add items.

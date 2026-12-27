@@ -117,6 +117,24 @@ export function loadKit() {
 }
 
 // ---------- lint ----------
+// The numbered steps of a workflow that name agents, each with the mode of every agent:
+// `mode: session` covers all of them, `mode: session (light-a), subagent (light-b)` names each.
+export function workflowSteps(body) {
+  return body.split('\n').flatMap((line) => {
+    const m = line.match(/^\s*\d+\.\s+([\w-]+)(?:\s*\([^)]*\))?\s+—\s+agents?:\s+([\w-]+(?:\s*,\s*[\w-]+)*)/);
+    if (!m) return [];
+    const agents = m[2].split(/\s*,\s*/);
+    const text = line.match(/—\s*mode:\s*([^—]+)/)?.[1].trim() ?? '';
+    const modes = {};
+    if (MODES.includes(text)) for (const a of agents) modes[a] = text;
+    else for (const [, mode, list] of text.matchAll(/([\w-]+)\s*\(([^)]*)\)/g))
+      if (MODES.includes(mode)) for (const a of list.split(',')) modes[a.trim()] = mode;
+    return [{ name: m[1], agents, modes }];
+  });
+}
+const MODES = ['session', 'subagent'];
+// Roles whose value is being independent of the author's session.
+const INDEPENDENT = ['light-reviewer', 'light-security-reviewer', 'light-brainstormer'];
 export function lint(kit) {
   const errors = [];
   const names = new Set(kit.agents.map((a) => a.meta.name));
@@ -129,6 +147,10 @@ export function lint(kit) {
       for (const a of m[1].split(/,\s*/)) if (!names.has(a)) errors.push(`workflow ${s.meta.name}: unknown agent ${a}`);
     for (const m of s.body.matchAll(/skill:\s*([\w-]+)/g))
       if (!skills.has(m[1])) errors.push(`workflow ${s.meta.name}: unknown skill ${m[1]}`);
+    for (const { name, agents, modes } of workflowSteps(s.body)) for (const a of agents) {
+      if (!modes[a]) errors.push(`workflow ${s.meta.name}: step ${name} gives ${a} no mode`);
+      else if (INDEPENDENT.includes(a) && modes[a] !== 'subagent') errors.push(`workflow ${s.meta.name}: step ${name} must run ${a} as a subagent`);
+    }
   }
   // a skill that runs in an agent must name one the kit installs
   for (const s of kit.skills)
