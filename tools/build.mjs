@@ -223,18 +223,18 @@ export const CLIENT_NAMES = Object.keys(CLIENTS);
 
 // ---------- hooks ----------
 export const HOOK_MARK = '.light-kit/hooks/run.mjs';
-const EVENTS = ['pre-tool', 'post-tool', 'prompt', 'session-start', 'stop'];
+const EVENTS = ['pre-tool', 'post-tool', 'post-tool-failure', 'prompt', 'session-start', 'stop'];
 const TOOL_MATCH = {
   claude: { pre: 'Bash|Read|Write|Edit|MultiEdit|NotebookEdit', post: 'Bash|Read|Write|Edit|MultiEdit|NotebookEdit|Task|Agent|Skill' },
   codex: { pre: 'Bash|apply_patch|Edit|Write', post: 'Bash|apply_patch|Edit|Write' },
   cursor: { pre: 'Shell|Read|Write|Delete', post: 'Shell|Read|Write' },
 };
-// Per client: file, shape and event names. Copilot has no verified "stop" payload, so it gets no stop hook.
+// Per client: file, shape and event names. Codex has no event for a failed call. Copilot has no verified "stop" payload, so it gets no stop hook.
 const HOOK_CLIENTS = {
-  claude: { path: '.claude/settings.json', shape: 'grouped', prefix: '"$CLAUDE_PROJECT_DIR"/', names: { 'pre-tool': 'PreToolUse', 'post-tool': 'PostToolUse', prompt: 'UserPromptSubmit', 'session-start': 'SessionStart', stop: 'Stop' } },
+  claude: { path: '.claude/settings.json', shape: 'grouped', prefix: '"$CLAUDE_PROJECT_DIR"/', names: { 'pre-tool': 'PreToolUse', 'post-tool': 'PostToolUse', 'post-tool-failure': 'PostToolUseFailure', prompt: 'UserPromptSubmit', 'session-start': 'SessionStart', stop: 'Stop' } },
   codex: { path: '.codex/hooks.json', shape: 'grouped', prefix: '"$(git rev-parse --show-toplevel)"/', names: { 'pre-tool': 'PreToolUse', 'post-tool': 'PostToolUse', prompt: 'UserPromptSubmit', 'session-start': 'SessionStart', stop: 'Stop' } },
-  cursor: { path: '.cursor/hooks.json', shape: 'flat', prefix: '', names: { 'pre-tool': 'preToolUse', 'post-tool': 'postToolUse', prompt: 'beforeSubmitPrompt', 'session-start': 'sessionStart', stop: 'stop' } },
-  copilot: { path: '.github/hooks/light-kit.json', shape: 'copilot', prefix: '', names: { 'pre-tool': 'preToolUse', 'post-tool': 'postToolUse', prompt: 'userPromptSubmitted', 'session-start': 'sessionStart' } },
+  cursor: { path: '.cursor/hooks.json', shape: 'flat', prefix: '', names: { 'pre-tool': 'preToolUse', 'post-tool': 'postToolUse', 'post-tool-failure': 'postToolUseFailure', prompt: 'beforeSubmitPrompt', 'session-start': 'sessionStart', stop: 'stop' } },
+  copilot: { path: '.github/hooks/light-kit.json', shape: 'copilot', prefix: '', names: { 'pre-tool': 'preToolUse', 'post-tool': 'postToolUse', 'post-tool-failure': 'postToolUseFailure', prompt: 'userPromptSubmitted', 'session-start': 'sessionStart' } },
 };
 
 export function hookRegistration(client, level = 'project') {
@@ -245,7 +245,7 @@ export function hookRegistration(client, level = 'project') {
     const name = c.names[ev];
     if (!name) continue;
     const command = `node ${prefix}${HOOK_MARK} --client ${client} --event ${ev}`;
-    const matcher = ev === 'pre-tool' ? TOOL_MATCH[client]?.pre : ev === 'post-tool' ? TOOL_MATCH[client]?.post : undefined;
+    const matcher = ev === 'pre-tool' ? TOOL_MATCH[client]?.pre : ev.startsWith('post-tool') ? TOOL_MATCH[client]?.post : undefined;
     if (c.shape === 'grouped') hooks[name] = [{ ...(matcher && { matcher }), hooks: [{ type: 'command', command, timeout: 60 }] }];
     else if (c.shape === 'flat') hooks[name] = [{ command, ...(matcher && { matcher }), timeout: 60 }];
     // Copilot CLI runs the explicit `bash` field on Unix and keeps `command` as the cross-platform fallback.

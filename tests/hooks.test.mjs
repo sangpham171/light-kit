@@ -436,6 +436,49 @@ test('tool-log records the result each client reports for a finished call', () =
   }
 });
 
+test('tool-log logs a failed call with its exit code and never its error text', () => {
+  const d = project();
+  const log = join(d, 'specs/tool-log.md');
+  const cases = [
+    ['claude', { ...bash('a'), error: 'Exit code 3\nleaked-detail', is_interrupt: false }, 'failed (exit 3)'],
+    ['claude', { ...bash('a'), error: 'leaked-detail Exit code 3' }, 'failed'],
+    ['claude', { ...bash('a'), error: 'leaked-detail', is_interrupt: true }, 'interrupted'],
+    ['claude', { tool_name: 'Read', tool_input: { file_path: 'gone.txt' }, error: 'Exit code 3 leaked-detail' }, 'failed'],
+    ['claude', { ...bash('a'), error: { message: 'leaked-detail' } }, 'failed'],
+    ['cursor', { tool_name: 'Shell', tool_input: { command: 'a' }, error_message: 'leaked-detail', failure_type: 'timeout' }, 'failed'],
+    ['cursor', { tool_name: 'Shell', tool_input: { command: 'a' }, error_message: 'leaked-detail', failure_type: 'error', is_interrupt: true }, 'interrupted'],
+    ['copilot', { toolName: 'bash', toolArgs: { command: 'a' }, error: 'leaked-detail' }, 'failed'],
+  ];
+  for (const [client, payload, expected] of cases) {
+    const r = run(d, client, 'post-tool-failure', payload);
+    assert.deepEqual([r.code, r.out, r.err], [0, '', '']);
+    assert.equal(lastResult(log), expected, `${client} ${JSON.stringify(payload)}`);
+  }
+  const text = readFileSync(log, 'utf8');
+  assert.equal(text.split('\n').filter((l) => /^\| \d{4}/.test(l)).length, cases.length);
+  assert.doesNotMatch(text, /leaked-detail/);
+  // A refusal is not a failure of the tool, and may repeat a call the kit itself blocked.
+  run(d, 'cursor', 'post-tool-failure', { tool_name: 'Shell', tool_input: { command: 'refused' }, failure_type: 'permission_denied' });
+  assert.equal(readFileSync(log, 'utf8'), text);
+});
+
+test('tool-log: a failed write creates no request folder, and joins the active request when there is one', () => {
+  const d = project();
+  const fail = () => run(d, 'claude', 'post-tool-failure', { ...write('specs/002-new/x.md', 'x'), error: 'no' });
+  fail();
+  assert.equal(existsSync(join(d, 'specs/002-new')), false);
+  assert.equal(lastResult(join(d, 'specs/tool-log.md')), 'failed');
+  withSpec(d);
+  fail();
+  assert.equal(existsSync(join(d, 'specs/002-new')), false);
+  assert.match(readFileSync(join(d, 'specs/001-x/tool-log.md'), 'utf8'), /002-new\/x\.md \| failed \|\n.*002-new\/x\.md \| failed \|\n$/);
+});
+
+test('only tool-log acts on a failed call', async () => {
+  const { CHECKS } = await import('../kit/hooks/checks/index.mjs');
+  assert.deepEqual(CHECKS.filter((c) => c.events.includes('post-tool-failure')).map((c) => c.id), ['tool-log']);
+});
+
 const OLD_LOG = '# Tool call log\n\nOld text.\n\n| Time | Client | Tool | Kind | Target |\n|---|---|---|---|---|\n| 2026-01-01T00:00:00Z | claude | Bash | shell | old |\n';
 // A checkout with Windows line endings must not get a new table for every row.
 test('tool-log finds its table in a log with Windows line endings', () => {
@@ -671,12 +714,17 @@ test('registration: hooks are merged into client files, user hooks kept, re-run 
   assert.equal(claude.model, 'x');
   assert.equal(claude.hooks.PreToolUse.length, 2);
   assert.ok(JSON.stringify(claude.hooks.PreToolUse).includes('my-own-check'));
-  assert.deepEqual(Object.keys(claude.hooks).sort(), ['PostToolUse', 'PreToolUse', 'SessionStart', 'Stop', 'UserPromptSubmit']);
+  assert.deepEqual(Object.keys(claude.hooks).sort(), ['PostToolUse', 'PostToolUseFailure', 'PreToolUse', 'SessionStart', 'Stop', 'UserPromptSubmit']);
+  assert.equal(claude.hooks.PostToolUseFailure[0].matcher, claude.hooks.PostToolUse[0].matcher);
+  assert.match(claude.hooks.PostToolUseFailure[0].hooks[0].command, /--event post-tool-failure$/);
   const cursor = JSON.parse(readFileSync(join(dir, '.cursor/hooks.json'), 'utf8'));
   assert.equal(cursor.version, 1);
   assert.ok(cursor.hooks.beforeSubmitPrompt);
+  assert.equal(cursor.hooks.postToolUseFailure[0].matcher, cursor.hooks.postToolUse[0].matcher);
   assert.ok(JSON.parse(readFileSync(join(dir, '.github/hooks/light-kit.json'), 'utf8')).hooks.preToolUse);
-  assert.ok(JSON.parse(readFileSync(join(dir, '.codex/hooks.json'), 'utf8')).hooks.PreToolUse);
+  const codex = JSON.parse(readFileSync(join(dir, '.codex/hooks.json'), 'utf8')).hooks;
+  assert.ok(codex.PreToolUse);
+  assert.equal(codex.PostToolUseFailure, undefined); // Codex has no such event
   assert.equal(install(dir, CLIENT_NAMES).written.length, 0);
 });
 
@@ -684,7 +732,7 @@ test('copilot hooks carry an explicit bash command', () => {
   const dir = mkdtempSync(join(tmpdir(), 'light-kit-copilot-'));
   install(dir, ['copilot']);
   const { hooks } = JSON.parse(readFileSync(join(dir, '.github/hooks/light-kit.json'), 'utf8'));
-  assert.deepEqual(Object.keys(hooks).sort(), ['postToolUse', 'preToolUse', 'sessionStart', 'userPromptSubmitted']);
+  assert.deepEqual(Object.keys(hooks).sort(), ['postToolUse', 'postToolUseFailure', 'preToolUse', 'sessionStart', 'userPromptSubmitted']);
   for (const list of Object.values(hooks))
     for (const entry of list) {
       assert.equal(entry.type, 'command');
