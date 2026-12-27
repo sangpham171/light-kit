@@ -2,6 +2,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync
 import { basename, dirname, join, resolve } from 'node:path';
 import { loadConfig } from '../lib/config.mjs';
 import { commitPaths, currentBranch, isProtectedBranch, isUnmerged, statusEntries } from '../lib/git.mjs';
+import { resultOf } from '../lib/result.mjs';
 import { redact } from '../lib/secrets.mjs';
 import { activeRequests, currentRequest, listProjectDirs } from '../lib/specs.mjs';
 
@@ -14,17 +15,17 @@ import { activeRequests, currentRequest, listProjectDirs } from '../lib/specs.mj
 const FILE = 'tool-log.md';
 const COMMIT_MESSAGE = 'chore(spec): record tool-call logs';
 const LOG_PATH = /(^|\/)specs\/(?:[^/]+\/)?tool-log\.md$/;
+const TABLE = '| Time | Client | Tool | Kind | Target | Result |\n|---|---|---|---|---|---|\n';
 const HEADER = [
   '# Tool call log',
   '',
   'Appended by the light-kit `tool-log` hook after each tool call: one row per call, newest last.',
   'Calls made before a request folder exists stay in `specs/tool-log.md` and move into the request',
   'folder when it is created. Targets are the edited files, or the shell command. Tool output is not',
-  'stored. Safe to delete.',
+  'stored. `Result` is what the client reported: `ok` means the tool succeeded, not that the work is',
+  'right. Safe to delete.',
   '',
-  '| Time | Client | Tool | Kind | Target |',
-  '|---|---|---|---|---|',
-  '',
+  TABLE,
 ].join('\n');
 const CELL = 200;
 const ROW = /^\| \d{4}-\d\d-\d\dT/;
@@ -49,12 +50,16 @@ const cell = (value) => String(value ?? '')
   .trim()
   .slice(0, CELL);
 
-const appendRow = (file, line) => {
+// A log from before the `Result` column gets a second table under its old one. Appending it, instead of
+// editing the old header, cannot lose a row that another call writes at the same moment.
+const appendRows = (file, rows) => {
   if (!existsSync(file)) {
     mkdirSync(dirname(file), { recursive: true });
     appendFileSync(file, HEADER);
   }
-  appendFileSync(file, line);
+  const current = readFileSync(file, 'utf8');
+  const newline = !current || current.endsWith('\n') ? '' : '\n';
+  appendFileSync(file, `${newline}${current.includes(TABLE.split('\n')[0]) ? '' : `\n${TABLE}`}${rows.join('\n')}\n`);
 };
 
 // The shared log moves into the request folder on its first row, merging if that folder already logged.
@@ -66,10 +71,7 @@ const moveShared = (from, to) => {
     return;
   }
   const rows = readFileSync(from, 'utf8').split('\n').filter((l) => ROW.test(l));
-  if (rows.length) {
-    const current = readFileSync(to, 'utf8');
-    appendFileSync(to, `${current.endsWith('\n') ? '' : '\n'}${rows.join('\n')}\n`);
-  }
+  if (rows.length) appendRows(to, rows);
   rmSync(from);
 };
 
@@ -113,15 +115,15 @@ export default {
       .filter(Boolean);
     if (ctx.files.some((f) => logs.some((l) => same(resolve(ctx.cwd, f), l)))) return null;
     const target = ctx.files.length ? ctx.files.map((f) => ctx.rel(f)).join(', ') : redact(ctx.command, cfg.extraSecretPatterns);
-    const line = `| ${stamp()} | ${cell(ctx.client)} | ${cell(ctx.tool.name) || '-'} | ${ctx.tool.kind} | ${cell(target) || '-'} |\n`;
+    const line = `| ${stamp()} | ${cell(ctx.client)} | ${cell(ctx.tool.name) || '-'} | ${ctx.tool.kind} | ${cell(target) || '-'} | ${resultOf(ctx)} |`;
     if (request) {
       moveShared(sharedLog(request.home), requestLog(request));
-      appendRow(requestLog(request), line);
+      appendRows(requestLog(request), [line]);
       return null;
     }
     // At user level an unmanaged project gets no `specs/` folder invented for it.
     if (!ctx.kitEnabled && !existsSync(join(ctx.scope, 'specs'))) return null;
-    appendRow(sharedLog(ctx.scope), line);
+    appendRows(sharedLog(ctx.scope), [line]);
     return null;
   },
 };

@@ -405,10 +405,72 @@ test('tool-log keeps calls made before a request folder in the shared specs log'
   assert.equal(run(d, 'cursor', 'post-tool', write('src/a.txt', 'x')).out, '');
   const log = readFileSync(join(d, 'specs/tool-log.md'), 'utf8');
   assert.match(log, /^# Tool call log$/m);
-  assert.match(log, /^\| Time \| Client \| Tool \| Kind \| Target \|$/m);
-  assert.match(log, /\| claude \| Bash \| shell \| npm test \|/);
-  assert.match(log, /\| cursor \| Write \| write \| src\/a\.txt \|/);
+  assert.match(log, /^\| Time \| Client \| Tool \| Kind \| Target \| Result \|$/m);
+  assert.match(log, /\| claude \| Bash \| shell \| npm test \| ok \|/);
+  assert.match(log, /\| cursor \| Write \| write \| src\/a\.txt \| ok \|/);
   assert.equal(log.split('\n').filter((l) => /^\| \d{4}-\d\d-\d\dT/.test(l)).length, 2);
+});
+
+const lastResult = (file) => readFileSync(file, 'utf8').trimEnd().split('\n').at(-1).split(' | ').at(-1).replace(/ \|$/, '');
+
+test('tool-log records the result each client reports for a finished call', () => {
+  const d = project();
+  const log = join(d, 'specs/tool-log.md');
+  const cases = [
+    ['claude', { ...bash('a'), tool_response: { stdout: 'x', interrupted: false } }, 'ok'],
+    ['claude', { ...bash('a'), tool_response: { stdout: '', interrupted: true } }, 'interrupted'],
+    ['claude', { ...bash('a'), tool_response: { stdout: '', backgroundTaskId: 'b1' } }, 'background'],
+    ['claude', { tool_name: 'Agent', tool_input: { subagent_type: 'x' }, tool_response: { status: 'async_launched' } }, 'background'],
+    ['claude', { ...bash('a'), tool_response: null }, 'ok'],
+    ['cursor', { tool_name: 'Shell', tool_input: { command: 'a' }, tool_output: '{"exitCode":0,"stdout":"x"}' }, 'ok'],
+    ['cursor', { tool_name: 'Shell', tool_input: { command: 'a' }, tool_output: '{"exitCode":2,"stdout":"x"}' }, 'failed (exit 2)'],
+    ['cursor', { tool_name: 'Shell', tool_input: { command: 'a' }, tool_output: 'plain text' }, 'unknown'],
+    ['copilot', { toolName: 'bash', toolArgs: { command: 'a' }, toolResult: { resultType: 'success', textResultForLlm: 'x' } }, 'ok'],
+    ['copilot', { tool_name: 'bash', tool_input: { command: 'a' }, tool_result: { result_type: 'success' } }, 'ok'],
+    ['copilot', { toolName: 'bash', toolArgs: { command: 'a' } }, 'unknown'],
+    ['codex', { ...bash('a'), tool_response: 'Exit code: 0' }, 'unknown'],
+  ];
+  for (const [client, payload, expected] of cases) {
+    run(d, client, 'post-tool', payload);
+    assert.equal(lastResult(log), expected, `${client} ${JSON.stringify(payload)}`);
+  }
+});
+
+const OLD_LOG = '# Tool call log\n\nOld text.\n\n| Time | Client | Tool | Kind | Target |\n|---|---|---|---|---|\n| 2026-01-01T00:00:00Z | claude | Bash | shell | old |\n';
+// A checkout with Windows line endings must not get a new table for every row.
+test('tool-log finds its table in a log with Windows line endings', () => {
+  const d = project();
+  const log = join(d, 'specs/tool-log.md');
+  run(d, 'claude', 'post-tool', bash('one'));
+  writeFileSync(log, readFileSync(log, 'utf8').replace(/\n/g, '\r\n'));
+  run(d, 'claude', 'post-tool', bash('two'));
+  assert.equal((readFileSync(log, 'utf8').match(/\| Target \| Result \|/g) ?? []).length, 1);
+});
+
+const NEW_TABLE = /^\| Time \| Client \| Tool \| Kind \| Target \| Result \|\n\|---\|---\|---\|---\|---\|---\|\n\| \d{4}/gm;
+
+test('tool-log adds a second table to a log in the old format, once, leaving its text as it was', () => {
+  const d = project();
+  const log = join(d, 'specs/tool-log.md');
+  mkdirSync(join(d, 'specs'), { recursive: true });
+  writeFileSync(log, OLD_LOG);
+  run(d, 'claude', 'post-tool', bash('one'));
+  run(d, 'claude', 'post-tool', bash('two'));
+  const text = readFileSync(log, 'utf8');
+  assert.ok(text.startsWith(OLD_LOG));
+  assert.equal((text.match(NEW_TABLE) ?? []).length, 1);
+  assert.match(text, /\| one \| ok \|\n.*\| two \| ok \|\n$/);
+});
+
+test('tool-log merges new rows into a request log in the old format under a second table', () => {
+  const d = project(); withSpec(d);
+  writeFileSync(join(d, 'specs/001-x/tool-log.md'), OLD_LOG);
+  writeFileSync(join(d, 'specs/tool-log.md'), '| 2026-01-02T00:00:00Z | claude | Bash | shell | shared | ok |\n');
+  run(d, 'claude', 'post-tool', bash('last'));
+  const text = readFileSync(join(d, 'specs/001-x/tool-log.md'), 'utf8');
+  assert.ok(text.startsWith(OLD_LOG));
+  assert.equal((text.match(NEW_TABLE) ?? []).length, 1);
+  assert.match(text, /\|---\|\n\| 2026-01-02T00:00:00Z .* shared \| ok \|\n.*\| last \| ok \|\n$/);
 });
 
 test('tool-log moves the shared log into the request folder when it is created', () => {
