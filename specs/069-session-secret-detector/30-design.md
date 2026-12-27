@@ -8,8 +8,8 @@ runs:
     thinking: medium
     level: medium
 usage:
-  tokens: 0 input · 0 cache read · 0 cache write · 0 output · 0 total
-  time: 0s
+  tokens: 42 input · 3,786,334 cache read · 57,822 cache write · 26,711 output · 3,870,909 total
+  time: 20m 44s
 ---
 
 # Design
@@ -27,15 +27,16 @@ usage:
 | Login files beat the project's own allow | Projects may have copied `**/.claude/**`, as this one did | Letting allow win: the protection would be silently absent |
 
 ## Search pattern
-New `fileWords(words)` in `lib/shell.mjs` returns the words to test. It drops one word at most, the first positional, and only when every option before and after it is understood.
-- Any `-e`, `-f`, `--regexp`, `--file` or unknown option → nothing dropped, as today.
+*Changed in review: the first version parsed words after their quotes were removed, which opened files.* New `fileArguments(command)` in `lib/search.mjs` reads the raw command with its quotes and returns, per segment, the words to test. It drops only the pattern (the first positional, or the values of `-e`), and only when every word is plain and every option is understood.
+- `-f`, `--file`, `--regexp=…` or an unknown option → nothing dropped, as before.
+- A comment, substitution, here-document, brace, line continuation or redirection to a file → nothing dropped.
+- A segment that starts, or goes on, behind a quoted or escaped separator → nothing dropped, unless the pattern itself is what was cut.
 - Known flag-only options, `--name=value` and numeric `-A/-B/-C/-m` are understood; their numbers are not the pattern.
-- A redirection and its target are never the pattern.
 - Why fail to "check everything": a missed option costs a false block, never an open file.
 
 ## Detector
-- `looksLikePath` also accepts a whole UUID segment when no other segment holds a random chunk (16 or more characters between dashes, mixing upper case, lower case and digits).
-- `withoutSignatures(text)` blanks `"signature":"…"` values of 100 or more base64 characters, escaped quotes included. Used by `warn-secret-output` only, when a file or the command names `.claude/projects`.
+- `looksLikePath` also accepts a whole UUID segment when every other segment holds only words and short numbers.
+- `withoutSignatures(text)` blanks `"signature":"…"` values of 100 or more base64 characters, escaped quotes included. Used by `warn-secret-output` only, when a file or the command names `.claude/projects`; the working folder alone does not count.
 
 ## Failure modes
 A signature cut short by the reading command, and a pattern with a space after a quoted `|`, can still alarm. Both fail on the safe side.
