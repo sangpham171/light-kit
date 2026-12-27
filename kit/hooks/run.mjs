@@ -24,7 +24,7 @@ try {
   // User-level install: a project that carries its own hook registration for this client handles itself.
   if (ctx.userLevel && ctx.kitEnabled && ownRegistration(client, ctx.root)) process.exit(0);
   const cfg = loadConfig(ctx.layers);
-  const denies = [], notes = [];
+  const denies = [], notes = [], blockedBy = [];
   let stopBlock = '';
   for (const check of CHECKS) {
     const mode = cfg.modes[check.id];
@@ -33,13 +33,20 @@ try {
     try { res = check.run(ctx, cfg); } catch (e) { process.stderr.write(`light-kit: ${check.id} errored (ignored): ${e.message}\n`); continue; }
     if (!res?.message) continue;
     if (mode === 'block' && event === 'stop') stopBlock += `${res.message}\n`;
-    else if (mode === 'block') denies.push(`[${check.id}] ${res.message}`);
+    else if (mode === 'block') { denies.push(`[${check.id}] ${res.message}`); blockedBy.push(check.id); }
     else notes.push(['session-context', 'audit-reminder'].includes(check.id) ? res.message : `light-kit warning [${check.id}]: ${res.message}`);
   }
   const out = respond(ctx, { denies, notes, stopBlock: stopBlock.trim() });
   if (out.stdout) process.stdout.write(out.stdout);
   if (out.stderr) process.stderr.write(out.stderr);
   process.exitCode = out.code;
+  // The answer is out: nothing below can turn a blocked call into an allowed one.
+  if (event === 'pre-tool' && blockedBy.length) {
+    for (const check of CHECKS) {
+      if (!check.onBlocked || cfg.modes[check.id] === 'off') continue;
+      try { check.onBlocked(ctx, cfg, blockedBy); } catch (e) { process.stderr.write(`light-kit: ${check.id} errored (ignored): ${e.message}\n`); }
+    }
+  }
 } catch (e) {
   process.stderr.write(`light-kit hook error (ignored): ${e.message}\n`);
 }
