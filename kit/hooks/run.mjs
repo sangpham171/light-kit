@@ -40,7 +40,8 @@ try {
   if (out.stdout) process.stdout.write(out.stdout);
   if (out.stderr) process.stderr.write(out.stderr);
   process.exitCode = out.code;
-  // The answer is out: nothing below can turn a blocked call into an allowed one.
+  // The answer and the exit code are set, so an error below cannot undo a block. The client acts on them
+  // when this process ends, so whatever runs here must stay short and never wait.
   if (event === 'pre-tool' && blockedBy.length) {
     for (const check of CHECKS) {
       if (!check.onBlocked || cfg.modes[check.id] === 'off') continue;
