@@ -1,5 +1,5 @@
 import { matchesAny } from '../lib/glob.mjs';
-import { segments, words } from '../lib/shell.mjs';
+import { fileWords, segments, words } from '../lib/shell.mjs';
 
 const SAFE_PROGRAMS = new Set(['ls', 'stat', 'test', '[', 'file']);
 const SAFE_GIT = new Set(['check-ignore', 'ls-files', 'status']);
@@ -18,7 +18,7 @@ export default {
       for (const seg of segments(ctx.command)) {
         const w = words(seg);
         if (!w.length || SAFE_PROGRAMS.has(w[0]) || (w[0] === 'git' && SAFE_GIT.has(w[1]))) continue;
-        for (const token of w.slice(1)) {
+        for (const token of fileWords(w)) {
           if (token.startsWith('-')) continue;
           const t = token.replace(/^[<>]+/, '');
           if (t && isSensitive(ctx.rel(t), cfg)) return { message: `the command touches sensitive file "${t}". ${hint}` };

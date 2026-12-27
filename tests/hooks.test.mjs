@@ -133,6 +133,19 @@ test('reading a session record ignores its signature, a key in the record still 
   assert.match(out(readFile('notes.json'), record('hello')), /long random token/, 'outside a session folder');
 });
 
+test('a search pattern is not a file name, every way to name a sensitive file still blocks', () => {
+  const d = project();
+  const code = (c) => run(d, 'claude', 'pre-tool', bash(c)).code;
+  const passes = ["rg 'secrets\\.' src", "grep -rn 'credentials.' src", "rg -n -A 3 'process\\.env' src", "rg -g '*.mjs' 'secrets\\.' src",
+    "rg 'secrets\\.' -g '*.mjs' src", "rg --color=never 'secrets.x' src", "git grep -n 'secrets\\.'", "grep -e 'secrets.x' src", "rg -- 'secrets.x' src", "cat a | grep -m1 'secrets.x' 2>/dev/null"];
+  for (const c of passes) assert.equal(code(c), 0, c);
+  const blocked = ['rg TOKEN .env', 'grep -rn TOKEN src .env', 'rg -g .env TOKEN', 'rg --glob .env TOKEN', 'grep --include .env -r TOKEN', 'grep -f .env x', 'grep -nf .env x', 'grep x -f .env',
+    'grep .env -e TOKEN', 'grep -e TOKEN .env', 'grep .env --regexp=TOKEN', 'grep .env --regex TOKEN', 'rg <.env TOKEN', 'rg < .env TOKEN', 'rg TOKEN < .env', 'rg -A 3 TOKEN .env', 'rg -nA3 TOKEN .env',
+    'rg foo -re .env', 'rg -- TOKEN .env', 'git grep TOKEN -- .env', 'git grep TOKEN .env', "rg 'a b|c' .env", 'rg --unknown .env TOKEN', 'rg --files .env', 'cat .env', 'sed -n 1p .env',
+    'rg "$(cat conf/.env.local)" src', 'rg -e "$(cat conf/.env.local)" src', 'rg "`cat conf/.env.local`" src', 'grep -e <.env TOKEN', 'grep -e TOKEN -f .env', 'rg -g -e TOKEN .env'];
+  for (const c of blocked) assert.equal(code(c), 2, c);
+});
+
 test('the kit can read its own secret detector, other secrets files stay blocked', () => {
   const d = project();
   assert.equal(run(d, 'claude', 'pre-tool', { tool_name: 'Read', tool_input: { file_path: 'kit/hooks/lib/secrets.mjs' } }).code, 0);
