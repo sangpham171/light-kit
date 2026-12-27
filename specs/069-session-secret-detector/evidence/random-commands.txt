@@ -1,0 +1,9 @@
+Random search commands (grep, egrep, fgrep, rg, git grep) built from sensitive files, patterns with quotes and separators, options and redirections.
+Each command the old check blocked and the new one allows was run in bash in a temporary folder with made-up .env files; a leak is their marker in the output, or a changed file.
+
+Parser before review (68cd472), control: 900 run, 73 leaks
+Parser after review (5bbdc1f): 8,000 run over 8 seeds, 4 leaks
+
+The 4 leaks are one form: a quoted line break before the file name, with another harmless .env pattern elsewhere in the command.
+Checked alone against the base code, that form was not blocked before either (existing gap, TD-1).
+Left out of the generator because the check never covered them: recursive search of a folder, wildcard file names, --file=.env, git grep over tracked files.
