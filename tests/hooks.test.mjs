@@ -104,6 +104,21 @@ test('session ids, UUIDs and paths are not secrets, a bare random string still i
   assert.equal(run(d, 'claude', 'prompt', { prompt: `value ${bare}` }).code, 2);
 });
 
+// Built at run time so this file holds no literal that looks like a secret.
+const RANDOM = ['aB3dE5gH7jK9mN2pQ4sT', '6vW8yZ1bC3fG5hJ7kL9xR'].join('');
+const UUID = '0f3c2a1b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
+const readFile = (file_path) => ({ tool_name: 'Read', tool_input: { file_path } });
+
+test('a shortened session path is not a secret, random text beside a UUID still is', () => {
+  const d = project();
+  for (const p of [`-Users-me-Documents-code-light-kit/${UUID}`, `claude-501/-Users-me-Documents-code-light-kit/${UUID}`]) {
+    assert.equal(run(d, 'claude', 'prompt', { prompt: `look at ${p}` }).code, 0, p);
+    assert.equal(run(d, 'claude', 'pre-tool', write('notes.txt', `session ${p}`)).code, 0, p);
+    assert.equal(run(d, 'claude', 'post-tool', { ...bash('ls'), tool_response: { stdout: p } }).out, '', p);
+  }
+  for (const p of [`${RANDOM}/${UUID}`, `${UUID}/${RANDOM}`]) assert.equal(run(d, 'claude', 'prompt', { prompt: `use ${p}` }).code, 2, 'random text beside a UUID');
+});
+
 test('the kit can read its own secret detector, other secrets files stay blocked', () => {
   const d = project();
   assert.equal(run(d, 'claude', 'pre-tool', { tool_name: 'Read', tool_input: { file_path: 'kit/hooks/lib/secrets.mjs' } }).code, 0);
