@@ -146,6 +146,24 @@ test('a search pattern is not a file name, every way to name a sensitive file st
   for (const c of blocked) assert.equal(code(c), 2, c);
 });
 
+test('login files are always blocked; .env and key files stay blocked inside the exempt folders', () => {
+  const d = project();
+  const open = project({ sensitive: { allow: ['**/.claude/**', '**/.codex/**', '**/.copilot/**', 'fixtures/**'] } }); // a project that allows the folders itself
+  const read = (dir, f) => run(dir, 'claude', 'pre-tool', readFile(join(dir, f))).code;
+  for (const f of ['.claude/.credentials.json', '.codex/auth.json', '.copilot/config.json']) {
+    for (const dir of [d, open]) {
+      assert.equal(read(dir, f), 2, `read ${f}`);
+      assert.equal(run(dir, 'claude', 'pre-tool', write(join(dir, f), '{}')).code, 2, `write ${f}`);
+      assert.equal(run(dir, 'claude', 'pre-tool', bash(`cat ${f}`)).code, 2, `shell ${f}`);
+      assert.equal(run(dir, 'claude', 'pre-tool', bash(`cat ~/${f}`)).code, 2, `home ${f}`);
+    }
+  }
+  for (const f of ['.claude/.env', '.claude/worktrees/w1/.env', '.copilot/.env.local', '.light-kit/id_rsa', 'specs/001-x/server.key', 'specs/001-x/cert.pem']) assert.equal(read(d, f), 2, f);
+  for (const f of ['.claude/.env.example', '.claude/worktrees/w1/.env.example', '.claude/projects/x/s.jsonl', 'src/auth.json', 'src/config.json', '.codex/config.toml']) assert.equal(read(d, f), 0, f);
+  assert.equal(read(open, '.claude/.env'), 0, "the project's own allow still wins for .env");
+  assert.equal(read(open, 'fixtures/a.pem'), 0, "the project's own allow still wins for keys");
+});
+
 test('the kit can read its own secret detector, other secrets files stay blocked', () => {
   const d = project();
   assert.equal(run(d, 'claude', 'pre-tool', { tool_name: 'Read', tool_input: { file_path: 'kit/hooks/lib/secrets.mjs' } }).code, 0);

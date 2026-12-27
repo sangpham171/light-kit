@@ -4,7 +4,11 @@ import { fileWords, segments, words } from '../lib/shell.mjs';
 const SAFE_PROGRAMS = new Set(['ls', 'stat', 'test', '[', 'file']);
 const SAFE_GIT = new Set(['check-ignore', 'ls-files', 'status']);
 
-export const isSensitive = (rel, cfg) => matchesAny(cfg.sensitiveFiles, rel) && !matchesAny(cfg.sensitiveAllow, rel);
+export const isSensitive = (rel, cfg) => {
+  if (matchesAny(cfg.loginFiles, rel)) return true;
+  if (!matchesAny(cfg.sensitiveFiles, rel) || matchesAny(cfg.sensitiveAllow, rel)) return false;
+  return !matchesAny(cfg.kitFolders, rel) || matchesAny(cfg.keyFiles, rel);
+};
 
 export default {
   id: 'protect-sensitive-files',
