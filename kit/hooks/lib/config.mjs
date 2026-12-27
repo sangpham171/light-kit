@@ -29,9 +29,16 @@ export const DEFAULT_MODES = {
   'commit-checkpoint': 'warn',
 };
 
+const KEY_FILES = ['.env', '.env.*', '*.pem', '*.key', '*.p12', '*.pfx', 'id_rsa*', 'id_dsa*', 'id_ecdsa*', 'id_ed25519*'];
+
 export const BUILTIN = {
-  sensitiveFiles: ['.env', '.env.*', '*.pem', '*.key', '*.p12', '*.pfx', 'id_rsa*', 'id_dsa*', 'id_ecdsa*', 'id_ed25519*', '*.secret', '*.secrets', 'secrets.*', 'credentials', 'credentials.*'],
-  sensitiveAllow: ['**/.claude/**', '**/.copilot/**', '**/.light-kit/**', '**/specs/**', '*.example', '*.sample', '*.template', '*.dist', '*.tpl', '**/kit/hooks/lib/secrets.mjs'],
+  // Where the clients keep a login: blocked everywhere, whatever a folder exemption or `sensitive.allow` says.
+  loginFiles: ['.credentials.json', '**/.codex/auth.json', '**/.copilot/config.json'],
+  keyFiles: KEY_FILES,
+  sensitiveFiles: [...KEY_FILES, '*.secret', '*.secrets', 'secrets.*', 'credentials', 'credentials.*'],
+  // Kit- and client-managed folders: a secret-looking name passes there, except `keyFiles` and `loginFiles`.
+  kitFolders: ['**/.claude/**', '**/.copilot/**', '**/.light-kit/**', '**/specs/**'],
+  sensitiveAllow: ['*.example', '*.sample', '*.template', '*.dist', '*.tpl', '**/kit/hooks/lib/secrets.mjs'],
   envKeywords: ['password', 'passwd', 'secret', 'token', 'api_key', 'apikey', 'access_key', 'private_key', 'credential'],
   // "**/" so the same rules hold for every project nested under a workspace root
   protectedPaths: ['**/.git/**', '**/.light-kit/hooks/**', '**/.claude/settings.json', '**/.claude/settings.local.json', '**/.github/hooks/**', '**/.cursor/hooks.json', '**/.codex/hooks.json'],
@@ -115,6 +122,9 @@ export function loadConfig(layers) {
   for (const [k, v] of Object.entries(raw.hooks ?? {})) if (k in modes && ['block', 'warn', 'off'].includes(v)) modes[k] = v;
   return {
     modes,
+    loginFiles: BUILTIN.loginFiles,
+    keyFiles: BUILTIN.keyFiles,
+    kitFolders: BUILTIN.kitFolders,
     sensitiveFiles: [...BUILTIN.sensitiveFiles, ...arr(raw.sensitive?.extraFiles)],
     sensitiveAllow: [...BUILTIN.sensitiveAllow, ...arr(raw.sensitive?.allow)],
     envKeywords: [...BUILTIN.envKeywords, ...arr(raw.sensitive?.extraEnvKeywords)],
