@@ -2,6 +2,7 @@
 step: <step>
 runs:
   - agent: <agent>
+    mode: <session|subagent|unknown>
     part: <what this run produced>
     model: <model id or unknown>
     thinking: <reasoning setting or unknown>

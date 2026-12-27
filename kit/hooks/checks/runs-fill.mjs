@@ -4,11 +4,11 @@ import { RUNS_ARTIFACT, isPlaceholder, runsOf, setRunFields, wroteRange } from '
 import { MODEL_ID, modelFromTranscript } from '../lib/model.mjs';
 import { AGENT_NAME, sameAgent, subagentAgents, subagentRecord, writerOf } from '../lib/subagents.mjs';
 
-// Claude Code only. After an artifact write, fill the writing run's `model:` and `thinking:` in the
-// `runs:` header when they are `unknown`, empty or a template placeholder: the model from the run's own session record (the
-// subagent's record inside a subagent, the main record otherwise) and the thinking from the hook input's
-// effort. A value the agent wrote is never changed; when it differs from the record, one message says so.
-// Any missing or odd input leaves the file untouched and silent.
+// Claude Code only. After an artifact write, fill the writing run's `mode:`, `model:` and `thinking:` in the
+// `runs:` header when they are `unknown`, empty or a template placeholder (a missing `mode:` line is added):
+// the mode from where the write came from, the model from the run's own session record (the subagent's record
+// inside a subagent, the main record otherwise) and the thinking from the hook input's effort. A value the
+// agent wrote is never changed; when it differs from the record, one message says so. Any missing or odd input leaves the file untouched and silent.
 
 const UNSET = (v) => !v || /^unknown$/i.test(v) || isPlaceholder(v);
 
@@ -48,13 +48,14 @@ export default {
       const entries = runsOf(text);
       const index = target(ctx, entries);
       if (index < 0 || !wroteRange(ctx.input, text, entries[index].start, entries[index].end)) continue;
-      const record = writerOf(ctx).subagent ? subagentRecord(ctx) : String(ctx.payload?.transcript_path ?? '');
+      const { subagent } = writerOf(ctx);
+      const record = subagent ? subagentRecord(ctx) : String(ctx.payload?.transcript_path ?? '');
       const model = record && isAbsolute(record) ? modelFromTranscript(record) : '';
       if (!MODEL_ID.test(model)) continue; // it goes into the header: a newline or odd character must never reach it
-      const observed = { model, thinking: ctx.effort };
+      const observed = { mode: subagent ? 'subagent' : 'session', model, thinking: ctx.effort };
       const entry = entries[index];
       const fill = {};
-      for (const field of ['model', 'thinking']) {
+      for (const field of ['mode', 'model', 'thinking']) {
         if (UNSET(entry[field])) fill[field] = observed[field];
         else if (entry[field] !== observed[field])
           messages.push(`runs-fill: ${rel} entry ${entry.agent}: ${field} is ${JSON.stringify(entry[field])}, the client record says ${JSON.stringify(observed[field])}`);

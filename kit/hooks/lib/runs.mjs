@@ -19,8 +19,9 @@ export const isPlaceholder = (v) => /^<.*>$/.test(String(v ?? '').trim());
 // directly in `brainstorms/`; anything else in that folder is the user's own.
 export const RUNS_ARTIFACT = [/(^|\/)specs\/[^/]+\/\d\d-[^/]+\.md$/, /(^|\/)\.light-kit\/(codebase-map|assessment|standardization-backlog)\.md$/, /(^|\/)\.light-kit\/audits\/[^/]+\.md$/, /(^|\/)brainstorms\/\d{4}-\d\d-\d\d-[^/]+\.md$/];
 
-// Rewrite the `model:`/`thinking:` lines of the run entry at `index` (as numbered by runsOf), inline on
-// the `- ` line or indented below it. Only those lines of the header change; anything else, the body
+// Rewrite the `mode:`/`model:`/`thinking:` lines of the run entry at `index` (as numbered by runsOf), inline
+// on the `- ` line or indented below it; a missing `mode:` line is added under `agent:`, since headers written
+// before the field existed have none. Only those lines of the header change; anything else, the body
 // included, stays byte-identical. No such entry or no header: the text is returned unchanged.
 export function setRunFields(text, index, fields) {
   const src = String(text ?? '');
@@ -41,10 +42,16 @@ export function setRunFields(text, index, fields) {
   }
   const entries = blocks.filter((b) => lines.slice(b.from, b.to + 1).some((l) => /\bagent:/.test(l)));
   const block = entries[index];
+  let agentAt = -1;
+  let hasMode = false;
   for (let i = block ? block.from : 0; block && i <= block.to; i++) {
-    const m = lines[i].match(/^(\s*(?:-\s+)?)(model|thinking):.*$/);
-    if (m && typeof fields[m[2]] === 'string' && fields[m[2]]) lines[i] = `${m[1]}${m[2]}: ${fields[m[2]]}`;
+    const m = lines[i].match(/^(\s*(?:-\s+)?)(agent|mode|model|thinking):.*$/);
+    if (m?.[2] === 'agent' && agentAt < 0) agentAt = i;
+    if (m?.[2] === 'mode') hasMode = true;
+    if (m && m[2] !== 'agent' && typeof fields[m[2]] === 'string' && fields[m[2]]) lines[i] = `${m[1]}${m[2]}: ${fields[m[2]]}`;
   }
+  if (fields.mode && !hasMode && agentAt >= 0)
+    lines.splice(agentAt + 1, 0, `${lines[agentAt].match(/^\s*(?:-\s+)?/)[0].replace('-', ' ')}mode: ${fields.mode}`);
   const at = match.index + 3 + nl.length;
   return src.slice(0, at) + lines.join(nl) + src.slice(at + match[2].length);
 }
