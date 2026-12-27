@@ -797,6 +797,14 @@ test('a header agent named like an object prototype key counts nothing', () => {
   assert.equal(row.session, undefined);
 });
 
+test('a header agent named like an inherited object method is counted as a number (review F-1.5)', () => {
+  const d = project(); withSpec(d);
+  run(d, writeCall(artifact(d, '001-x', '40-plan.md', ['toString', { agent: 'valueOf', mode: 'session' }])));
+  const row = statsOf(d).requests['001-x'];
+  assert.deepEqual(row.unconfirmed, { toString: 1 });
+  assert.deepEqual(row.session, { valueOf: 1 });
+});
+
 const OLD_COUNTS = /Before \d{4}-\d\d-\d\d an `A:` count also included roles an artifact credited without a run\./;
 test('a stats file from before session counting says its older agent counts include header credits; a new one does not', () => {
   const old = project(); withSpec(old);

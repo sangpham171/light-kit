@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadKit, lint, build, marked, workflowSteps, CLIENT_NAMES, START, END } from '../tools/build.mjs';
+import { loadKit, lint, build, marked, CLIENT_NAMES, START, END } from '../tools/build.mjs';
 import { install } from '../tools/install.mjs';
+import { workflowSteps } from '../kit/hooks/lib/workflows.mjs';
 import { formatUsage } from '../kit/hooks/lib/usage.mjs';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'light-kit-'));

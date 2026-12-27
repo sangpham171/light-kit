@@ -1,6 +1,6 @@
 ---
 name: light-model-routing
-description: Rate the difficulty (easy, medium, hard) of each workflow step and plan task for the request at hand, call each agent on the agent's own model with the tier's effort from .light-kit/models.json (a stronger model only when the tier or an escalation needs it), escalate when work fails, and record what ran.
+description: Rate the difficulty (easy, medium, hard) of each workflow step and plan task for the request at hand, call each subagent on the agent's own model with the tier's effort from .light-kit/models.json (a stronger model only when the tier or an escalation needs it), escalate when work fails, and record what ran.
 purpose: structure
 ---
 

@@ -155,7 +155,7 @@ export function reconcileRuns(stats, request, runs, at) {
   for (const run of runs) {
     if (!run?.agent || UNSAFE_NAMES.has(run.agent)) continue;
     const bag = run.mode === 'session' ? session : other;
-    bag[run.agent] = (bag[run.agent] ?? 0) + 1;
+    bag[run.agent] = (Number(bag[run.agent]) || 0) + 1; // Number: an inherited name such as `toString` reads as a function
   }
   if (UNSAFE_NAMES.has(request) || !Object.keys({ ...session, ...other }).length) return false;
   const row = stats.requests[request] ?? { first: at, last: at, agents: {}, skills: {} };

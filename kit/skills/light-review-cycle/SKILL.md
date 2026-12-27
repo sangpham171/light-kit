@@ -23,7 +23,7 @@ Write each round under `## Review rounds` in `50-implementation.md`, as `### Rou
 ```
 - F-<round>.<n> [blocker|should-fix|nit] <path:line> — <problem> — suggested fix: <…> — status: open
 ```
-End the round with `Verdict: approve` or `Verdict: changes requested`. In rounds after the first, first mark each earlier finding `confirmed fixed` or `still open`, and only then add new ones. Never edit code.
+A reviewing agent without write tools returns its round in this format, and the main session writes it there unchanged. End the round with `Verdict: approve` or `Verdict: changes requested`. In rounds after the first, first mark each earlier finding `confirmed fixed` or `still open`, and only then add new ones. Never edit code.
 
 An evidence failure is a result that starts with `fail`, a required evidence kind with neither a capture nor a `not captured — <reason>` line, or evidence whose commit is older than the last change to the files its criterion covers. Each one is a `blocker` finding until it is fixed. A review with an open evidence failure ends `Verdict: changes requested`.
 
