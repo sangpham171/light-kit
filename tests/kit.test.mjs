@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadKit, lint, build, marked, CLIENT_NAMES, START, END } from '../tools/build.mjs';
+import { loadKit, lint, build, marked, workflowSteps, CLIENT_NAMES, START, END } from '../tools/build.mjs';
 import { install } from '../tools/install.mjs';
 import { formatUsage } from '../kit/hooks/lib/usage.mjs';
 
@@ -94,6 +94,30 @@ test('lint catches unknown agent in a workflow', () => {
   const kit = loadKit();
   kit.workflows[0].body += '\n9. x — agent: nobody';
   assert.match(lint(kit).join('\n'), /unknown agent nobody/);
+});
+
+// 068: each step says where it runs, for each of its agents.
+const withStep = (line) => { const kit = loadKit(); kit.workflows[0].body += `\n99. ${line}\n`; return lint(kit); };
+test('lint wants a mode for every agent of a workflow step, and reviewers as subagents', () => {
+  const w = loadKit().workflows[0].meta.name;
+  assert.deepEqual(withStep('a — agent: light-developer — mode: session — writes: x.md'), []);
+  assert.deepEqual(withStep('a (parallel) — agents: light-tester, light-reviewer — mode: session (light-tester), subagent (light-reviewer) — writes: x.md'), []);
+  assert.deepEqual(withStep('a — agent: light-developer — writes: x.md'), [`workflow ${w}: step a gives light-developer no mode`]);
+  assert.deepEqual(withStep('a — agents: light-tester, light-developer — mode: session (light-tester) — writes: x.md'), [`workflow ${w}: step a gives light-developer no mode`]);
+  assert.deepEqual(withStep('a — agent: light-developer — mode: inline — writes: x.md'), [`workflow ${w}: step a gives light-developer no mode`]);
+  for (const agent of ['light-reviewer', 'light-security-reviewer', 'light-brainstormer'])
+    assert.deepEqual(withStep(`a — agent: ${agent} — mode: session — writes: x.md`), [`workflow ${w}: step a must run ${agent} as a subagent`]);
+});
+
+test('workflow steps: working roles run in the session, reviewers as subagents', () => {
+  const modes = {};
+  for (const w of loadKit().workflows) for (const step of workflowSteps(w.body)) for (const agent of step.agents) (modes[agent] ??= new Set()).add(step.modes[agent]);
+  const flat = Object.fromEntries(Object.entries(modes).map(([a, s]) => [a, [...s].join()]));
+  assert.deepEqual(flat, {
+    'light-orchestrator': 'session', 'light-tech-lead': 'session', 'light-developer': 'session', 'light-tester': 'session', 'light-tech-writer': 'session',
+    'light-product-owner': 'session', 'light-business-analyst': 'session', 'light-architect': 'session', 'light-ux-designer': 'session',
+    'light-reviewer': 'subagent', 'light-security-reviewer': 'subagent',
+  });
 });
 
 test('every client produces agents and skills', () => {
@@ -401,7 +425,7 @@ test('the plan is written before code, even for direct requests', () => {
   const dir = tmp();
   install(dir, ['claude']);
   const read = (p) => readFileSync(join(dir, p), 'utf8');
-  assert.match(read('.light-kit/workflows/direct.md'), /plan — agent: light-tech-lead — writes: 40-plan\.md/);
+  assert.match(read('.light-kit/workflows/direct.md'), /plan — agent: light-tech-lead — skill: light-spec-writing — mode: session — writes: 40-plan\.md/);
   assert.match(read('.light-kit/workflows/direct.md'), /is written before code changes/);
   assert.match(read('.claude/skills/light-implement/SKILL.md'), /Do not implement from the chat/);
   assert.match(read('.claude/skills/light-implement/SKILL.md'), /40-plan\.md/);

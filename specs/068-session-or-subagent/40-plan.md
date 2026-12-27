@@ -8,8 +8,8 @@ runs:
     thinking: medium
     level: medium
 usage:
-  tokens: 0 input · 0 cache read · 0 cache write · 0 output · 0 total
-  time: 0s
+  tokens: 4 input · 530,816 cache read · 8,672 cache write · 5,105 output · 544,597 total
+  time: 1m 18s
 ---
 
 # Plan
@@ -20,7 +20,7 @@ Part 1 — honest records
 - [x] 3. Rule 12 and hook docs — level: easy — files: kit/instructions/core.md, kit/hooks/README.md, kit/hooks/record-usage.mjs, docs/safety-hooks.md, docs/usage.md, tests/kit.test.mjs — goals: AC5 for the record sentences — verify: npm test — commit: docs(usage): explain session, subagent and unconfirmed runs
 
 Part 2 — workflows state the mode
-- [ ] 4. Modes in workflows and lint — level: medium — files: kit/workflows/*.md, tools/build.mjs, tests/kit.test.mjs — goals: AC4 — verify: node --test tests/kit.test.mjs — commit: feat(workflows): state the mode of every step
+- [x] 4. Modes in workflows and lint — level: medium — files: kit/workflows/*.md, tools/build.mjs, tests/kit.test.mjs — goals: AC4 — verify: node --test tests/kit.test.mjs — commit: feat(workflows): state the mode of every step
 - [ ] 5. Mode rule in the instructions — level: medium — files: kit/agents/light-orchestrator.md, kit/skills/{light-agent-selection,light-model-routing,light-review}/SKILL.md, kit/instructions/core.md, kit/templates/10-understanding.md, docs/usage.md, docs/model-routing.md, tests/kit.test.mjs — goals: AC5 for the mode sentences — verify: npm test — commit: feat(orchestrator): run working roles in the session, reviewers as subagents
 
 Each task = one verified, coherent commit.
