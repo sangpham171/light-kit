@@ -51,6 +51,10 @@ export function findSecrets(text, extraPatterns = []) {
   return found;
 }
 
+// Claude Code signs each thinking block of a session record with long random text. Only the value is
+// dropped, and only when it is longer than a credential usually is; the rest of the record stays checked.
+export const withoutSignatures = (text) => String(text ?? '').replace(/("signature\\*"\s*:\s*\\*")[A-Za-z0-9+/=_-]{100,}/g, '$1');
+
 export const describe = (found) => found.slice(0, 3).map((f) => `${f.rule} (${f.preview})`).join('; ');
 
 export function redact(text, extraPatterns = []) {

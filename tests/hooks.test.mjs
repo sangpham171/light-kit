@@ -119,6 +119,20 @@ test('a shortened session path is not a secret, random text beside a UUID still 
   for (const p of [`${RANDOM}/${UUID}`, `${UUID}/${RANDOM}`]) assert.equal(run(d, 'claude', 'prompt', { prompt: `use ${p}` }).code, 2, 'random text beside a UUID');
 });
 
+test('reading a session record ignores its signature, a key in the record still warns', () => {
+  const d = project();
+  const signature = RANDOM.repeat(4);
+  const record = (text) => JSON.stringify({ type: 'assistant', message: { content: [{ type: 'thinking', thinking: text, signature }] } });
+  const file = '/home/me/.claude/projects/-home-me-app/x.jsonl';
+  const out = (payload, stdout) => run(d, 'claude', 'post-tool', { ...payload, tool_response: { stdout } }).out;
+  assert.equal(out(readFile(file), record('hello')), '', 'read tool');
+  assert.equal(out(bash(`head -5 ${file}`), record('hello')), '', 'shell');
+  assert.equal(out(bash('rg -n hello ~/.claude/projects'), JSON.stringify(record('hello'))), '', 'escaped quotes');
+  assert.match(out(readFile(file), record(`key ${RANDOM}`)), /long random token/, 'a key beside the signature');
+  assert.match(out(readFile(file), JSON.stringify({ signature: RANDOM })), /long random token/, 'a short value is not a record signature');
+  assert.match(out(readFile('notes.json'), record('hello')), /long random token/, 'outside a session folder');
+});
+
 test('the kit can read its own secret detector, other secrets files stay blocked', () => {
   const d = project();
   assert.equal(run(d, 'claude', 'pre-tool', { tool_name: 'Read', tool_input: { file_path: 'kit/hooks/lib/secrets.mjs' } }).code, 0);
