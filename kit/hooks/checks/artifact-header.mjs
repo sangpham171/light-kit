@@ -1,21 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { RUNS_ARTIFACT as ARTIFACT, headerOf, isPlaceholder, runsOf } from '../lib/runs.mjs';
+import { workflowSteps } from '../lib/workflows.mjs';
 
 // Documents the kit's agents write must start with a `step:` line and a `runs:` header (see the templates).
 const REQUEST_ARTIFACT = /(^|\/)specs\/[^/]+\/\d\d-[^/]+\.md$/;
 const workflowDirs = (ctx) => [join(ctx.root, '.light-kit', 'workflows'), join(ctx.kitHome, '.light-kit', 'workflows')];
 
-// A workflow step line: `3. implement — agent: light-developer — skill: light-tech-debt — writes: 50-implementation.md`.
-function workflowSteps(ctx, workflow) {
+function stepsOf(ctx, workflow) {
   for (const dir of workflowDirs(ctx)) {
-    let text;
-    try { text = readFileSync(join(dir, `${workflow}.md`), 'utf8'); } catch { continue; }
-    return text.split('\n').flatMap((line) => {
-      const m = line.match(/^\s*\d+\.\s+([\w-]+)(?:\s*\([^)]*\))?\s+—\s+agents?:\s+([\w-]+(?:\s*,\s*[\w-]+)*)/);
-      if (!m) return [];
-      return [{ name: m[1], agents: m[2].split(/\s*,\s*/), writes: line.match(/—\s*writes?:\s*([^—\n]+)/)?.[1] ?? '' }];
-    });
+    try { return workflowSteps(readFileSync(join(dir, `${workflow}.md`), 'utf8')); } catch { /* not in this folder: try the next */ }
   }
   return [];
 }
@@ -52,7 +46,7 @@ export default {
       const missingPart = entries.filter((r) => !hasPart(r)).length;
       const workflow = workflowOf(abs);
       const owners = workflow
-        ? workflowSteps(ctx, workflow).filter((s) => s.writes.includes(rel.split('/').pop()))
+        ? stepsOf(ctx, workflow).filter((s) => s.writes.includes(rel.split('/').pop()))
         : [];
       const expected = [...new Set(owners.flatMap((s) => s.agents))];
       const messages = [];

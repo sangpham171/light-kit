@@ -4,6 +4,7 @@ import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { workflowSteps } from '../kit/hooks/lib/workflows.mjs';
 
 export const KIT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'kit');
 export const GENERATED = '<!-- light-kit:generated -->';
@@ -117,22 +118,6 @@ export function loadKit() {
 }
 
 // ---------- lint ----------
-// The numbered steps of a workflow that name agents, each with the mode of every agent:
-// `mode: session` covers all of them, `mode: session (light-a), subagent (light-b)` names each.
-export function workflowSteps(body) {
-  return body.split('\n').flatMap((line) => {
-    const m = line.match(/^\s*\d+\.\s+([\w-]+)(?:\s*\([^)]*\))?\s+—\s+agents?:\s+([\w-]+(?:\s*,\s*[\w-]+)*)/);
-    if (!m) return [];
-    const agents = m[2].split(/\s*,\s*/);
-    const text = line.match(/—\s*mode:\s*([^—]+)/)?.[1].trim() ?? '';
-    const modes = {};
-    if (MODES.includes(text)) for (const a of agents) modes[a] = text;
-    else for (const [, mode, list] of text.matchAll(/([\w-]+)\s*\(([^)]*)\)/g))
-      if (MODES.includes(mode)) for (const a of list.split(',')) modes[a.trim()] = mode;
-    return [{ name: m[1], agents, modes }];
-  });
-}
-const MODES = ['session', 'subagent'];
 // Roles whose value is being independent of the author's session.
 const INDEPENDENT = ['light-reviewer', 'light-security-reviewer', 'light-brainstormer'];
 export function lint(kit) {
