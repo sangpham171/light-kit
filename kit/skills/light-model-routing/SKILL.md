@@ -53,6 +53,8 @@ The pre-triage `light-brainstormer` call is rated like the understand step and r
 - **Fixes:** the tier of the task being fixed, or higher.
 
 ## 4. Invoking
+A step done in the session runs on the session's model and effort: rate it as usual and pass nothing. When its tier's `minModel` is stronger than the session's model, or an escalation needs more, run it as a subagent.
+
 For each call, pass the tier's `effort` as the effort parameter of the subagent call; for an agent marked `fixed`, pass the higher of the tier's effort and the agent's own. Pass a model as the model parameter only under the rules of §1, with the name exactly as written in `models.json`. To compare, read the agent's model from the `model:` line of its installed agent file (`.claude/agents/<agent>.md` in the project, then in the user's home); when it has none or the file cannot be read, pass the tier's `minModel`. Compare models by the family name their id contains (haiku < sonnet < opus); when a family is unknown, pass the tier's `minModel`. The order is call parameter > agent file > session. That a per-call effort overrides an agent file's `effort` is the documented order, not yet verified.
 - You must be the one calling the agents (the main session that runs `light-request`). If you were started as a subagent that cannot call others, do the work yourself and skip routing.
 - If the client has no per-call effort or model choice, or rejects a value, continue on the agent's own settings, say so once in your first progress update, and do not retry for the rest of the request.
@@ -61,4 +63,4 @@ For each call, pass the tier's `effort` as the effort parameter of the subagent 
 If a task fails its verification twice, or the agent reports it cannot proceed or that the task is harder than rated, rerun it one step up and keep the failed attempt's findings in the prompt. Escalate one step at a time: effort first (low, medium, high, xhigh), then the model; use `max` only on the last retry. Never go down on a retry. If the last retry fails, stop and report.
 
 ## 6. Record
-The Routing section holds the step ratings. What actually ran goes in each artifact's `runs:` header (global rule): one entry per agent run naming the agent that did the work, the `part` it produced when several agents contributed to the same artifact, its level and model, including an escalated retry as its own entry. Tasks run on the same model and level may share an entry, in the order they ran.
+The Routing section holds the step ratings. What actually ran goes in each artifact's `runs:` header (global rule): one entry per agent run naming the agent that did the work, its `mode`, the `part` it produced when several agents contributed to the same artifact, its level and model, including an escalated retry as its own entry. Tasks run on the same model and level may share an entry, in the order they ran.
