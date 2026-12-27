@@ -9,7 +9,8 @@ import { activeRequests, currentRequest, listProjectDirs } from '../lib/specs.mj
 // One append-only Markdown log per project: `specs/tool-log.md` collects the calls made before a
 // request folder exists, then moves into `specs/<NNN-slug>/tool-log.md` on the call that creates the
 // folder. From then on the request folder holds the whole trail. On stop, whatever log is still
-// uncommitted is committed, so the log never lingers in the working tree. Silent by design: it writes
+// uncommitted is committed, so the log never lingers in the working tree. A row is written when a call
+// ends, or when the runner blocks it. Silent by design: it writes
 // or commits and never changes the agent's exit code. Tool output is never stored, shell commands are
 // redacted, and a call that writes a log itself adds no row.
 const FILE = 'tool-log.md';
@@ -19,7 +20,8 @@ const TABLE = '| Time | Client | Tool | Kind | Target | Result |\n|---|---|---|-
 const HEADER = [
   '# Tool call log',
   '',
-  'Appended by the light-kit `tool-log` hook after each tool call: one row per call, newest last.',
+  'Appended by the light-kit `tool-log` hook: one row per tool call, also when it failed or a safety hook',
+  'blocked it, newest last.',
   'Calls made before a request folder exists stay in `specs/tool-log.md` and move into the request',
   'folder when it is created. Targets are the edited files, or the shell command. Tool output is not',
   'stored. `Result` is what the client reported: `ok` means the tool succeeded, not that the work is',
@@ -101,32 +103,37 @@ const commitLogs = (ctx, cfg) => {
   }
 };
 
+const record = (ctx, cfg, result) => {
+  // Only a write that happened can open a request folder.
+  const written = ctx.event === 'post-tool' ? ctx.files.map((f) => folderOf(ctx, f)).find(Boolean) : undefined;
+  // A statusless folder is a leftover, not a request being worked on: it must not capture the shared log.
+  const active = currentRequest(activeRequests(ctx.scope, ctx.root).filter(hasStatus));
+  const request = written ?? active;
+  const logs = [sharedLog(ctx.scope), request ? requestLog(request) : '']
+    .concat(request && request.home !== ctx.scope ? sharedLog(request.home) : [])
+    .filter(Boolean);
+  if (ctx.files.some((f) => logs.some((l) => same(resolve(ctx.cwd, f), l)))) return;
+  const target = ctx.files.length ? ctx.files.map((f) => ctx.rel(f)).join(', ') : redact(ctx.command, cfg.extraSecretPatterns);
+  const line = `| ${stamp()} | ${cell(ctx.client)} | ${cell(ctx.tool.name) || '-'} | ${ctx.tool.kind} | ${cell(target) || '-'} | ${result} |`;
+  if (request) {
+    moveShared(sharedLog(request.home), requestLog(request));
+    appendRows(requestLog(request), [line]);
+    return;
+  }
+  // At user level an unmanaged project gets no `specs/` folder invented for it.
+  if (!ctx.kitEnabled && !existsSync(join(ctx.scope, 'specs'))) return;
+  appendRows(sharedLog(ctx.scope), [line]);
+};
+
 export default {
   id: 'tool-log',
   events: ['post-tool', 'post-tool-failure', 'stop'],
   run(ctx, cfg) {
     if (ctx.event === 'stop') { commitLogs(ctx, cfg); return null; }
     const result = resultOf(ctx);
-    if (!result) return null;
-    // Only a write that happened can open a request folder.
-    const written = ctx.event === 'post-tool' ? ctx.files.map((f) => folderOf(ctx, f)).find(Boolean) : undefined;
-    // A statusless folder is a leftover, not a request being worked on: it must not capture the shared log.
-    const active = currentRequest(activeRequests(ctx.scope, ctx.root).filter(hasStatus));
-    const request = written ?? active;
-    const logs = [sharedLog(ctx.scope), request ? requestLog(request) : '']
-      .concat(request && request.home !== ctx.scope ? sharedLog(request.home) : [])
-      .filter(Boolean);
-    if (ctx.files.some((f) => logs.some((l) => same(resolve(ctx.cwd, f), l)))) return null;
-    const target = ctx.files.length ? ctx.files.map((f) => ctx.rel(f)).join(', ') : redact(ctx.command, cfg.extraSecretPatterns);
-    const line = `| ${stamp()} | ${cell(ctx.client)} | ${cell(ctx.tool.name) || '-'} | ${ctx.tool.kind} | ${cell(target) || '-'} | ${result} |`;
-    if (request) {
-      moveShared(sharedLog(request.home), requestLog(request));
-      appendRows(requestLog(request), [line]);
-      return null;
-    }
-    // At user level an unmanaged project gets no `specs/` folder invented for it.
-    if (!ctx.kitEnabled && !existsSync(join(ctx.scope, 'specs'))) return null;
-    appendRows(sharedLog(ctx.scope), [line]);
+    if (result) record(ctx, cfg, result);
     return null;
   },
+  // Called by the runner once it has refused a call: that call never runs, so no later event reports it.
+  onBlocked(ctx, cfg, checks) { record(ctx, cfg, `blocked (${checks.join(', ')})`); },
 };

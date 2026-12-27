@@ -8,8 +8,8 @@ runs:
     thinking: medium
     level: medium
 usage:
-  tokens: 6 input · 462,379 cache read · 26,526 cache write · 10,685 output · 499,596 total
-  time: 3m 50s
+  tokens: 10 input · 807,878 cache read · 36,700 cache write · 15,352 output · 859,940 total
+  time: 5m 47s
 ---
 
 # Implementation log
@@ -19,6 +19,7 @@ usage:
 |---|---|
 | 1 | Result column; second table for old logs |
 | 2 | Failure event registered for Claude Code, Cursor, Copilot; failed calls logged |
+| 3 | Blocked calls logged by the runner after its answer |
 
 ## Decisions and deviations
 - A background subagent also logs `background` (Claude Code documents `status: async_launched`).
@@ -36,6 +37,9 @@ usage:
 | 2 | logs a failed call with its exit code | b, e | no log written |
 | 2 | only tool-log acts on a failed call | c | no check listed the event |
 | 2 | a failed write creates no request folder | d | no log written |
+| 3 | logs a call a safety hook blocked | a | 0 rows, expected 1 |
+| 3 | a blocked call stays blocked when the log cannot be written | b | blocked, but no log write was attempted |
+| 3 | a blocked write creates no request folder | d | no row |
 
 | Task | Goal | Test or check | Result |
 |---|---|---|---|
@@ -46,3 +50,7 @@ usage:
 | 2 | c | event list of every check | pass |
 | 2 | d | with and without an active request | pass |
 | 2 | e | log unchanged after a refusal | pass |
+| 3 | a | row, check name, redacted value, allowed call adds nothing | pass |
+| 3 | b | exit code 2 and reason kept, write error reported after it | pass |
+| 3 | c | warn mode and tool-log off; passed before the code too, its positive case is goal a | pass |
+| 3 | d | row in the shared log, no folder | pass |

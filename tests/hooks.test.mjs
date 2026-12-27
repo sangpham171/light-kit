@@ -479,6 +479,49 @@ test('only tool-log acts on a failed call', async () => {
   assert.deepEqual(CHECKS.filter((c) => c.events.includes('post-tool-failure')).map((c) => c.id), ['tool-log']);
 });
 
+const rowsOf = (file) => (existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter((l) => /^\| \d{4}-/.test(l)) : []);
+
+test('tool-log logs a call a safety hook blocked, naming the check', () => {
+  const d = project();
+  const log = join(d, 'specs/tool-log.md');
+  const value = Array.from({ length: 12 }, (_, i) => (i % 2 ? i % 10 : 'k')).join('');
+  const r = run(d, 'claude', 'pre-tool', bash(`TOKEN=${value} git push --force`));
+  assert.equal(r.code, 2);
+  assert.match(r.err, /^light-kit blocked this: \[guard-dangerous-commands\]/);
+  assert.equal(rowsOf(log).length, 1);
+  assert.match(rowsOf(log)[0], /\[redacted\] git push --force \| blocked \(guard-dangerous-commands\) \|$/);
+  assert.ok(!rowsOf(log)[0].includes(value));
+  assert.equal(run(d, 'claude', 'pre-tool', { tool_name: 'Read', tool_input: { file_path: '.env' } }).code, 2);
+  assert.match(rowsOf(log)[1], /\| Read \| read \| \.env \| blocked \(protect-sensitive-files\) \|$/);
+  assert.equal(run(d, 'claude', 'pre-tool', bash('ls')).code, 0); // an allowed call is logged once it has run
+  assert.equal(rowsOf(log).length, 2);
+});
+
+test('tool-log: a blocked call stays blocked when the log cannot be written', () => {
+  const d = project();
+  writeFileSync(join(d, 'specs'), 'a file where the folder should be');
+  const r = run(d, 'claude', 'pre-tool', bash('git push --force'));
+  assert.equal(r.code, 2);
+  assert.match(r.err, /^light-kit blocked this: /);
+  assert.match(r.err, /tool-log errored \(ignored\)/); // the write was really attempted
+});
+
+test('tool-log adds no row for a check that only warns, nor when it is off', () => {
+  const warned = project({ hooks: { 'guard-dangerous-commands': 'warn' } });
+  assert.equal(run(warned, 'claude', 'pre-tool', bash('git push --force')).code, 0);
+  assert.equal(rowsOf(join(warned, 'specs/tool-log.md')).length, 0);
+  const off = project({ hooks: { 'tool-log': 'off' } });
+  assert.equal(run(off, 'claude', 'pre-tool', bash('git push --force')).code, 2);
+  assert.equal(rowsOf(join(off, 'specs/tool-log.md')).length, 0);
+});
+
+test('tool-log: a blocked write creates no request folder', () => {
+  const d = project();
+  assert.equal(run(d, 'claude', 'pre-tool', write('specs/002-new/.env', 'x')).code, 2);
+  assert.equal(existsSync(join(d, 'specs/002-new')), false);
+  assert.match(rowsOf(join(d, 'specs/tool-log.md'))[0] ?? '', /002-new\/\.env \| blocked \(/);
+});
+
 const OLD_LOG = '# Tool call log\n\nOld text.\n\n| Time | Client | Tool | Kind | Target |\n|---|---|---|---|---|\n| 2026-01-01T00:00:00Z | claude | Bash | shell | old |\n';
 // A checkout with Windows line endings must not get a new table for every row.
 test('tool-log finds its table in a log with Windows line endings', () => {
