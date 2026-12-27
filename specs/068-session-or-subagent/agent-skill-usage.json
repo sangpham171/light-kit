@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "requests": {
+    "068-session-or-subagent": {
+      "first": "2026-12-27T10:45:25.462Z",
+      "last": "2026-12-27T10:59:08.839Z",
+      "agents": {
+        "light-orchestrator": 2,
+        "light-tech-lead": 2,
+        "light-developer": 1,
+        "light-reviewer": 1,
+        "light-tester": 1,
+        "light-tech-writer": 1
+      },
+      "skills": {}
+    }
+  }
+}

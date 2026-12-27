@@ -121,7 +121,8 @@
     "repl_2653d94b-b0f3-4fd0-83ac-3ca4cc380a3e",
     "repl_d65cf242-a230-4e0e-9338-46e739db61fc#light-conversation-capture",
     "repl_8d228b25-bf64-45fe-a1e5-f66985d5011e#light-request-branch",
-    "repl_2c1cb1c2-e790-4645-89eb-283c63991ee8#light-triage"
+    "repl_2c1cb1c2-e790-4645-89eb-283c63991ee8#light-triage",
+    "repl_8c0b3116-ca3c-4d53-986a-04b2858e28d2"
   ],
   "forks": [
     "ab64dcd93d40c387c"
@@ -588,10 +589,14 @@
     },
     "068-session-or-subagent": {
       "first": "2026-12-27T10:45:25.462Z",
-      "last": "2026-12-27T10:45:26.208Z",
+      "last": "2026-12-27T10:59:08.839Z",
       "agents": {
         "light-orchestrator": 2,
-        "light-tech-lead": 2
+        "light-tech-lead": 2,
+        "light-developer": 1,
+        "light-reviewer": 1,
+        "light-tester": 1,
+        "light-tech-writer": 1
       },
       "skills": {}
     }

@@ -7,9 +7,21 @@ runs:
     model: claude-opus-5-6
     thinking: medium
     level: medium
+  - agent: light-reviewer
+    mode: subagent
+    part: review round 1
+    model: claude-sonnet-5-5
+    thinking: high
+    level: hard
+  - agent: light-tester
+    mode: session
+    part: verification
+    model: claude-opus-5-6
+    thinking: medium
+    level: medium
 usage:
-  tokens: 16 input · 1,918,650 cache read · 50,002 cache write · 20,258 output · 1,988,926 total
-  time: 5m 6s
+  tokens: 24 input · 3,063,836 cache read · 63,672 cache write · 29,330 output · 3,156,862 total
+  time: 10m 31s
 ---
 
 # Implementation log
@@ -48,6 +60,7 @@ usage:
 
 ## Technical debt
 - TD-1 workflow steps design, verify-and-review and conclude — name no skill, because their know-how is only in the role's agent file — status: deferred (it moves into skills when the agent files are removed, the later major version the user accepted)
+- TD-3 `kit/hooks/checks/runs-fill.mjs` — `mode:` is filled only when the record also gives a model and an effort (review F-1.6) — status: deferred (stated in the hooks README; the agent still writes the mode itself)
 - TD-2 `kit/hooks/lib/usage-stats.mjs` matching — an observed run and a header entry match by agent name only, so one can confirm another run of the same agent — status: deferred (needs a run identity in the header; documented in the hooks README)
 ## Decisions and deviations
 - Five existing tests pinned 053's rule (a header credit raises the agent count). Their expectation changed because the goal changed.
@@ -58,4 +71,23 @@ usage:
 - 059's instruction to run discover, verify-and-review and conclude as subagents is replaced by the user's choice; its short-report rule stays.
 - A session step reads the role's agent file, so no role text was copied into skills.
 ## Verification (commands run and results)
+Probe: a fresh project install driven through its own hooks (session write, reviewer call, a codex header without a mode).
+- AC 1 — test + probe — tests/agent-skill-usage.test.mjs; probe table: A light-reviewer 1, R light-developer 1, ? light-tech-lead 1 — 8605f23 — pass
+- AC 2 — test + probe — tests/runs-fill.test.mjs; the probe's header got `mode: session` — 8605f23 — pass (needs a record with a model and an effort, see TD-3)
+- AC 3 — test — tests/agent-skill-usage.test.mjs, old and new stats file — 8605f23 — pass
+- AC 4 — test — tests/kit.test.mjs, lint cases and shipped workflows — 8605f23 — pass
+- AC 5 — test — tests/kit.test.mjs sentence carriers — 8605f23 — pass
+- AC 6 — command — `npm test`: 465 tests, 464 pass, 0 fail, 1 skipped — 8605f23 — pass
 ## Review rounds
+### Round 1 of 1
+- F-1.1 [should-fix] kit/skills/light-review-cycle/SKILL.md — reviewers without write tools were told to write their round — status: fixed (8605f23)
+- F-1.2 [should-fix] kit/agents/light-orchestrator.md — no fallback for a reviewer entry's model, thinking and level — status: fixed (8605f23)
+- F-1.3 [should-fix] kit/skills/light-agent-selection/SKILL.md — mode exceptions sat under "must not change" — status: fixed (8605f23), own section
+- F-1.4 [should-fix] orchestrator and model-routing descriptions stated the old behavior — status: fixed (8605f23)
+- F-1.5 [nit] usage-stats.mjs — a header agent named like an inherited method stored junk — status: fixed (8605f23), test first
+- F-1.6 [nit] runs-fill.mjs — mode not filled without a model and effort — status: deferred (TD-3)
+- F-1.7 [nit] workflow step parser duplicated — status: fixed (8605f23), one parser in kit/hooks/lib/workflows.mjs
+- F-1.8 [nit] docs left out light-tester for `tdd: independent` — status: fixed (8605f23)
+- F-1.9 [nit] Verification section empty — status: fixed
+
+Verdict: changes requested. All should-fix findings fixed; no second review (1 turn configured).
